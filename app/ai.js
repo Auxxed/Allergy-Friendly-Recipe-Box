@@ -523,12 +523,42 @@ function startCustomTimer(mins, label) {
   toast(`Started ${name} (${clock(sec)})`);
 }
 
+async function adaptCurrentRecipe() {
+  if (!cur) return;
+  const r = cur, A = amounts(r), SA = stepAmts(r, A);
+  const plain = (c) => c.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\{(\d{4})\}/g, (_, id) => (SA[id] ? (SA[id].amt ? SA[id].amt + " " : "") + SA[id].name : ""));
+  const raw = [
+    `Title: ${r.title}`,
+    `Yield: ${r.yield} (serves ${r.base}) | Time: ${r.time}`,
+    r.desc ? `Description: ${r.desc}` : "",
+    "Ingredients:",
+    ...r.ings.map(([id]) => "- " + (A[id].amt ? A[id].amt + " " : "") + A[id].name),
+    "Steps:",
+    ...r.steps.map(([t, c], i) => `${i + 1}. ${t}: ${plain(c)}`),
+    ...(r.notes && r.notes.length ? ["Notes:", ...r.notes.map((x) => "- " + x)] : [])
+  ].filter(Boolean).join("\n");
+
+  await openAddSheet(null);
+  document.getElementById("add-sheet-title").textContent = "Adapt for my allergies";
+  document.getElementById("add-raw").value = raw;
+  await checkAIServer();
+  if (aiServerReady || getUserKey()) {
+    runImportAdapt();
+  } else {
+    const msg = document.getElementById("add-import-msg");
+    msg.hidden = false;
+    msg.innerHTML = `Recipe loaded below! Add a free Gemini key to auto-rewrite it for your allergies: <button class="linkbtn" type="button" id="add-open-key">Open AI settings</button>`;
+  }
+}
+
 /* ---------- Event Wiring ---------- */
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.id === "d-ai" || b.id === "home-ai" || b.id === "g-ai") openAIChat();
   else if (b.id === "d-apwarn-ai") openAIChat("How can I swap the allergens in this recipe to fit my allergy profile?");
+  else if (b.id === "d-apwarn-adapt") adaptCurrentRecipe();
+  else if (b.id === "d-apwarn-swaps") { showAllergySwaps = !showAllergySwaps; renderDetail(); }
   else if (b.id === "ai-close") closeAIChat();
   else if (b.id === "ai-clear") { aiChat = []; renderAIChat(); }
   else if (b.id === "ai-key-toggle") { const bx = document.getElementById("ai-key-box"); bx.hidden = !bx.hidden; if (!bx.hidden) document.getElementById("ai-key-in").focus(); }

@@ -76,7 +76,7 @@ function renderAllergyProfile(){
     `<div class="ap-grp"><span class="dc-lbl">More allergens &amp; avoids</span><div class="pchips ap-chips">${more.map(chip).join("")}</div></div>`+
     `<form class="ap-form" id="ap-form" autocomplete="off"><input class="search" id="ap-in" type="text" maxlength="40" placeholder="Add your own (e.g. avocado, cinnamon, mushrooms)" aria-label="Add a custom allergen or ingredient to avoid"><button class="act primary" type="submit">+ Add</button></form>`+
     (cust.length?`<div class="ap-tags">${cust.map(t=>`<span class="ap-tag">${esc(t)}<button type="button" data-acdel="${esc(t)}" aria-label="Remove ${esc(t)}">✕</button></span>`).join("")}</div>`:"")+
-    `<label class="ap-hide-row"><input type="checkbox" id="ap-hide"${a.hide?" checked":""}><span>Hide recipes containing my allergens <small>(turn off to browse all ${total} recipes with warnings)</small></span></label>`;
+    `<label class="ap-hide-row"><input type="checkbox" id="ap-hide"${a.hide?" checked":""}><span>Hide recipes containing my allergens <small>(turn off to browse all ${total} recipes with instant safe swaps &amp; 1-tap AI adaptation)</small></span></label>`;
 }
 function renderGuide(){
   renderAllergyProfile();

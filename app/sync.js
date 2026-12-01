@@ -181,6 +181,29 @@ function allergenHits(r){
   _allergyCache.set(r.id,hits);
   return hits;
 }
+function smartSwapFor(ingName,aid){
+  const on=new Set((me.allergy&&me.allergy.on)||[]);
+  const rules=typeof ALLERGY_SWAPS!=="undefined"?ALLERGY_SWAPS:[];
+  for(const rule of rules){
+    if(rule.aid!==aid||!rule.re.test(ingName)) continue;
+    for(const [txt,bad] of rule.options){
+      if(!bad.some(b=>on.has(b))) return txt;
+    }
+  }
+  const cat=ALLERGEN_CATALOG.find(a=>a.id===aid);
+  if(cat&&cat.s) return cat.s.split(".")[0];
+  return "omit or tap “Adapt & save my safe version” for a tailored swap";
+}
+function ingAllergenHits(ingName){
+  const hits=allergenHitsInIngs([["0000",1,"",ingName]]);
+  const seen=new Set(), out=[];
+  for(const h of hits){
+    if(seen.has(h.id)) continue;
+    seen.add(h.id);
+    out.push({...h,swap:smartSwapFor(ingName,h.id)});
+  }
+  return out;
+}
 const shown=r=>!hidden.includes(r.id)&&(!me.allergy||!me.allergy.hide||!allergenHits(r).length);
 function setAllergyProfile(patch){
   me={...me,allergy:normAllergy({...(me.allergy||defaultAllergy()),...patch})};

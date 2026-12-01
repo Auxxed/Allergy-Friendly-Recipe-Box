@@ -32,7 +32,7 @@ const ALLERGEN_CATALOG=[
   {
     id:"gluten",name:"Wheat / Gluten",group:"top",def:false,
     re:/\b(wheat|flour|bread|buns?|rolls?|pasta|spaghetti(?! squash)|fettuccine|penne|rigatoni|macaroni|elbows|rotini|linguine|ziti|ditalini|orzo|lasagna|noodles?|ramen|udon|breadcrumbs?|panko|crackers?|graham crackers?|pretzels?|tortillas?|pitas?|flatbreads?|naan|biscuits?|croutons?|couscous|barley|rye|semolina|seitan|soy sauce|teriyaki|cake mix|pie crust|puff pastry|wonton|dumpling wrapper|shortbread|oreos?)\b/i,
-    okRe:/gluten-free|wheat-free|rice flour|corn flour|almond flour|rice noodles?|glass noodles?|corn tortillas?|tamari/i,
+    okRe:/gluten-free|wheat-free|rice flour|corn flour|almond flour|rice noodles?|glass noodles?|corn tortillas?|tamari|pasta water/i,
     chef:{en:"Wheat and gluten (flour, bread, pasta, soy sauce, barley, rye)",es:"Trigo y gluten (harina, pan, pasta, salsa de soya, cebada, centeno)",ht:"Ble ak gluten (farin, pen, pasta, sòs soya)"},
     h:"All-purpose flour, bread, buns, pasta, breadcrumbs, panko, crackers, flour tortillas, standard soy sauce, beer, malt vinegar, gravies thickened with flour, and many spice packets or bouillons.",
     s:"Rice, potatoes, corn tortillas, rice noodles, certified gluten-free oats, cornstarch for thickening, gluten-free tamari instead of regular soy sauce, and 1:1 gluten-free flour blends.",
@@ -211,6 +211,132 @@ const ALLERGEN_CATALOG=[
   }
 ];
 const DEFAULT_ALLERGY_IDS=ALLERGEN_CATALOG.filter(a=>a.def).map(a=>a.id);
+
+/* Cross-allergen-safe instant ingredient swaps (zero AI key needed).
+   Each option is [swapText, forbiddenAllergenIds] so we never suggest coconut milk to someone avoiding coconut
+   or almond milk to someone avoiding tree nuts. */
+const ALLERGY_SWAPS=[
+  // Milk / Dairy
+  {aid:"dairy",re:/\b(heavy cream|whipping cream|evaporated milk|half[- ]and[- ]half|condensed milk)\b/i,options:[
+    ["full-fat coconut milk (or dairy-free heavy cream)",["coconut"]],
+    ["oat-based cooking cream or unsweetened soy milk + 1 tbsp olive oil per cup",["soy","gluten"]],
+    ["unsweetened oat milk + 1 tbsp olive oil per cup (or dairy-free cream)",[]]
+  ]},
+  {aid:"dairy",re:/\bbuttermilk\b/i,options:[
+    ["unsweetened oat milk + 1 tbsp lemon juice or white vinegar per cup",["citrus"]],
+    ["unsweetened oat milk + 1 tbsp white vinegar per cup (check GF if needed)",[]]
+  ]},
+  {aid:"dairy",re:/\b(butter|ghee)\b/i,options:[
+    ["olive or canola oil (use ¾ the amount) or dairy-free butter (check label)",[]]
+  ]},
+  {aid:"dairy",re:/\b(parmesan|parmigiano|pecorino)\b/i,options:[
+    ["nutritional yeast (1–2 tbsp) + pinch of salt, or dairy-free parmesan",[]]
+  ]},
+  {aid:"dairy",re:/\b(yogurt|sour cream)\b/i,options:[
+    ["plain dairy-free yogurt or dairy-free sour cream (check label for nuts/coconut/peas)",[]]
+  ]},
+  {aid:"dairy",re:/\b(cream cheese|ricotta|mascarpone|paneer)\b/i,options:[
+    ["dairy-free cream cheese or blended silken tofu (check label)",["soy"]],
+    ["dairy-free cream cheese (oat-based or check label for nuts/coconut)",[]]
+  ]},
+  {aid:"dairy",re:/\b(cheese|cheddar|mozzarella|provolone|feta|gouda|gruy[eè]re|brie|swiss|monterey jack|american cheese|cotija|queso)\b/i,options:[
+    ["dairy-free shredded cheese (check label) or nutritional yeast / omit",[]]
+  ]},
+  {aid:"dairy",re:/\bice cream\b/i,options:[
+    ["dairy-free oat or coconut ice cream (check label)",["coconut"]],
+    ["dairy-free oat ice cream or fruit sorbet (check label)",[]]
+  ]},
+  {aid:"dairy",re:/\bmilk\b/i,options:[
+    ["unsweetened oat milk (certified GF if avoiding gluten)",["gluten"]],
+    ["unsweetened soy milk",["soy"]],
+    ["unsweetened almond milk",["treenuts"]],
+    ["unsweetened carton coconut milk",["coconut"]],
+    ["unsweetened certified gluten-free oat milk (or broth in savory dishes)",[]]
+  ]},
+  // Wheat / Gluten
+  {aid:"gluten",re:/\b(soy sauce|teriyaki)\b/i,options:[
+    ["gluten-free tamari (check sesame-free if avoiding sesame)",["soy"]],
+    ["coconut aminos + pinch of salt",["coconut"]],
+    ["savory broth + extra salt + splash of cider vinegar",[]]
+  ]},
+  {aid:"gluten",re:/\b(breadcrumbs?|panko|croutons?)\b/i,options:[
+    ["gluten-free breadcrumbs or crushed cornflakes",["corn"]],
+    ["gluten-free breadcrumbs or crushed plain rice cereal",[]]
+  ]},
+  {aid:"gluten",re:/\b(pasta|spaghetti|fettuccine|penne|rigatoni|macaroni|elbows|rotini|linguine|ziti|ditalini|orzo|lasagna|noodles?|ramen|udon|couscous)\b/i,options:[
+    ["rice noodles or certified gluten-free pasta (check pea-free if avoiding peas)",[]]
+  ]},
+  {aid:"gluten",re:/\btortillas?\b/i,options:[
+    ["100% corn tortillas (or crisp lettuce wraps)",["corn"]],
+    ["cassava or gluten-free tortillas (or crisp lettuce wraps)",[]]
+  ]},
+  {aid:"gluten",re:/\b(bread|buns?|rolls?|pitas?|flatbreads?|naan|biscuits?|crackers?|graham crackers?|pretzels?|pie crust|puff pastry|shortbread|oreos?)\b/i,options:[
+    ["certified gluten-free version (check label for egg/sesame/nuts)",[]]
+  ]},
+  {aid:"gluten",re:/\b(flour|wheat|semolina|barley|rye|cake mix)\b/i,options:[
+    ["1:1 gluten-free baking flour (or cornstarch for thickening sauces)",["corn"]],
+    ["1:1 gluten-free baking flour (or arrowroot/potato starch for thickening)",[]]
+  ]},
+  // Soy
+  {aid:"soy",re:/\b(soy sauce|tamari|teriyaki)\b/i,options:[
+    ["coconut aminos + a pinch of salt",["coconut"]],
+    ["broth + extra salt + splash of cider vinegar & ½ tsp molasses",[]]
+  ]},
+  {aid:"soy",re:/\b(soy|tofu|edamame|miso|tempeh|soybean)\b/i,options:[
+    ["chicken, white beans, or mushrooms (use olive/canola oil instead of soybean oil)",[]]
+  ]},
+  // Corn
+  {aid:"corn",re:/\bcornstarch\b/i,options:[
+    ["arrowroot starch or potato starch (1:1 swap)",[]]
+  ]},
+  {aid:"corn",re:/\b(cornmeal|masa harina|grits|polenta)\b/i,options:[
+    ["fine rice flour, oat flour, or mashed potatoes/rice depending on the dish",[]]
+  ]},
+  {aid:"corn",re:/\b(corn|popcorn|hominy|tortilla chips)\b/i,options:[
+    ["omit corn or swap with diced zucchini/bell pepper (use potato or cassava chips)",[]]
+  ]},
+  // Mustard
+  {aid:"mustard",re:/\b(mustard|dijon)\b/i,options:[
+    ["apple cider vinegar or lemon juice (½ the amount) + pinch of turmeric",["citrus"]],
+    ["apple cider vinegar (½ the amount) + pinch of garlic powder & turmeric",[]]
+  ]},
+  // Citrus
+  {aid:"citrus",re:/\b(lemons?|limes?|oranges?|grapefruits?|tangerines?|clementines?|yuzu|citric acid)\b/i,options:[
+    ["apple cider vinegar, white wine vinegar, or rice vinegar (use half the amount)",[]]
+  ]},
+  // Pork
+  {aid:"pork",re:/\b(bacon|pancetta|prosciutto|guanciale)\b/i,options:[
+    ["turkey bacon or smoked beef bacon (check label)",["beef"]],
+    ["turkey bacon (check label for spices)",[]]
+  ]},
+  {aid:"pork",re:/\b(sausage|andouille|chorizo|pepperoni|salami)\b/i,options:[
+    ["chicken or turkey sausage (check label for allergens/spices)",[]]
+  ]},
+  {aid:"pork",re:/\b(pork|ham|lard|carnitas|pernil|griot)\b/i,options:[
+    ["boneless chicken thighs, turkey tenderloin, or olive oil (instead of lard)",[]]
+  ]},
+  // Beef & Lamb
+  {aid:"beef",re:/\bbeef broth\b/i,options:[
+    ["chicken broth or rich mushroom/vegetable broth",[]]
+  ]},
+  {aid:"beef",re:/\b(beef|steak|sirloin|rib[- ]?eye|brisket|chuck|flank|skirt steak|t-bone|porterhouse|filet mignon|oxtail|veal|lamb|short ribs?)\b/i,options:[
+    ["boneless chicken thighs, ground turkey, or seared portobello mushrooms",[]]
+  ]},
+  // Garlic & Onion
+  {aid:"allium",re:/\b(garlic|onions?|shallots?|scallions?|green onions?|chives?|leeks?)\b/i,options:[
+    ["finely diced celery, fennel, fresh ginger & herbs (parsley, thyme, oregano)",[]]
+  ]},
+  // Nightshades
+  {aid:"nightshade",re:/\b(potato(es)?)\b/i,options:[
+    ["sweet potatoes, cauliflower, or rice",[]]
+  ]},
+  {aid:"nightshade",re:/\b(tomato(es)?|marinara|ketchup|salsa)\b/i,options:[
+    ["roasted squash/pumpkin puree + splash of vinegar, or olive oil & herb sauce",[]]
+  ]},
+  {aid:"nightshade",re:/\b(bell peppers?|jalape[ñn]o|serrano|habanero|poblano|chipotle|chili|chile|paprika|cayenne|red pepper flakes|eggplant|gochugaru|gochujang)\b/i,options:[
+    ["diced zucchini or celery + black pepper, ginger & cumin (omit nightshade peppers)",[]]
+  ]}
+];
 
 const BAR=`<details class="gd tgplan"><summary>🍸 Before you pour</summary><div class="gdb">
 <h4>Common allergens to skip</h4><ul>

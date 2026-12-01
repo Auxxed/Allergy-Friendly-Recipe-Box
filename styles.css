@@ -1492,6 +1492,10 @@ button.eyebrow:hover{text-decoration:underline;text-underline-offset:3px}
 .ap-warn ul{margin:0;padding-left:1.15rem;display:flex;flex-direction:column;gap:3px;font-size:.88rem}
 .ap-warn .actions{margin-top:2px}
 .ap-flag{color:var(--warn);font-weight:700}
+.ings li.ing-hit{background:color-mix(in srgb,var(--warn-soft) 55%,var(--surface))}
+.ap-swapnote{display:block;margin-top:4px;padding:4px 9px;border-radius:8px;background:var(--accent-soft);border-left:2.5px solid var(--accent);color:var(--ink);font-size:.81rem;font-weight:600;line-height:1.38}
+.ap-warn .actions{align-items:center;gap:8px}
+.ap-warn .actions .act{min-height:38px;padding:7px 13px;font-size:.86rem}
 
 @media print{
   body{background:#fff!important;color:#000!important;padding:0!important}

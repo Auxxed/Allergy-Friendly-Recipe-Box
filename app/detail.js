@@ -132,6 +132,7 @@ function labelBox(r){
 const labelExtra=n=>{ const v=vettedFor(n), old=Date.now()-182*864e5; return v.length?` <small class="st-ok">✓ We use ${esc(v.map(b=>b.b).join(" or "))}.${v.some(b=>b.t<old)?' <span class="stale">Time to recheck the label.</span>':""}</small>`:""; };
 // a recipe's notes, word for word: some carry cautions that the label checks don't cover
 const noteRowHTML=r=>`<summary><span aria-hidden="true">📝</span><span><b>Notes:</b> ${r.notes.length} to read</span></summary><ul>${r.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`;
+let showAllergySwaps=true;
 function renderDetail(){
   { const bh=document.getElementById("d-hide"), h=hidden.includes(cur.id), isC=!!cur.custom;
     bh.hidden=isC; bh.textContent=h?"↩ Put back in our box":"🗑 Remove recipe";
@@ -145,7 +146,13 @@ function renderDetail(){
         const byA={};
         for(const h of hits){ (byA[h.name]=byA[h.name]||[]).push(h.ing); }
         const list=Object.entries(byA).map(([a,ings])=>`<li><b>${esc(a)}:</b> ${esc([...new Set(ings)].slice(0,4).join(", "))}</li>`).join("");
-        aw.innerHTML=`<p class="ap-warn-h">⚠️ Contains allergens in your profile</p><ul>${list}</ul><div class="actions"><button class="act primary" id="d-apwarn-ai" type="button">✨ Ask Kitchen AI for safe swaps</button><button class="act" data-v="guide" type="button">Edit my allergies</button></div>`;
+        aw.innerHTML=`<p class="ap-warn-h">⚠️ Contains allergens in your profile</p><ul>${list}</ul>`+
+          `<div class="actions">`+
+          `<button class="act primary" id="d-apwarn-adapt" type="button">✨ Adapt &amp; save my safe version</button>`+
+          `<button class="act${showAllergySwaps?" on":""}" id="d-apwarn-swaps" type="button" aria-pressed="${showAllergySwaps}">${showAllergySwaps?"✓ Showing inline swaps":"🔄 Show inline swaps"}</button>`+
+          `<button class="act" id="d-apwarn-ai" type="button">Ask Kitchen AI</button>`+
+          `<button class="linkbtn" data-v="guide" type="button">Edit allergies</button>`+
+          `</div>`;
       } else aw.innerHTML="";
     }
   }
@@ -295,11 +302,12 @@ function fillStep(c,A){
 function ingsHTML(r,A,pre){
   const H=haveSet();
   return r.ings.map(([id,,,n])=>{ const key=r.id+id, hk=homeKey(n), f=hk&&filledBy(hk,H), miss=hk&&!f, o=miss&&isOpt(n);
-    // the pill carries the item to tick: for a "this or that" line, its first choice
     const pill=miss?`<button class="needpill${o?" opt":""}" data-gotit="${esc(itemOf(hk))}" aria-label="Missing: ${esc(nice(hk))}${o?" (optional)":""}. Tap to mark it as at home">Missing</button>`:"";
-    // not at home, but something that is can stand in: say what to use, and how when it isn't one for one
     const swap=f&&f.swap?`<small class="swapnote">↔ Swap: use ${esc(listOf(f.by))}${f.tip?". "+esc(f.tip):""}</small>`:"";
-    return `<li${miss?' class="need"':""}><label><input type="checkbox" id="${pre}-${key}" data-k="${key}" ${checked[key]?"checked":""}><span class="amt">${esc(A[id].amt)}</span><span>${esc(A[id].name)}${swap}</span></label>${pill}</li>`; }).join("");
+    const ah=ingAllergenHits(n);
+    const aswap=ah.length&&showAllergySwaps?ah.map(h=>`<small class="ap-swapnote">↳ Safe swap (${esc(h.name)}): ${esc(h.swap)}</small>`).join(""):"";
+    const cls=[miss?"need":"",ah.length?"ing-hit":""].filter(Boolean).join(" ");
+    return `<li${cls?` class="${cls}"`:""}><label><input type="checkbox" id="${pre}-${key}" data-k="${key}" ${checked[key]?"checked":""}><span class="amt">${esc(A[id].amt)}</span><span>${esc(A[id].name)}${aswap}${swap}</span></label>${pill}</li>`; }).join("");
 }
 
 /* cooking mode: one step at a time, big text */
