@@ -520,10 +520,21 @@ document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.dataset&&e
 document.getElementById("d-mynote").addEventListener("input",e=>{ const v=e.target.value; if(v.trim()) notes[cur.id]=v; else delete notes[cur.id]; save(); renderMine(); });
 /* looks: apply the chosen look, and the picker that opens from the title card */
 const lookOf=id=>LOOKS.find(l=>l.id===id)||LOOKS[0];
+const SVG_SUN=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+const SVG_MOON=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+const isDarkNow=()=>me.theme==="dark"||(me.theme==="auto"&&!!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches));
+function syncThemeBtn(){
+  const b=document.getElementById("theme-quick"); if(!b) return;
+  const dark=isDarkNow();
+  b.innerHTML=dark?SVG_SUN:SVG_MOON;
+  b.setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");
+  b.setAttribute("title",dark?"Switch to light mode":"Switch to dark mode");
+}
 function syncThemeColor(){
   try{ const m=document.querySelector('meta[name="theme-color"]'); if(!m) return;
     const bg=getComputedStyle(document.documentElement).getPropertyValue("--ground").trim();
     if(bg) m.setAttribute("content",bg); }catch(e){}
+  syncThemeBtn();
 }
 function applyLook(){
   const L=lookOf(me.look), root=document.documentElement;
@@ -555,6 +566,7 @@ function showLooks(open){
 document.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   if(b.id==="look-open") showLooks(document.getElementById("looks").hidden);
+  else if(b.id==="theme-quick"){ me={...me,theme:isDarkNow()?"light":"dark"}; applyLook(); saveMe(); }
   else if(b.id==="look-done"){ showLooks(false); document.getElementById("look-open").focus(); }
   else if(b.dataset.por&&cur){ const v=Math.min(4,Math.max(.5,por(cur.id)+Number(b.dataset.por))), pm={...(me.por||{})}; if(v===1) delete pm[cur.id]; else pm[cur.id]=v; me={...me,por:pm}; saveMe(); renderNutri(); }
   else if(b.dataset.themePick){ me={...me,theme:b.dataset.themePick}; applyLook(); saveMe(); }
@@ -565,10 +577,13 @@ let booted=false;
 function boot(){
   if(booted) return; booted=true;
   load(); loadMe(); loadPhotos();
+  const eb=document.getElementById("home-eyebrow");
+  if(eb) eb.innerHTML=`<span class="eyebrow-dot" aria-hidden="true"></span>${RECIPES.filter(shown).length} allergy-safe recipes`;
   show("recipes");
   const hashId=typeof location!=="undefined"&&location.hash?decodeURIComponent(location.hash.replace(/^#(?:recipe\/)?/,"")):"";
   const r=hashId&&RECIPES.find(x=>x.id===hashId);
   if(r) open(r.id);
+  else if(window.RB_MIGRATED_EDITORIAL){ window.RB_MIGRATED_EDITORIAL=false; toast("New Editorial Cookbook look is on — switch back anytime","Looks",()=>showLooks(true)); }
   tick();
   settled=true;
   navStart();

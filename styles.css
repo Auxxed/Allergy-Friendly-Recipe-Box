@@ -347,7 +347,8 @@ body.cooking .tbar{top:0;bottom:auto;padding:calc(10px + env(safe-area-inset-top
   background-image:linear-gradient(to bottom,transparent 52px,var(--card-red) 52px,var(--card-red) 54px,transparent 54px),repeating-linear-gradient(to bottom,transparent 0 27px,var(--card-blue) 27px 28px);
   background-size:100% 100%,100% calc(100% - 54px);background-position:0 0,0 54px;background-repeat:no-repeat;
   border-radius:4px 4px 16px 16px;padding:6px 18px 12px;box-shadow:0 1px 2px var(--shadow),0 10px 30px -12px var(--shadow)}
-.intro h1{font-family:var(--hand);font-weight:700;font-size:clamp(1.9rem,9vw,2.4rem);line-height:46px;letter-spacing:0;color:var(--ink);padding-right:48px}
+.intro h1{font-family:var(--hand);font-weight:700;font-size:clamp(1.9rem,9vw,2.4rem);line-height:46px;letter-spacing:0;color:var(--ink);padding-right:82px}
+.intro .eyebrow{display:none}
 .intro p{line-height:28px;padding-top:6px;color:var(--muted)}
 .intro .tagline{font-family:var(--hand);font-weight:700;font-size:1.75rem;line-height:28px;padding-top:2px;color:var(--accent);text-wrap:balance}
 .tabs{border:none;box-shadow:0 1px 2px var(--shadow),0 6px 18px -10px var(--shadow)}
@@ -449,7 +450,9 @@ body.cooking .tbar{top:0;bottom:auto;padding:calc(10px + env(safe-area-inset-top
 :root[data-theme="dark"][data-look="pastel"],:root[data-theme="dark"] [data-look="pastel"]{--ground:#14131F;--surface:#1E1D2E;--ink:#F0EEFF;--muted:#ADA9C9;--line:#302E48;--accent:#A9B4FF;--accent-ink:#12142E;--accent-soft:#272B52;--card-red:#FF9CC4;--card-blue:#2B2A44;--shadow:rgba(0,0,0,.4);--lemon:#FFD86B;--lemon-soft:#332A10;--lemon-ink:#FFF0BF;--warn:#F0B27A;--warn-soft:#33251A;--flake:transparent;color-scheme:dark;--c1:#FF9CC4;--c2:#C7B2FF;--c3:#8EE6D0;--c4:#9CCBFF;--c5:#FFE08A;--c-ink:#14131F;}
 /* ---------- looks: picker on the title card, stickers, and the few looks that change more than colors */
 .intro h1::after{content:var(--sticker,none);display:inline-block;margin-left:.2em;font-family:system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:400;font-size:.56em;line-height:1;vertical-align:.2em;transform:rotate(12deg)}
-.lookbtn{position:absolute;top:6px;right:8px;width:42px;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;font-size:1.2rem;line-height:1;padding:0;box-shadow:0 1px 2px var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.top-actions{position:absolute;top:7px;right:8px;display:flex;align-items:center;gap:5px}
+.lookbtn{width:36px;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;font-size:1.15rem;line-height:1;padding:0;box-shadow:0 1px 2px var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s ease,border-color .15s ease,transform .12s ease}
+.lookbtn:active{transform:scale(.95)}
 .lookbtn[aria-expanded="true"]{background:var(--accent-soft);border-color:var(--accent)}
 .lookbtn:focus-visible,.lk:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .looks{background:var(--surface);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px var(--shadow),0 4px 14px -8px var(--shadow)}
@@ -493,11 +496,11 @@ body.cooking .tbar{top:0;bottom:auto;padding:calc(10px + env(safe-area-inset-top
 /* fall: a cozy serif for headings */
 :root[data-look="fall"] h2,:root[data-look="fall"] .n-big b,:root[data-look="fall"] .g-val b{font-weight:700;letter-spacing:-.01em}
 /* title card lettering per season */
-:root[data-look="spring"] .intro h1{font-size:clamp(2.1rem,10vw,2.8rem)}
+:root[data-look="spring"] .intro h1{font-size:clamp(1.85rem,8.4vw,2.6rem)}
 :root[data-look="spring"] .intro .tagline{font-size:1.55rem}
-:root[data-look="summer"] .intro h1{font-weight:400;font-size:clamp(1.7rem,8vw,2.25rem)}
+:root[data-look="summer"] .intro h1{font-weight:400;font-size:clamp(1.6rem,7.2vw,2.2rem)}
 :root[data-look="summer"] .intro .tagline{font-weight:400;font-size:1.25rem}
-:root[data-look="winter"] .intro h1{font-size:clamp(2rem,9.6vw,2.7rem)}
+:root[data-look="winter"] .intro h1{font-size:clamp(1.65rem,7.4vw,2.55rem)}
 :root[data-look="winter"] .intro .tagline{font-size:1.5rem}
 /* hot dog stand: chunky sign lettering and a ketchup tab bar */
 :root[data-look="hotdog"] h2,:root[data-look="hotdog"] .n-big b,:root[data-look="hotdog"] .g-val b,:root[data-look="hotdog"] .group>h3.tabh span,:root[data-look="hotdog"] .intro h1,:root[data-look="hotdog"] .intro .tagline{font-weight:400;letter-spacing:.01em}
@@ -1172,6 +1175,146 @@ body.cooking .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
   body.onhome .tonight{gap:8px 12px}
   body.onhome .tonight .item+.item{border-top:none;border-left:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding-left:10px;border-radius:0}
 }
+
+/* ---------- Editorial Cookbook: warm magazine serif, clean hairline cards, botanical sage & terracotta accents */
+[data-look="editorial"]{
+  --ground:#FAF7F2;--surface:#FFFFFF;--surface-2:#F2ECE2;--ink:#1C1917;--muted:#685F55;--line:#E5DDD0;
+  --accent:#22543D;--accent-ink:#FFFFFF;--accent-soft:#E7F1EB;
+  --terracotta:#B54730;--terracotta-soft:#F9EAE6;
+  --card-red:#B54730;--card-blue:#E5DDD0;--shadow:rgba(28,25,23,.065);
+  --lemon:#D9A234;--lemon-soft:#FAF1DA;--lemon-ink:#543904;
+  --warn:#8A4B12;--warn-soft:#FBEBDD;--flake:transparent;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --hand:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --sticker:none;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"])[data-look="editorial"],:root:not([data-theme="light"]) [data-look="editorial"]{
+    color-scheme:dark;
+    --ground:#13110F;--surface:#1C1916;--surface-2:#26221D;--ink:#F4EFE8;--muted:#ABA196;--line:#302B25;
+    --accent:#7CC9A1;--accent-ink:#0D1812;--accent-soft:#1A2E23;
+    --terracotta:#E58873;--terracotta-soft:#31201C;
+    --card-red:#E58873;--card-blue:#302B25;--shadow:rgba(0,0,0,.44);
+    --lemon:#E6BC5A;--lemon-soft:#2D2615;--lemon-ink:#F5E1A4;
+    --warn:#F0B27A;--warn-soft:#33251A;
+  }
+}
+:root[data-theme="dark"][data-look="editorial"],:root[data-theme="dark"] [data-look="editorial"]{
+  color-scheme:dark;
+  --ground:#13110F;--surface:#1C1916;--surface-2:#26221D;--ink:#F4EFE8;--muted:#ABA196;--line:#302B25;
+  --accent:#7CC9A1;--accent-ink:#0D1812;--accent-soft:#1A2E23;
+  --terracotta:#E58873;--terracotta-soft:#31201C;
+  --card-red:#E58873;--card-blue:#302B25;--shadow:rgba(0,0,0,.44);
+  --lemon:#E6BC5A;--lemon-soft:#2D2615;--lemon-ink:#F5E1A4;
+  --warn:#F0B27A;--warn-soft:#33251A;
+}
+
+/* Editorial preview tile inside the Looks picker (clean editorial card, no ruled index lines) */
+[data-look="editorial"].lk-prev .lk-card{background-image:none;border:1px solid var(--line);border-radius:8px;padding:4px 9px;display:flex;flex-direction:column;justify-content:center}
+[data-look="editorial"].lk-prev .lk-title{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:1.15rem;line-height:1.15;letter-spacing:-.02em;padding-bottom:4px;border-bottom:2px solid var(--terracotta);width:fit-content}
+[data-look="editorial"].lk-prev .lk-dots i{background:var(--accent)}
+[data-look="editorial"].lk-prev .lk-dots i+i{background:var(--terracotta)}
+
+/* Editorial typography & smoothing */
+:root[data-look="editorial"] body{font-family:var(--body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+:root[data-look="editorial"] :is(h1,h2,.cookstep,#d-title){font-family:var(--display);font-weight:600;font-variation-settings:"SOFT" 40,"WONK" 0;letter-spacing:-.025em}
+:root[data-look="editorial"] h2{font-size:clamp(1.65rem,5.5vw,2.15rem);line-height:1.12}
+:root[data-look="editorial"] .head p{font-size:.96rem;line-height:1.55}
+
+/* Open magazine masthead (replaces ruled notebook index card) */
+:root[data-look="editorial"] .intro{background:none;border:none;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:4px 0 18px;gap:2px}
+:root[data-look="editorial"] .intro .eyebrow{display:inline-flex;align-items:center;gap:7px;font-family:var(--body);font-size:.7rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--terracotta);line-height:1.35;padding:0 92px 6px 0}
+:root[data-look="editorial"] .intro .eyebrow-dot{width:6px;height:6px;border-radius:999px;background:var(--accent);flex:none}
+:root[data-look="editorial"] .intro h1{font-family:var(--display);font-weight:600;font-size:clamp(2.1rem,8.4vw,3.1rem);line-height:1.04;letter-spacing:-.03em;color:var(--ink);padding-right:92px}
+:root[data-look="editorial"] .intro .tagline{font-family:var(--display);font-style:italic;font-weight:400;font-size:1.04rem;line-height:1.45;color:var(--muted);padding-top:6px}
+:root[data-look="editorial"] .top-actions{top:2px;right:0}
+:root[data-look="editorial"] .lookbtn{width:38px;height:38px;border-color:var(--line);background:var(--surface);box-shadow:0 1px 2px var(--shadow)}
+:root[data-look="editorial"] .lookbtn:hover{border-color:color-mix(in srgb,var(--ink) 28%,var(--line))}
+:root[data-look="editorial"] #top{margin-bottom:-4px}
+
+/* Refined serif section dividers (replaces green folder-tab pills) */
+:root[data-look="editorial"] .group>h3.tabh{border-bottom:1px solid var(--line);padding:10px 0 8px;align-items:baseline}
+:root[data-look="editorial"] .group>h3.tabh span{background:transparent;color:var(--ink);font-family:var(--display);font-weight:600;font-variation-settings:"SOFT" 40,"WONK" 0;font-size:1.3rem;letter-spacing:-.02em;padding:0;border-radius:0}
+:root[data-look="editorial"] #secbar>h3.tabh{padding:2px 0 10px;align-items:center;gap:8px}
+:root[data-look="editorial"] .secback{width:36px;height:36px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink);margin-left:0;font-size:1.1rem;display:grid;place-items:center}
+:root[data-look="editorial"] .secback:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+:root[data-look="editorial"] h4.sub{font-family:var(--body);font-size:.72rem;font-weight:700;letter-spacing:.11em;color:var(--terracotta);margin-top:16px;padding-bottom:2px}
+:root[data-look="editorial"] .looks{border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 8px 28px -16px var(--shadow)}
+:root[data-look="editorial"] .looks-head h3{font-family:var(--display);font-size:1.12rem;text-transform:none;letter-spacing:-.015em;color:var(--ink);font-weight:600}
+
+/* Search bar & high-contrast editorial filter chips */
+:root[data-look="editorial"] .searchwrap .search{background:var(--surface);border:1px solid var(--line);padding:12px 44px 12px 44px;font-size:.96rem;box-shadow:0 2px 6px -2px var(--shadow)}
+:root[data-look="editorial"] .searchwrap .search:focus{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 12%,transparent)}
+:root[data-look="editorial"] .filter{border-color:var(--line);background:var(--surface);font-weight:600;font-size:.88rem;padding:7px 15px;color:var(--ink)}
+:root[data-look="editorial"] .filter:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+:root[data-look="editorial"] .filter[aria-pressed="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+:root[data-look="editorial"] .filter.toggle[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:root[data-look="editorial"] .jumps .filter[aria-current="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+:root[data-look="editorial"] .filters select.filter.on{background-color:var(--ink);color:var(--ground);border-color:var(--ink)}
+
+/* Feature banners, Make tonight, directory cards & recipe rows */
+:root[data-look="editorial"] .cando{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:16px;padding:11px 14px;box-shadow:0 1px 2px var(--shadow),0 6px 18px -14px var(--shadow)}
+:root[data-look="editorial"] .cando:hover{border-color:color-mix(in srgb,var(--ink) 26%,var(--line));border-left-color:var(--accent)}
+:root[data-look="editorial"] #season.cando{border-left-color:var(--terracotta);background:linear-gradient(90deg,color-mix(in srgb,var(--terracotta-soft) 55%,var(--surface)) 0%,var(--surface) 48%)}
+:root[data-look="editorial"] .today-card.cando,:root[data-look="editorial"] .keepcook.cando{background:color-mix(in srgb,var(--accent-soft) 58%,var(--surface));border-color:color-mix(in srgb,var(--accent) 32%,var(--line));border-left:3px solid var(--accent)}
+:root[data-look="editorial"] .cando-ico{background:var(--surface-2);border-radius:11px}
+:root[data-look="editorial"] .tonight{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px 12px;box-shadow:0 1px 2px var(--shadow),0 8px 24px -16px var(--shadow)}
+:root[data-look="editorial"] .tonight h3{font-family:var(--display);font-weight:600;font-size:1.12rem;text-transform:none;letter-spacing:-.015em;color:var(--ink)}
+:root[data-look="editorial"] .secgrid{gap:10px}
+:root[data-look="editorial"] .secard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 13px;grid-template-columns:40px minmax(0,1fr);column-gap:12px;box-shadow:0 1px 2px var(--shadow),0 6px 18px -14px var(--shadow);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+:root[data-look="editorial"] .secard:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ink) 26%,var(--line));box-shadow:0 4px 12px -4px var(--shadow),0 12px 24px -14px var(--shadow)}
+:root[data-look="editorial"] .secico{width:40px;height:40px;border-radius:12px;background:var(--surface-2);font-size:1.25rem}
+:root[data-look="editorial"] .secard b{font-family:var(--display);font-weight:600;font-size:1.03rem;letter-spacing:-.015em;line-height:1.18}
+:root[data-look="editorial"] .secard span:last-child{font-size:.8rem;color:var(--muted)}
+:root[data-look="editorial"] .group{gap:8px}
+:root[data-look="editorial"] .item{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px var(--shadow);padding-right:4px}
+:root[data-look="editorial"] .item:hover{border-color:color-mix(in srgb,var(--ink) 24%,var(--line));box-shadow:0 6px 18px -12px var(--shadow)}
+:root[data-look="editorial"] .item .row{grid-template-columns:42px minmax(0,1fr);gap:12px;padding:9px 4px 9px 11px;min-height:60px}
+:root[data-look="editorial"] .item .badge{width:42px;height:42px;border-radius:12px;background:var(--surface-2);font-size:1.25rem}
+:root[data-look="editorial"] .item .badge:is(.dessert,.snack,.celebrate,.drink,.seasonal,.cocktail){background:var(--terracotta-soft)}
+:root[data-look="editorial"] .item .row b{font-weight:600;font-size:.98rem;letter-spacing:-.01em;line-height:1.25}
+:root[data-look="editorial"] .item .row .meta{font-size:.81rem;color:var(--muted)}
+:root[data-look="editorial"] .tonight .item{background:transparent;border:none;border-radius:10px;box-shadow:none;padding-right:0}
+:root[data-look="editorial"] .tonight .item+.item{border-top:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:0}
+:root[data-look="editorial"] .tonight .row{padding:9px 4px 9px 2px;min-height:56px}
+
+/* Editorial recipe detail header, structured fact pills, segmented tabs, cards */
+:root[data-look="editorial"] #detail .rcard{background:transparent;border:none;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:4px 0 18px;gap:10px}
+:root[data-look="editorial"] #detail .rcard .kind{font-family:var(--body);font-size:.72rem;font-weight:700;letter-spacing:.11em;color:var(--terracotta)}
+:root[data-look="editorial"] #detail .rcard h2{margin-inline:0;padding:0;border-bottom:none;font-size:clamp(1.85rem,6.4vw,2.65rem);line-height:1.08;letter-spacing:-.028em}
+:root[data-look="editorial"] #detail .rcard .facts{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px;font-weight:600;font-size:.83rem}
+:root[data-look="editorial"] #detail .rcard .facts .fdot{display:none}
+:root[data-look="editorial"] #detail .rcard .facts .fact{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:var(--surface-2);color:var(--ink);border:1px solid color-mix(in srgb,var(--line) 85%,transparent)}
+:root[data-look="editorial"] #detail .rcard .mine{transform:none;border-radius:12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--lemon);box-shadow:none;padding:10px 14px;font-size:.92rem;margin-top:4px}
+:root[data-look="editorial"] .dtabs{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:4px;box-shadow:none}
+:root[data-look="editorial"] .dtab{font-weight:600;font-size:.92rem;color:var(--muted);border-radius:10px}
+:root[data-look="editorial"] .dtab[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px var(--shadow),0 2px 6px -2px var(--shadow)}
+:root[data-look="editorial"] .cookbtn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);box-shadow:0 6px 18px -8px color-mix(in srgb,var(--accent) 55%,transparent);font-weight:600}
+:root[data-look="editorial"] .ings{border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px var(--shadow)}
+:root[data-look="editorial"] #detail .ings label{padding:10px 14px}
+:root[data-look="editorial"] .step{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;gap:6px 12px;box-shadow:0 1px 2px var(--shadow)}
+:root[data-look="editorial"] .step::before{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);font-family:var(--display);font-weight:600;font-size:.88rem}
+:root[data-look="editorial"] .step.done::before{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+:root[data-look="editorial"] .step .t{font-family:var(--display);font-weight:600;font-size:1.06rem;letter-spacing:-.015em}
+:root[data-look="editorial"] .step .c{line-height:1.6}
+:root[data-look="editorial"] .cookstep{font-size:clamp(1.85rem,6vw,2.5rem);line-height:1.12}
+:root[data-look="editorial"] .cooktext{font-size:1.32rem;line-height:1.6}
+:root[data-look="editorial"] .n-big b,:root[data-look="editorial"] .g-val b,:root[data-look="editorial"] .ck-pct{font-family:var(--display);font-weight:600}
+:root[data-look="editorial"] :is(.day,.prepbox,.goalcard,.nutri,.gdlist,.stlist,.toollist){border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px var(--shadow)}
+:root[data-look="editorial"] .day h3,:root[data-look="editorial"] .prepbox h3,:root[data-look="editorial"] .goalcard h3{font-family:var(--display);font-weight:600;font-size:1.08rem;text-transform:none;letter-spacing:-.015em;color:var(--ink)}
+:root[data-look="editorial"] .tabs{border-top:1px solid var(--line)}
+:root[data-look="editorial"] .tabs .tab[aria-pressed="true"]{color:var(--accent)}
+:root[data-look="editorial"] .tabs .tab[aria-pressed="true"] .tab-ico{background:var(--accent-soft)}
+@media (min-width:860px){
+  :root[data-look="editorial"] .tabs{background:color-mix(in srgb,var(--surface) 92%,transparent);border-color:var(--line);box-shadow:0 10px 30px -14px rgba(28,25,23,.18),0 1px 3px var(--shadow)}
+  :root[data-look="editorial"] .tabs .tab[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+  :root[data-look="editorial"] .tabs .tab:hover:not([aria-pressed="true"]){background:var(--surface-2);color:var(--ink)}
+}
+@media (min-width:960px){
+  :root[data-look="editorial"] body.onhome .tonight .item+.item{border-top:none;border-left:1px solid color-mix(in srgb,var(--line) 80%,transparent);padding-left:12px}
+}
+@media (prefers-reduced-motion:reduce){:root[data-look="editorial"] .secard{transition:none}:root[data-look="editorial"] .secard:hover{transform:none}}
 
 @media print{
   body{background:#fff!important;color:#000!important;padding:0!important}

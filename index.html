@@ -12,21 +12,25 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Recipe Box">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F5F2EB">
+<meta name="theme-color" content="#FAF7F2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@700&family=Figtree:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <script>window.RB_FONTS={"art": "family=Gochi+Hand", "lavender": "family=Courgette", "chalk": "family=Cabin+Sketch:wght@700", "taptap": "family=Kaushan+Script", "spring": "family=Dancing+Script:wght@700", "summer": "family=Pacifico", "fall": "family=Fraunces:opsz,wght@9..144,600;9..144,700", "winter": "family=Mountains+of+Christmas:wght@700", "hotdog": "family=Lilita+One", "arcade": "family=Press+Start+2P", "comic": "family=Bangers", "lab": "family=IBM+Plex+Mono:wght@500;600;700", "kawaii": "family=Fredoka:wght@500;600;700&family=Mochiy+Pop+One", "pastel": "family=Fredoka:wght@500;600;700&family=Sniglet:wght@800"};window.rbFont=function(id){try{var f=window.RB_FONTS[id];if(!f||document.querySelector('link[data-font="'+id+'"]'))return;var l=document.createElement("link");l.rel="stylesheet";l.dataset.font=id;l.href="https://fonts.googleapis.com/css2?"+f+"&display=swap";document.head.appendChild(l);}catch(e){}};</script>
-<script>try{var m=JSON.parse(localStorage.getItem("recipebox.me")||"{}");if(m&&/^(art|feather|lavender|chalk|taptap|spring|summer|fall|winter|hotdog|arcade|comic|lab|kawaii|pastel)$/.test(m.look)){document.documentElement.setAttribute("data-look",m.look);window.rbFont(m.look);}if(m&&(m.theme==="light"||m.theme==="dark")){document.documentElement.setAttribute("data-theme",m.theme);}}catch(e){}</script>
+<script>try{var m=JSON.parse(localStorage.getItem("recipebox.me")||"{}"),mig=localStorage.getItem("recipebox.editorial_v1"),lk=mig?(m&&m.look):"editorial";if(!lk||lk==="editorial"){document.documentElement.setAttribute("data-look","editorial");}else if(/^(art|feather|lavender|chalk|taptap|spring|summer|fall|winter|hotdog|arcade|comic|lab|kawaii|pastel)$/.test(lk)){document.documentElement.setAttribute("data-look",lk);window.rbFont(lk);}if(m&&(m.theme==="light"||m.theme==="dark")){document.documentElement.setAttribute("data-theme",m.theme);}}catch(e){document.documentElement.setAttribute("data-look","editorial");}</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="wrap" role="main">
   <div id="top" class="view">
     <div class="intro">
+      <p class="eyebrow" id="home-eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Allergy-safe kitchen</p>
       <h1>Our Recipe Box</h1>
       <p class="tagline">All the flavor. None of the worry.</p>
-      <button class="lookbtn" id="look-open" aria-expanded="false" aria-controls="looks" aria-label="Appearance and looks"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1.1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.1" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c1 0 1.8-.8 1.8-1.8 0-.4-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.2 0-1 .8-1.8 1.8-1.8H17c2.8 0 5-2.2 5-5 0-4.9-4.5-9-10-9z"/></svg></button>
+      <div class="top-actions">
+        <button class="lookbtn" id="theme-quick" aria-label="Switch color mode"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+        <button class="lookbtn" id="look-open" aria-expanded="false" aria-controls="looks" aria-label="Appearance and looks"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1.1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.1" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c1 0 1.8-.8 1.8-1.8 0-.4-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.2 0-1 .8-1.8 1.8-1.8H17c2.8 0 5-2.2 5-5 0-4.9-4.5-9-10-9z"/></svg></button>
+      </div>
     </div>
     <section class="looks" id="looks" aria-label="Appearance and looks" hidden></section>
   </div>

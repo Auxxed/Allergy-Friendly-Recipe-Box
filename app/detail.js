@@ -145,7 +145,12 @@ function renderDetail(){
     document.getElementById("d-photo-pick").textContent=p?"📷 Change photo":"📷 Add a photo"; }
   document.getElementById("d-kind").textContent=(r.cuisine?r.cuisine+" · "+(r.kind==="world"?"Dinner":MEAL_LABEL[r.kind]):MEAL_LABEL[r.kind])+(r.lite?" · Lighter version":"");
   document.getElementById("d-title").textContent=r.title;
-  { const nn=nut(r); document.getElementById("d-facts").textContent="⏱ "+((pan&&pan.time)||r.time)+" · "+(r.kind==="basic"?r.yield:"Serves "+(pan?serv:r.base))+(me.show&&nn?" · "+kcal(nn[0])+" cal"+(nn[1]?" · "+nn[1]+"g protein":""):""); }
+  { const nn=nut(r), facts=[
+      `<span class="fact">⏱ ${esc((pan&&pan.time)||r.time)}</span>`,
+      `<span class="fact">${esc(r.kind==="basic"?r.yield:"Serves "+(pan?serv:r.base))}</span>`
+    ];
+    if(me.show&&nn){ facts.push(`<span class="fact">${esc(kcal(nn[0]))} cal</span>`); if(nn[1]) facts.push(`<span class="fact">${nn[1]}g protein</span>`); }
+    document.getElementById("d-facts").innerHTML=facts.join(`<span class="fdot" aria-hidden="true"> · </span>`); }
   document.getElementById("d-desc").textContent=r.desc;
   document.getElementById("d-tools").innerHTML=toolsLine(r);
   renderPairs(r);

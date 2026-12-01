@@ -130,12 +130,12 @@ const normDoc=d=>{
 };
 
 /* personal preferences: calorie/protein goal, display theme (auto/light/dark), look, and per-recipe portion */
-let me={goal:0,pgoal:0,show:true,look:"classic",theme:"auto",por:{}}, goalEdit=false, goalMsg="";
+let me={goal:0,pgoal:0,show:true,look:"editorial",theme:"auto",por:{}}, goalEdit=false, goalMsg="";
 function setMe(d){
   d=isObj(d)?d:{}; const por={};
   if(isObj(d.por)) for(const k in d.por){ const v=Math.round(+d.por[k]*2)/2; if(v>=.5&&v<=4&&v!==1) por[k]=v; }
   const theme=d.theme==="light"||d.theme==="dark"?d.theme:"auto";
-  me={goal:Math.round(+d.goal)||0,pgoal:Math.round(+d.pgoal)||0,show:d.show!==false,look:LOOKS.some(l=>l.id===d.look)?d.look:"classic",theme,por};
+  me={goal:Math.round(+d.goal)||0,pgoal:Math.round(+d.pgoal)||0,show:d.show!==false,look:LOOKS.some(l=>l.id===d.look)?d.look:"editorial",theme,por};
   applyLook();
 }
 const por=id=>me.por&&me.por[id]||1;
