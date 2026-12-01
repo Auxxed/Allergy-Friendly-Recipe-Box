@@ -107,7 +107,7 @@ function show(v,keep){
   tapEl=null; if(prev!==v){ hideToast(); document.getElementById("totop").hidden=true; closeUsedUp(); closePick(); }
   view=v;
   if(v!=="recipes"&&!document.getElementById("looks").hidden) showLooks(false);
-  if(v!=="detail"&&v!=="cook"&&v!=="list"&&stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); }
+  if(v!=="detail"&&v!=="cook"&&v!=="list"&&v!=="chef"&&stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); }
   for(const k in VIEWS) document.getElementById(VIEWS[k]).hidden=(k!==v);
   document.getElementById("top").hidden=(v!=="recipes");
   document.body.classList.toggle("cooking",v==="cook"); document.body.classList.toggle("wide",v==="detail");
@@ -124,7 +124,7 @@ function show(v,keep){
   if(v==="tools") document.getElementById("to-back").textContent=toolsBack==="detail"&&cur?"← Back to the recipe":"← "+(PLACE[toolsBack]||"Tips");
   const ve=document.getElementById(VIEWS[v]);
   if(!calm()&&ve.animate) try{ ve.animate([{opacity:.4},{opacity:1}],{duration:180,easing:"ease-out"}); }catch(e){}
-  if(v==="recipes") renderList(); else if(v==="list") renderShop(); else if(v==="guide") renderGuide(); else if(v==="tips") renderTips(); else if(v==="pantry") renderPantry(); else if(v==="plan") renderWeek(); else if(v==="cook") renderCook(); else if(v==="detail") renderDetail(); else if(v==="swaps") renderSwaps(); else if(v==="checklist") renderChecklist(); else if(v==="staples") renderStaples(); else if(v==="tools") renderTools(); else if(v==="holiday") renderHP();
+  if(v==="recipes") renderList(); else if(v==="list") renderShop(); else if(v==="guide") renderGuide(); else if(v==="tips") renderTips(); else if(v==="pantry") renderPantry(); else if(v==="plan") renderWeek(); else if(v==="cook") renderCook(); else if(v==="detail") renderDetail(); else if(v==="swaps") renderSwaps(); else if(v==="checklist") renderChecklist(); else if(v==="staples") renderStaples(); else if(v==="tools") renderTools(); else if(v==="holiday") renderHP(); else if(v==="chef") renderChef();
   badge(); renderTbar();
   const am=keep&&prev!==v&&anchorMem[v];
   if(!(am&&restoreAnchor(v,am,prev==="detail"||prev==="cook"))) window.scrollTo(0,keep?(scrollMem[v]||0):0);
@@ -374,6 +374,13 @@ document.addEventListener("click",e=>{
   else if(b.id==="d-share") shareRecipe();
   else if(b.id==="d-link") copyRecipeLink();
   else if(b.id==="d-print"||b.id==="cc-print") window.print();
+  else if(b.dataset.cclang){ chefLang=b.dataset.cclang; renderChef(); }
+  else if(b.id==="cc-share") shareChefCard();
+  else if(b.id==="cc-awake"){
+    if(stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); renderChef(); }
+    else { stayAwake=true; renderChef(); keepAwake().then(ok=>{ if(!ok){ stayAwake=false; toast("Your phone didn't allow this here. Turning off Auto-Lock does the same thing."); } if(view==="chef") renderChef(); }); }
+  }
+  else if(b.dataset.hgphoto!==undefined){ document.getElementById("d-photo-in").click(); }
   else if(b.id==="d-photo-del"){ const id=cur.id, prev=photos[id]; delete photos[id]; if(photoURLs[id]){ try{ URL.revokeObjectURL(photoURLs[id].u); }catch(e){} delete photoURLs[id]; } savePhotos(); renderDetail();
     toast("Photo removed","Undo",()=>{ photos[id]=prev; if(!savePhotos()) delete photos[id]; if(view==="detail"&&cur&&cur.id===id) renderDetail(); }); }
   else if(b.dataset.restore){ setHidden(b.dataset.restore,false); renderList(); }
@@ -518,6 +525,39 @@ document.getElementById("cookview").addEventListener("touchend",e=>{
 document.addEventListener("input",e=>{ if(e.target.dataset&&e.target.dataset.hgnote!==undefined) hgNote(e.target.value); });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.hgnote!==undefined) e.target.blur(); });
 document.getElementById("d-mynote").addEventListener("input",e=>{ const v=e.target.value; if(v.trim()) notes[cur.id]=v; else delete notes[cur.id]; save(); renderMine(); });
+/* chef card: English, Spanish and Haitian Creole + keep screen on + share/copy */
+const CHEF_CARDS={
+  en:{kicker:"⚠️ Food allergy",head:"Please make sure my food does not contain, or touch, any of these:",
+    items:["Eggs","Peas, including pea protein","Coconut, including coconut oil","Peanuts and all tree nuts","Sunflower: oil, seeds and lecithin","Sesame: oil and seeds","All fish, including fish sauce and anchovies","Berries of any kind","Shellfish","Raw apples, pears, peaches and cherries (cooked is fine)"],
+    mustard:"Please also tell me if a dish has <b>mustard</b> in it.",
+    cross:"Please check sauces, dressings, breading, the frying oil, and shared fryers and grills.",
+    thanks:"Thank you so much!"},
+  es:{kicker:"⚠️ Alergia alimentaria",head:"Por favor asegúrese de que mi comida no contenga, ni toque, ninguno de estos ingredientes:",
+    items:["Huevos","Guisantes / chícharos (incluida proteína de guisante)","Coco, incluido el aceite de coco","Cacahuates (maní) y todos los frutos secos / nueces de árbol","Girasol: aceite, semillas y lecitina","Sésamo (ajonjolí): aceite y semillas","Todo tipo de pescado, incluida salsa de pescado y anchoas","Bayas / frutos rojos (fresas, arándanos, frambuesas, moras)","Mariscos (camarones, cangrejo, langosta, almejas, mejillones)","Manzanas, peras, duraznos y cerezas crudas (cocidas están bien)"],
+    mustard:"Por favor avíseme también si el plato lleva <b>mostaza</b>.",
+    cross:"Por favor revise salsas, aderezos, empanizados, el aceite para freír y las freidoras o parrillas compartidas.",
+    thanks:"¡Muchas gracias!"},
+  ht:{kicker:"⚠️ Alèji ak manje",head:"Tanpri asire w manje mwen an pa genyen, epi pa touche, okenn nan engredyan sa yo:",
+    items:["Ze","Pwa vèt / pwa frans (green peas), enkli pwoteyin pwa vèt","Kokoye, enkli lwil kokoye","Pistach ak tout kalite nwa (tree nuts)","Tounèsòl (sunflower): lwil, grenn ak lesitin","Sezam: lwil ak grenn","Tout kalite pwason, enkli sòs pwason ak anchwa","Tout kalite bè (frèz, mirtiy, franbwaz, bè)","Fwidmè / krustase (kribich, krab, woma, lanbi)","Pòm, pwa (pears), pèch ak seriz ki kri (lè yo kwit, yo pa gen pwoblèm)"],
+    mustard:"Tanpri di m tou si manje a gen <b>moutad</b> ladan l.",
+    cross:"Tanpri tcheke sòs, vinègrèt, panur, lwil fri, ak fritez oswa gri ki pataje.",
+    thanks:"Mèsi anpil!"}
+};
+let chefLang="en";
+function renderChef(){
+  const c=CHEF_CARDS[chefLang]||CHEF_CARDS.en, card=document.getElementById("chefcard");
+  if(card) card.innerHTML=`<p class="cc-kicker">${c.kicker}</p><h2>${esc(c.head)}</h2><ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><p>${c.mustard}</p><p>${esc(c.cross)}</p><p class="cc-thanks">${esc(c.thanks)}</p>`;
+  document.querySelectorAll("#cc-langs [data-cclang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.cclang===chefLang)));
+  const aw=document.getElementById("cc-awake");
+  if(aw){ aw.textContent=stayAwake?"✓ Screen stays on":"🔆 Keep screen on"; aw.className="act"+(stayAwake?" on":""); aw.setAttribute("aria-pressed",String(stayAwake)); }
+}
+function shareChefCard(){
+  const c=CHEF_CARDS[chefLang]||CHEF_CARDS.en;
+  const text=[c.kicker,c.head,"",...c.items.map(i=>"• "+i),"",c.mustard.replace(/<\/?b>/g,""),c.cross,c.thanks].join("\n");
+  const copy=()=>{ try{ navigator.clipboard.writeText(text).then(()=>toast("Chef card copied"),()=>toast("Could not copy here")); }catch(e){ toast("Could not copy here"); } };
+  if(navigator.share) navigator.share({title:"Food Allergy Chef Card",text}).catch(e=>{ if(e&&e.name!=="AbortError") copy(); });
+  else copy();
+}
 /* looks: apply the chosen look, and the picker that opens from the title card */
 const lookOf=id=>LOOKS.find(l=>l.id===id)||LOOKS[0];
 const SVG_SUN=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;

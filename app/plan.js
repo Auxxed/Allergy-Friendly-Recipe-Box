@@ -221,9 +221,13 @@ function renderPlanned(){
 
 /* "How did it go?": after "We made this today", a rating and one line that joins our notes. Only in memory, and dismissible */
 let howgo=null; // {id, line: the line it added to the notes, so typing more replaces it instead of piling up}
+const howgoPhotoHTML=r=>photos[r.id]
+  ?`<div class="hg-thumb"><img src="${photoURL(r.id)}" alt=""><span>Photo saved</span><button class="linkbtn" data-hgphoto>Change</button></div>`
+  :`<button class="pchip hg-photo-btn" data-hgphoto>📷 Add a photo of how it turned out</button>`;
 const howgoHTML=(r,pre)=>`<div class="hg-head"><b id="${pre}-hg-h">How did it go?</b><button class="linkbtn" data-hgx>${ratings[r.id]?"Done":"Not now"}</button></div>`+
   `<div class="pchips" role="group" aria-labelledby="${pre}-hg-h">${RATES.map(([k,l])=>`<button class="pchip" data-rate="${k}" aria-pressed="${ratings[r.id]===k}">${l}</button>`).join("")}</div>`+
-  `<input class="search" data-hgnote id="${pre}-hg-note" maxlength="120" value="${esc(howgo.line)}" placeholder="A line for next time (optional)" aria-label="A line for next time, added to our notes" autocomplete="off" enterkeyhint="done">`;
+  `<input class="search" data-hgnote id="${pre}-hg-note" maxlength="120" value="${esc(howgo.line)}" placeholder="A line for next time (optional)" aria-label="A line for next time, added to our notes" autocomplete="off" enterkeyhint="done">`+
+  `<div class="hg-photo">${howgoPhotoHTML(r)}</div>`;
 function rateIt(k){
   const id=cur.id; if(ratings[id]===k) delete ratings[id]; else ratings[id]=k; save();
   // redrawn in place, so the tapped button keeps focus

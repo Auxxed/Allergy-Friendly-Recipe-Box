@@ -1,32 +1,21 @@
-/* Standalone mode: the recipe box on its own website, outside Claude.
-   Outside Claude there is no window.claude, so sync.js never connects to an account and everything
-   saves in this browser (localStorage keys that start with "recipebox."). This file:
-   1. the first time a browser opens the recipe box, fills in the saves carried over from the Claude version (data/seed.js)
-   2. runs the Back up / Restore box under the recipe list, so saves can be kept safe or moved to another phone
-   Loaded after sync.js (it uses STORE, RSTORE, MSTORE, normDoc and stateOf from there) and before main.js boots. */
+/* Standalone mode: every visitor's favorites, shopping list, pantry, notes and photos stay
+   strictly private on their own device (localStorage keys that start with "recipebox.").
+   This file:
+   1. runs the one-time Editorial Cookbook default migration for returning browsers
+   2. runs the Back up / Restore box under the recipe list, so saves can be moved to another phone
+   3. registers the offline Service Worker */
 const SEEDED = "recipebox.seeded", EDITORIAL_MIGRATED = "recipebox.editorial_v1", BACKUP_APP = "our-recipe-box";
 
-(function seedOnce() {
+(function migrateLookOnce() {
   try {
-    const wasReturning = !!localStorage.getItem(SEEDED);
-    if (!wasReturning) {
-      const seed = window.RB_SEED;
-      if (seed && !localStorage.getItem(STORE)) {
-        const { ratings, ...rest } = stateOf(normDoc(seed.state));
-        localStorage.setItem(STORE, JSON.stringify(rest));
-        localStorage.setItem(RSTORE, JSON.stringify(ratings || {}));
-        if (seed.me && !localStorage.getItem(MSTORE)) localStorage.setItem(MSTORE, JSON.stringify(seed.me));
-      }
-      localStorage.setItem(SEEDED, "1");
-    }
-    if (!localStorage.getItem(EDITORIAL_MIGRATED)) {
-      const m = JSON.parse(localStorage.getItem(MSTORE) || "{}");
-      const prevLook = m && m.look;
-      m.look = "editorial";
-      localStorage.setItem(MSTORE, JSON.stringify(m));
-      localStorage.setItem(EDITORIAL_MIGRATED, "1");
-      if (wasReturning && prevLook && prevLook !== "editorial") window.RB_MIGRATED_EDITORIAL = true;
-    }
+    if (localStorage.getItem(EDITORIAL_MIGRATED)) return;
+    const hadSaves = !!(localStorage.getItem(SEEDED) || localStorage.getItem(STORE) || localStorage.getItem(MSTORE));
+    const m = JSON.parse(localStorage.getItem(MSTORE) || "{}");
+    const prevLook = m && m.look;
+    m.look = "editorial";
+    localStorage.setItem(MSTORE, JSON.stringify(m));
+    localStorage.setItem(EDITORIAL_MIGRATED, "1");
+    if (hadSaves && prevLook && prevLook !== "editorial") window.RB_MIGRATED_EDITORIAL = true;
   } catch (e) {}
 })();
 

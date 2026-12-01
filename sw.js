@@ -1,6 +1,6 @@
 /* Offline support for Our Recipe Box: network-first so every deploy shows up right away
    when online, with a full cache fallback when signal drops (like in a grocery store). */
-const CACHE = "recipebox-v3";
+const CACHE = "recipebox-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -28,7 +28,6 @@ const ASSETS = [
   "./data/thanksgiving.js",
   "./data/staples.js",
   "./data/holidays.js",
-  "./data/seed.js",
   "./app/core.js",
   "./app/sync.js",
   "./app/standalone.js",

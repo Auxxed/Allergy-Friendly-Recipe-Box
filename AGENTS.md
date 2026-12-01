@@ -27,8 +27,7 @@ It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 | `data/kitchen.js` | Tools each recipe needs, kitchen tips, the color themes (`LOOKS`) |
 | `data/pantry.js` | Pantry item names, either/or items, substitutions |
 | `data/shopping.js` | Grocery list aisles and names |
-| `data/seed.js` | Saves carried over from the Claude version. Only used the first time a browser opens the site. Don't edit. |
-| `app/*.js` | The app: `browse` (recipe list), `detail` (recipe page and cook mode), `pantry`, `plan` (week plan), `shopping`, `holidays`, `sync` (saving), `standalone` (first-visit setup and Back up / Restore), `main` (boot) |
+| `app/*.js` | The app: `browse` (recipe list), `detail` (recipe page and cook mode), `pantry`, `plan` (week plan), `shopping`, `holidays`, `sync` (local saves), `standalone` (Back up / Restore and offline cache), `main` (boot) |
 | `index.html`, `styles.css` | Markup and styles |
 | `manifest.webmanifest`, `icons/`, `sw.js` | Home Screen app icon, name, and network-first offline cache |
 | `scripts/check.js` | Checks to run before every deploy |

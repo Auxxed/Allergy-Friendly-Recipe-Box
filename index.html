@@ -122,7 +122,7 @@
       <button class="act" id="p-clear">Clear all</button>
     </div>
     <p class="footnote" id="p-bnote">The basics are the everyday things on our staples list, from salt and garlic to rice and soy sauce.</p>
-    <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="p-q" type="search" placeholder="Find an ingredient, like chicken or lemons" aria-label="Find an ingredient" autocomplete="off" enterkeyhint="done"><button class="s-clr" type="button" data-clear-search="p-q" aria-label="Clear search">✕</button></div>
+    <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="p-q" type="search" placeholder="Find an ingredient (chicken, lemon)" aria-label="Find an ingredient" autocomplete="off" enterkeyhint="done"><button class="s-clr" type="button" data-clear-search="p-q" aria-label="Clear search">✕</button></div>
     <p class="footnote" id="p-qnone" role="status" hidden>No ingredients match that. Try a shorter word, like “chick”.</p>
     <div id="p-chips" class="view" style="gap:16px"></div>
     <section id="p-results-sec">
@@ -211,6 +211,11 @@
 
   <div id="chefview" class="view" hidden>
     <button class="back" data-v="guide" data-keep="1">← Allergies</button>
+    <div class="theme-seg cclangs" id="cc-langs" role="group" aria-label="Chef card language">
+      <button class="tseg" data-cclang="en" aria-pressed="true">English</button>
+      <button class="tseg" data-cclang="es" aria-pressed="false">Español</button>
+      <button class="tseg" data-cclang="ht" aria-pressed="false">Kreyòl</button>
+    </div>
     <div class="chefcard" id="chefcard">
       <p class="cc-kicker">⚠️ Food allergy</p>
       <h2>Please make sure my food does not contain, or touch, any of these:</h2>
@@ -221,7 +226,11 @@
       <p>Please check sauces, dressings, breading, the frying oil, and shared fryers and grills.</p>
       <p class="cc-thanks">Thank you so much!</p>
     </div>
-    <div class="actions"><button class="act" id="cc-print">🖨️ Print chef card</button></div>
+    <div class="actions">
+      <button class="act" id="cc-awake" aria-pressed="false">🔆 Keep screen on</button>
+      <button class="act" id="cc-share">📋 Share / copy</button>
+      <button class="act" id="cc-print">🖨️ Print</button>
+    </div>
     <details class="gd"><summary>Tips for ordering out</summary><div class="gdb"><ul>
       <li>Call ahead or go at a quiet time, so the kitchen has time to be careful.</li>
       <li>Show this card to the server and ask them to share it with the chef, not just pass on the order.</li>
@@ -473,7 +482,6 @@
 <script src="data/thanksgiving.js"></script>
 <script src="data/staples.js"></script>
 <script src="data/holidays.js"></script>
-<script src="data/seed.js"></script>
 <script src="app/core.js"></script>
 <script src="app/sync.js"></script>
 <script src="app/standalone.js"></script>

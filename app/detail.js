@@ -1,8 +1,7 @@
 const tipHTML=t=>`<details class="gd" id="tip-${t.id}"><summary>${esc(t.t)}</summary><div class="gdb"><p>${esc(t.b)}</p></div></details>`;
 function renderTips(){
   const groups=[...new Set(TIPS.map(t=>t.g))];
-  document.getElementById("tips-body").innerHTML=groups.map(g=>`<section><h3>${esc(g)}</h3><div class="gdlist">${TIPS.filter(t=>t.g===g).map(tipHTML).join("")}</div></section>`).join("")+
-    `<p class="footnote">Want a technique explained? Ask your AI helper to add it to the tips.</p>`;
+  document.getElementById("tips-body").innerHTML=groups.map(g=>`<section><h3>${esc(g)}</h3><div class="gdlist">${TIPS.filter(t=>t.g===g).map(tipHTML).join("")}</div></section>`).join("");
 }
 const TOOL_BASIC=new Set(["knife","measure","bowls","spoon"]);
 const TOOLS_OPT={slow:/slow cooker|crock ?pot/,pressure:/pressure cooker|instant pot/,airfryer:/air fryer/,stick:/stick blender|immersion blender/};
@@ -272,8 +271,9 @@ function addPhoto(file){
     URL.revokeObjectURL(url);
     const prev=photos[id]; photos[id]=data;
     if(!savePhotos()){ if(prev) photos[id]=prev; else delete photos[id]; st.hidden=false; st.textContent="There's no more room for photos on this phone. Remove a photo from another recipe to add this one."; }
-    else st.hidden=true;
+    else { st.hidden=true; toast("Photo saved to this recipe"); }
     if(view==="detail"&&cur.id===id) renderDetail();
+    if(cur&&cur.id===id) document.querySelectorAll(".howgo .hg-photo").forEach(el=>{ el.innerHTML=howgoPhotoHTML(cur); });
   };
   img.onerror=()=>{ URL.revokeObjectURL(url); st.hidden=false; st.textContent="That photo couldn't be opened. Try a different one."; };
   img.src=url;
