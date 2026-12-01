@@ -179,7 +179,6 @@ function renderToday(){
     el.innerHTML=`<span class="cando-ico" aria-hidden="true">🗓️</span><span><b>Today: ${esc(ids.map(titleOf).join(" + "))}</b><span>${me.show&&t.known?`${kcal(t.k)} cal planned${me.goal?` of ${kcal(me.goal)}`:""} · ${one?"tap to open it":"tap to see the week"}`:one?"Tap to open it.":"Tap to see the rest of the week."}</span></span>`; }
   const cs=document.getElementById("ck-sub"); if(cs){ const rs=RECIPES.filter(shown), n=rs.filter(madeIt).length; cs.textContent=n?`${n} of ${rs.length} cooked`:"Tick off recipes as you try them"; }
   renderTonight(); renderSeason(); renderRecent();
-  { const d=document.getElementById("duo"); if(d) d.classList.toggle("away",!plainHome()||!document.getElementById("tonight").hidden); } // Make tonight has its own link to the pantry
 }
 /* coming up: the next holiday with a planner (data/holidays.js), from 4 weeks out (3 for cookouts) through the day itself.
    Tapping the card opens that holiday's planner. */

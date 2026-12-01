@@ -105,6 +105,7 @@ function renderGuide(){
 const BASICS=["salt","black pepper","olive or canola oil","all-purpose flour","granulated sugar","light brown sugar","baking powder","baking soda","vanilla extract","butter","milk",
   "garlic","onion","garlic powder","onion powder","smoked paprika","ground cinnamon","dried oregano or Italian seasoning","dried thyme",
   "long-grain white rice","bouillon cube","cornstarch","soy sauce","honey","white vinegar","ketchup"];
+const BASICS_SET=new Set(BASICS);
 // "What can I make?" asks about the things you keep at home, one name each (data/pantry.js): lemons, not lemon juice,
 // and one salt whatever a recipe calls it. haveKey is what a recipe line needs; itemOf is what gets ticked when
 // someone says they have it (a "corn or flour tortillas" line has no item of its own, so its first choice is ticked).
@@ -137,9 +138,48 @@ const swapLabels=r=>{ const has=labelsFor(r), ns=swapsIn(r).flatMap(s=>s.by).map
 // on a recipe, anything not ticked in What can I make? shows as missing.
 // Until that page has been opened, the basics count as at home, the same way it starts out.
 let pantryBack="recipes";
+const dayNum=ts=>{ const d=new Date(ts); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5); };
+function addHave(k,fresh){ have.add(k); if(typeof SHELF!=="undefined"&&SHELF[k]&&(fresh||!haveAt[k])) haveAt[k]={t:Date.now()}; }
+function dropHave(k){ have.delete(k); delete haveAt[k]; }
+function freshInfo(k,now=Date.now()){
+  if(!have.has(k)||typeof SHELF==="undefined"||!SHELF[k]) return null;
+  const rec=haveAt[k]||{t:now}, total=rec.d||SHELF[k];
+  if(rec.f) return {k,frozen:true,left:Infinity,age:0,total,status:"frozen",label:"Frozen",cat:catOf(k)};
+  const age=Math.max(0,dayNum(now)-dayNum(rec.t)), left=total-age;
+  const status=left<=0?"over":left<=2?"soon":"ok";
+  const label=left<0?(left===-1?"1d past — check it":`${-left}d past — check it`):left===0?"Use today":left===1?"Use by tomorrow":`${left} days left`;
+  return {k,frozen:false,left,age,total,status,label,cat:catOf(k)};
+}
+function trackedPerishables(){
+  const now=Date.now(), out=[];
+  for(const k of have){ const info=freshInfo(k,now); if(info) out.push(info); }
+  return out.sort((a,b)=>(a.frozen?1:0)-(b.frozen?1:0)||a.left-b.left||nice(a.k).localeCompare(nice(b.k)));
+}
+function urgentPerishables(){ return haveInit?trackedPerishables().filter(x=>!x.frozen&&x.left<=1):[]; }
+function adjustFresh(k,delta){
+  if(!have.has(k)||typeof SHELF==="undefined"||!SHELF[k]) return;
+  const now=Date.now(), base=SHELF[k], cur=freshInfo(k,now);
+  const nextLeft=Math.max(-14,Math.min(60,(cur&&!cur.frozen?cur.left:base)+delta));
+  if(nextLeft>=base) haveAt[k]={t:now,d:nextLeft};
+  else haveAt[k]={t:now-(base-nextLeft)*864e5};
+}
+function toggleFreeze(k){
+  if(!have.has(k)||typeof SHELF==="undefined"||!SHELF[k]) return false;
+  const rec=haveAt[k]||{t:Date.now()};
+  if(rec.f){ haveAt[k]={t:Date.now()}; return false; }
+  haveAt[k]={t:rec.t||Date.now(),f:1}; return true;
+}
 const haveSet=()=>haveInit?have:new Set([...have,...BASICS]);
-function startHave(){ if(!haveInit){ BASICS.forEach(k=>have.add(k)); haveInit=true; } }
+function startHave(){ if(!haveInit){ BASICS.forEach(k=>addHave(k)); haveInit=true; } }
 const homeKey=n=>{ const k=ingKey(n); return k?haveKey(k):null; };
+const ALL_KEYS={};
+function indexRecipePantry(r){
+  if(!r||!r.id) return;
+  NEEDS[r.id]=[...new Set((r.ings||[]).filter(i=>!isOpt(i[3])).map(i=>ingKey(i[3])).filter(Boolean).map(haveKey))];
+  ALL_KEYS[r.id]=new Set((r.ings||[]).flatMap(i=>{ const k=homeKey(i[3]); return k?(EITHER[k]?[k,...EITHER[k]]:[k]):[]; }));
+}
+RECIPES.forEach(indexRecipePantry);
+const recipeUsesKey=(r,k)=>ALL_KEYS[r.id]?ALL_KEYS[r.id].has(k):r.ings.some(i=>{ const hk=homeKey(i[3]); return hk===k||(EITHER[hk]||[]).includes(k); });
 function missingIn(r){
   const H=haveSet(), need=[], opt=[];
   for(const g of r.ings){ const k=homeKey(g[3]); if(!k||filledBy(k,H)) continue; (isOpt(g[3])?opt:need).push(k); }
@@ -195,7 +235,7 @@ function renderStaples(){
   const R=RECIPES.filter(shown), old=Date.now()-182*864e5;
   let added=0;
   const row=s=>{
-    const keys=[...new Set([s.k,...(s.ks||[])].map(haveKey))], n=R.filter(r=>NEEDS[r.id].some(k=>keys.includes(k))||(s.sv&&(r.lab||[]).includes(s.sv))).length;
+    const keys=[...new Set([s.k,...(s.ks||[])].map(haveKey))], n=R.filter(r=>(NEEDS[r.id]||[]).some(k=>keys.includes(k))||(s.sv&&(r.lab||[]).includes(s.sv))).length;
     // rec: a recipe on the list already buys it, so there's nothing to add (a homemade one can still add its own recipe)
     const on=stapleOn(s), rec=!on&&keys.some(k=>via.has(k)), p=s.id&&PREP[s.id], tip=p?[p[3],p[4]&&p[4]+"."].filter(Boolean).join(" "):s.tip;
     if(on) added++;
@@ -213,12 +253,17 @@ function renderStaples(){
 }
 
 const PZONE_ICO={"Produce":"🥬 Produce & fridge","Meat":"🥩 Meat & freezer","Dairy":"🧀 Dairy & cold","Bread & tortillas":"🍞 Bread","Pantry":"🥫 Pantry & spices","Drinks & bar":"🍹 Drinks & bar","Make first":"🥣 Homemade"};
-let pZone="all";
+const PZONE_SHORT={"Produce":"Produce","Meat":"Meat","Dairy":"Dairy","Bread & tortillas":"Bread","Pantry":"Pantry","Drinks & bar":"Drinks","Make first":"Homemade"};
+let pZone="all", pFocus="";
 function renderPantryZones(){
   const el=document.getElementById("p-zones"); if(!el) return;
   const aisles=[...document.querySelectorAll("#p-chips .aisle")];
   const checkedCnt=have.size;
+  const basicsCnt=BASICS.filter(k=>have.has(k)).length;
+  const tracked=trackedPerishables(), urgCnt=tracked.filter(x=>!x.frozen&&x.left<=1).length;
   const chips=[`<button class="filter" data-pzone="all" aria-pressed="${pZone==="all"}">All</button>`];
+  chips.push(`<button class="filter" data-pzone="__basics" aria-pressed="${pZone==="__basics"}">⭐ Basics (${basicsCnt}/${BASICS.length})</button>`);
+  chips.push(`<button class="filter${urgCnt?" urg":""}" data-pzone="__fresh" aria-pressed="${pZone==="__fresh"}">⏰ Use soon${tracked.length?` (${urgCnt?urgCnt+"!":tracked.length})`:""}</button>`);
   if(checkedCnt) chips.push(`<button class="filter" data-pzone="__have" aria-pressed="${pZone==="__have"}">✓ Have (${checkedCnt})</button>`);
   for(const a of aisles){
     const c=a.dataset.cat, n=[...a.querySelectorAll(".pchip")].filter(x=>have.has(x.dataset.have)).length;
@@ -226,15 +271,52 @@ function renderPantryZones(){
   }
   el.innerHTML=chips.join("");
 }
+function renderUrgentBanner(){
+  const el=document.getElementById("p-urgent"); if(!el) return;
+  const urg=urgentPerishables();
+  if(!urg.length){ el.hidden=true; el.innerHTML=""; return; }
+  const shownList=RECIPES.filter(shown), urgKeys=urg.map(x=>x.k);
+  const recCnt=shownList.filter(r=>urgKeys.some(k=>recipeUsesKey(r,k))).length;
+  const summary=urg.slice(0,4).map(x=>`${nice(x.k)} (${x.left<=0?"today":x.left===1?"tomorrow":x.left+"d"})`).join(", ")+(urg.length>4?` + ${urg.length-4} more`:"");
+  el.hidden=false;
+  el.innerHTML=`<div class="urg-txt"><b>⏰ Use soon (${urg.length})</b><span>${esc(cap(summary))}</span></div>`+
+    `<div class="urg-acts">${recCnt?`<button class="act primary" data-pfocus="__urgent">🍳 Recipes (${recCnt})</button>`:""}${pZone!=="__fresh"?`<button class="act" data-pzone="__fresh">Manage →</button>`:""}</div>`;
+}
+function renderFreshness(){
+  const el=document.getElementById("p-fresh"); if(!el) return;
+  const tracked=trackedPerishables();
+  if(!tracked.length){
+    el.innerHTML=`<div class="fr-empty"><b>Nothing perishable ticked yet</b><p class="footnote">Check off produce, meat, dairy, bread, or homemade items in the other tabs and their freshness countdowns will appear here so nothing goes to waste.</p></div>`;
+    return;
+  }
+  const shownList=RECIPES.filter(shown);
+  const row=item=>{
+    const cnt=shownList.filter(r=>recipeUsesKey(r,item.k)).length;
+    const base=SHELF[item.k]||5;
+    const canFresh=!item.frozen&&(item.age>0||item.left<base);
+    return `<li class="fr-row fr-${item.status}">`+
+      `<div class="fr-top"><div class="fr-info"><b>${esc(cap(nice(item.k)))}</b><span class="fr-cat">${esc(PZONE_SHORT[item.cat]||item.cat)}</span></div><span class="fr-pill ${item.status}">${esc(item.label)}</span></div>`+
+      `<div class="fr-acts">`+
+      (cnt?`<button class="fr-btn primary" type="button" data-pfocus="${esc(item.k)}">🍳 ${cnt} recipe${cnt===1?"":"s"}</button>`:"")+
+      (!item.frozen?`<button class="fr-btn" type="button" data-fadj="${esc(item.k)}" data-fdelta="-1" aria-label="1 day less for ${esc(nice(item.k))}">−1d</button><button class="fr-btn" type="button" data-fadj="${esc(item.k)}" data-fdelta="2" aria-label="2 days more for ${esc(nice(item.k))}">+2d</button>`:"")+
+      (canFresh?`<button class="fr-btn" type="button" data-ffresh="${esc(item.k)}" aria-label="Reset ${esc(nice(item.k))} to fresh today">↻ Fresh</button>`:"")+
+      `<button class="fr-btn" type="button" data-ffreeze="${esc(item.k)}" aria-pressed="${item.frozen}">${item.frozen?"☀️ Thaw":"❄️ Freeze"}</button>`+
+      `<button class="fr-btn done" type="button" data-fused="${esc(item.k)}" aria-label="Mark ${esc(nice(item.k))} used up">✓ Used</button>`+
+      `</div></li>`;
+  };
+  el.innerHTML=`<p class="footnote">Estimated fridge/counter life from when you ticked each item (or put groceries away). Tap a recipe count to cook with it, adjust days, or freeze it.</p>`+
+    `<ul class="fr-list">${tracked.map(row).join("")}</ul>`;
+}
 function renderPantry(){
   if(!haveInit){ startHave(); save(); }
-  document.getElementById("p-bnote").innerHTML=`${BASICS.length} everyday basics from <button class="linkbtn" data-v="staples">pantry staples</button> · <b>≈</b> means a close stand-in works.`;
+  document.getElementById("p-bnote").innerHTML=`${BASICS.length} everyday basics (tap <button class="linkbtn" data-pzone="__basics">Basics</button> to check them off one by one, or view <button class="linkbtn" data-v="staples">pantry staples</button>) · <b>≈</b> means a close stand-in works.`;
   // one button per thing at home: a "this or that" line shows as its choices, never as a button of its own
-  const keys=[...new Set([...Object.values(NEEDS).flat().flatMap(k=>EITHER[k]||[k]),...have])];
+  const keys=[...new Set([...BASICS,...Object.values(NEEDS).flat().flatMap(k=>EITHER[k]||[k]),...have])];
   document.getElementById("p-chips").innerHTML=CAT.map(([c])=>[c,keys.filter(k=>catOf(k)===c).sort((a,b)=>nice(a).localeCompare(nice(b)))]).filter(g=>g[1].length)
     .map(([c,ks])=>`<div class="aisle" data-cat="${esc(c)}"><h3>${esc(PZONE_ICO[c]||c)}</h3><div class="pchips">${ks.map(k=>`<button class="pchip" data-have="${esc(k)}" data-also="${esc((ALSO[k]||[]).join(" "))}" aria-pressed="${have.has(k)}">${esc(chipName(k))}</button>`).join("")}</div></div>`).join("");
   sizeGuess(document.getElementById("p-chips"));
   renderPantryZones();
+  renderUrgentBanner();
   renderPantryResults(); filterChips();
 }
 // an item that isn't ticked but that something ticked can stand in for gets a ≈, so it's clear why recipes stop asking for it.
@@ -252,11 +334,20 @@ function filterChips(){
   const inp=document.getElementById("p-q"); if(!inp) return;
   const words=fold(inp.value.trim()).split(/\s+/).filter(Boolean); let any=false;
   const activeZone=words.length?"all":pZone;
+  const chipsWrap=document.getElementById("p-chips"), freshWrap=document.getElementById("p-fresh");
+  if(activeZone==="__fresh"){
+    if(chipsWrap) chipsWrap.hidden=true;
+    if(freshWrap){ freshWrap.hidden=false; renderFreshness(); }
+    document.getElementById("p-qnone").hidden=true;
+    return;
+  }
+  if(chipsWrap) chipsWrap.hidden=false;
+  if(freshWrap) freshWrap.hidden=true;
   document.querySelectorAll("#p-chips .aisle").forEach(a=>{
-    const zoneOk=activeZone==="all"||activeZone==="__have"||a.dataset.cat===activeZone;
+    const zoneOk=activeZone==="all"||activeZone==="__have"||activeZone==="__basics"||a.dataset.cat===activeZone;
     let n=0;
     a.querySelectorAll(".pchip").forEach(c=>{
-      const haveOk=activeZone!=="__have"||have.has(c.dataset.have);
+      const haveOk=(activeZone!=="__have"||have.has(c.dataset.have))&&(activeZone!=="__basics"||BASICS_SET.has(c.dataset.have));
       const textOk=!words.length||words.every(w=>hit(fold(c.textContent+" "+c.dataset.have+" "+(c.dataset.also||"")),w));
       const on=zoneOk&&haveOk&&textOk;
       c.hidden=!on; if(on) n++;
@@ -268,25 +359,34 @@ function filterChips(){
 // what a recipe still needs from the store, and the stand-ins it would lean on, given what's ticked
 function shortOf(r,H){
   const miss=[], swaps=[];
-  for(const k of NEEDS[r.id]){ const f=filledBy(k,H); if(!f) miss.push(k); else if(f.swap) swaps.push({k,...f}); }
+  for(const k of (NEEDS[r.id]||[])){ const f=filledBy(k,H); if(!f) miss.push(k); else if(f.swap) swaps.push({k,...f}); }
   return {r,miss,swaps};
 }
 function renderPantryResults(){
   markCovered(); // ticking one thing can cover others, so the ≈ marks are redrawn along with the results
-  // fewest missing first, and a recipe that needs no swap ahead of one that does
-  const m=RECIPES.filter(shown).map(r=>shortOf(r,have)).sort((a,b)=>a.miss.length-b.miss.length||a.swaps.length-b.swaps.length||a.r.title.localeCompare(b.r.title));
+  const urgKeys=urgentPerishables().map(x=>x.k);
+  if(pFocus==="__urgent"&&!urgKeys.length) pFocus="";
+  else if(pFocus&&pFocus!=="__urgent"&&!have.has(pFocus)) pFocus="";
+  let pool=RECIPES.filter(shown);
+  if(pFocus==="__urgent") pool=pool.filter(r=>urgKeys.some(k=>recipeUsesKey(r,k)));
+  else if(pFocus) pool=pool.filter(r=>recipeUsesKey(r,pFocus));
+  // fewest missing first; within each tier, recipes that rescue expiring items float to the top
+  const m=pool.map(r=>{ const s=shortOf(r,have), urg=urgKeys.filter(k=>recipeUsesKey(r,k)); return {...s,urg}; })
+    .sort((a,b)=>a.miss.length-b.miss.length||(b.urg.length?1:0)-(a.urg.length?1:0)||b.urg.length-a.urg.length||a.swaps.length-b.swaps.length||a.r.title.localeCompare(b.r.title));
   const ready=m.filter(x=>!x.miss.length), close=m.filter(x=>x.miss.length>0&&x.miss.length<=3), far=m.length-ready.length-close.length;
   document.getElementById("p-sum").innerHTML=`<span><b>${ready.length}</b> ready to make · <b>${close.length}</b> missing 1–3 items</span>`+
     `<span class="pjumps">${ready.length?`<button class="act" data-pjump="p-ready">Ready ↓</button>`:""}${close.length?`<button class="act" data-pjump="p-close">Missing 1–3 ↓</button>`:""}${!ready.length&&!close.length?`<button class="act" data-pjump="p-results-sec">See recipes ↓</button>`:""}</span>`;
+  const focusBar=pFocus?`<div class="pfocus"><span>🍳 Showing recipes using <b>${pFocus==="__urgent"?"your use-soon items":esc(nice(pFocus))}</b> (${m.length})</span><button class="linkbtn" id="p-focus-clr" type="button">Show all ✕</button></div>`:"";
   const swapLine=sw=>`With a swap: ${esc(swapTxt(sw[0]))}${sw.length>1?` and ${sw.length-1} more`:""}`;
-  const row=({r,miss,swaps})=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b>${miss.length?`<span class="miss">Missing: ${esc(miss.slice(0,4).map(nice).join(", "))}${miss.length>4?` and ${miss.length-4} more`:""}</span>`:`<span class="ready">${swaps.length?swapLine(swaps):"You have everything"}</span>`}</span></button>${cartBtn(r)}</div>`;
+  const urgTag=urg=>urg.length?`<span class="urg-use">⏰ Uses ${esc(urg.slice(0,2).map(nice).join(", "))}${urg.length>2?` +${urg.length-2}`:""}</span>`:"";
+  const row=({r,miss,swaps,urg})=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b>${miss.length?`<span class="miss">Missing: ${esc(miss.slice(0,4).map(nice).join(", "))}${miss.length>4?` and ${miss.length-4} more`:""}</span>`:`<span class="ready">${swaps.length?swapLine(swaps):"You have everything"}</span>`}${urgTag(urg)}</span></button>${cartBtn(r)}</div>`;
   // each recipe sits under its own section (Breakfast, Dinner, Desserts...), in the same order as the recipe list
   const byCat=xs=>MEALS.map(([,label,kinds,ico])=>[label,ico,xs.filter(x=>kinds.includes(x.r.kind))]).filter(g=>g[2].length)
     .map(([label,ico,g])=>`<p class="p-cat"><span aria-hidden="true">${ico}</span> ${esc(label)} <span>${g.length}</span></p>${g.map(row).join("")}`).join("");
-  document.getElementById("p-results").innerHTML=
+  document.getElementById("p-results").innerHTML=focusBar+
     (ready.length?`<h4 class="sub" id="p-ready">Ready to make · ${ready.length}</h4>${byCat(ready)}`:"")+
     (close.length?`<h4 class="sub" id="p-close">Missing 1–3 items · ${close.length}</h4>${byCat(close)}`:"")+
-    (!ready.length&&!close.length?`<p class="footnote">Tick a few more things you have and matches will show up here.</p>`:"")+
+    (!ready.length&&!close.length?`<p class="footnote">${pFocus?"No recipes match with 3 or fewer missing items right now.":"Tick a few more things you have and matches will show up here."}</p>`:"")+
     (far?`<p class="footnote">${far} more recipe${far>1?"s need":" needs"} 4 or more items.</p>`:"");
 }
 
@@ -320,24 +420,26 @@ function closeUsedUp(){
 function applyUsedUp(){
   if(!uu) return; const ks=[...uu.sel]; closeUsedUp();
   if(!ks.length) return;
-  const prev=new Set(have); ks.forEach(k=>have.delete(k)); save(); rerenderHave();
-  toast(`Marked ${ks.length} as used up`,"Undo",()=>{ have=prev; save(); rerenderHave(); });
+  const prev=new Set(have), prevAt=clone(haveAt); ks.forEach(k=>dropHave(k)); save(); badge(); rerenderHave();
+  toast(`Marked ${ks.length} as used up`,"Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); rerenderHave(); });
 }
 
 /* make tonight: a few recipes you can make right now from what's at home, fitted to the time of day.
-   Favorites and things you haven't made lately come first; the order changes each day. */
+   Favorites, recipes using expiring perishables, and things you haven't made lately come first; the order changes each day. */
 let tonightOff=0;
 function tonightList(){
   const h=new Date().getHours(), slot=h<11?"breakfast":h<15?"lunch":"dinner";
   const H=haveSet(), day=dkey(new Date()), planned=week[day]||[], now=Date.now();
+  const urgKeys=urgentPerishables().map(x=>x.k);
   const rnd=id=>{ let x=7; for(const c of day+id) x=(x*31+c.charCodeAt(0))>>>0; return (x%997)/997; };
-  const score=r=>{ let s=rnd(r.id); if(fav.includes(r.id)) s+=2; if(slot==="lunch"&&r.kind==="lunch") s+=1.5;
+  const score=(r,urg)=>{ let s=rnd(r.id); if(fav.includes(r.id)) s+=2; if(slot==="lunch"&&r.kind==="lunch") s+=1.5;
+    if(urg.length) s+=2.5;
     const m=made[r.id], l=m&&m.length?m[m.length-1]:0, d=l?(now-l)/864e5:1e9;
     if(d<7) s-=3; else if(d<14) s-=1; else if(!l) s+=.5;
     if(ratings[r.id]==="love") s+=1.5; else if(ratings[r.id]==="no") s-=3;
     if(me.goal&&isLight(r)) s+=1; return s; };
   const kinds=slot==="breakfast"?["breakfast"]:slot==="lunch"?["lunch","dinner","world","takeout"]:["dinner","world","takeout"];
-  const pool=RECIPES.filter(r=>shown(r)&&kinds.includes(r.kind)&&!planned.includes(r.id)).map(r=>({...shortOf(r,H),s:score(r)}));
+  const pool=RECIPES.filter(r=>shown(r)&&kinds.includes(r.kind)&&!planned.includes(r.id)).map(r=>{ const urg=urgKeys.filter(k=>recipeUsesKey(r,k)); return {...shortOf(r,H),urg,s:score(r,urg)}; });
   const by=(a,b)=>b.s-a.s, ready=pool.filter(x=>!x.miss.length).sort(by), near=pool.filter(x=>x.miss.length===1).sort(by);
   // late in the day, something that can't be on the table by about 8 goes to the back of the line
   const left=slot==="dinner"?Math.max(45,(20-h)*60):Infinity, fits=x=>minutes(x.r)<=left;
@@ -353,8 +455,8 @@ function renderTonight(){
   const head={breakfast:["🍳","Make this morning"],lunch:["🥪","Make for lunch"],dinner:["🍽️","Make tonight"]}[slot];
   el.hidden=false;
   el.innerHTML=`<div class="tn-head"><h3 id="tn-title"><span aria-hidden="true">${head[0]}</span> ${head[1]}</h3>${list.length>many?`<button class="linkbtn" id="tn-more">↻ Other ideas</button>`:""}</div>`+
-    picks.map(({r,miss,swaps})=>{ const n=nut(r);
-      return `<div class="item"><button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta tn-meta">${lovedTag(r)}${miss.length?`<span class="miss">Missing: ${esc(nice(miss[0]))}</span>`:`<span class="ready">✓ ${swaps.length?"Ready with a swap":"All at home"}</span>`} · ${me.show&&n?kcal(n[0])+" cal · ":""}${esc(r.time)}</span></span></button>${cartBtn(r)}</div>`; }).join("")+
+    picks.map(({r,miss,swaps,urg})=>{ const n=nut(r);
+      return `<div class="item"><button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta tn-meta">${lovedTag(r)}${miss.length?`<span class="miss">Missing: ${esc(nice(miss[0]))}</span>`:`<span class="ready">✓ ${swaps.length?"Ready with a swap":"All at home"}</span>`}${urg&&urg.length?` · <span class="urg-use">⏰ Uses ${esc(nice(urg[0]))}</span>`:""} · ${me.show&&n?kcal(n[0])+" cal · ":""}${esc(r.time)}</span></span></button>${cartBtn(r)}</div>`; }).join("")+
     `<button class="linkbtn tn-all" data-v="pantry">See everything you can make →</button>`;
 }
 

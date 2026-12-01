@@ -66,6 +66,7 @@ function registerCustom(c) {
   if (typeof DESC !== "undefined") delete DESC[c.id];
   if (typeof VOCAB !== "undefined") VOCAB = null;
   if (typeof toolCache !== "undefined") delete toolCache[c.id];
+  if (typeof indexRecipePantry === "function") indexRecipePantry(rec);
 }
 
 function loadCustomRecipes() {
@@ -88,6 +89,8 @@ function deleteCustomRecipe(id) {
   saveCustomRecipes();
   const idx = RECIPES.findIndex((r) => r.id === id);
   if (idx >= 0) RECIPES.splice(idx, 1);
+  if (typeof NEEDS !== "undefined") delete NEEDS[id];
+  if (typeof ALL_KEYS !== "undefined") delete ALL_KEYS[id];
   delete ICONS[id]; delete NUTRI[id]; delete SERV[id];
   fav = fav.filter((x) => x !== id);
   plan = plan.filter((p) => p.id !== id);
@@ -161,6 +164,8 @@ async function callGeminiDirect(apiKey, body) {
       const r = ctx.recipe;
       extra = `\n\nCURRENTLY OPEN RECIPE: ${r.title} (${r.time}, serves ${r.serv || r.base})\nIngredients:\n${(r.ings || []).map((x) => "- " + x).join("\n")}\nSteps:\n${(r.steps || []).map((x, i) => `${i + 1}. ${x}`).join("\n")}`;
     }
+    if (ctx.pantryCount) extra += `\n\nUser's pantry on hand (${ctx.pantryCount} items): ${(ctx.pantrySample || []).join(", ")}`;
+    if (Array.isArray(ctx.useSoon) && ctx.useSoon.length) extra += `\nPerishables to use soon: ${ctx.useSoon.slice(0, 20).join(", ")}`;
     payload = {
       systemInstruction: { parts: [{ text: safety + extra + "\nBe warm, concise, and practical." }] },
       contents: (body.messages || []).slice(-10).map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.text || "") }] })),
@@ -242,6 +247,10 @@ function buildAIContext() {
   if (have && have.size) {
     ctx.pantryCount = have.size;
     ctx.pantrySample = [...have].slice(0, 35);
+    if (typeof urgentPerishables === "function") {
+      const urg = urgentPerishables();
+      if (urg.length) ctx.useSoon = urg.map((u) => `${nice(u.k)} (${u.label})`);
+    }
   }
   return ctx;
 }

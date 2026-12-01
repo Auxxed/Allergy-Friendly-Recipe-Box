@@ -1,6 +1,6 @@
 /* Local storage for favorites, shopping list, week plan, notes, ratings, photos, and personal preferences */
 const STORE="recipebox.v1", RSTORE="recipebox.ratings", PSTORE="recipebox.photos", MSTORE="recipebox.me", HOUR=3600e3;
-let fav=[], plan=[], got={}, cookAt=0, notes={}, made={}, ratings={}, have=new Set(), haveInit=false, week={}, brands=[], hidden=[], sortBy="", photos={}, lastPick=null, extras=[], servs={};
+let fav=[], plan=[], got={}, cookAt=0, notes={}, made={}, ratings={}, have=new Set(), haveInit=false, haveAt={}, week={}, brands=[], hidden=[], sortBy="", photos={}, lastPick=null, extras=[], servs={};
 let badgeT=null;
 
 const okId=id=>RECIPES.some(r=>r.id===id);
@@ -14,7 +14,11 @@ const loved=r=>ratings[r.id]==="love"?`<span class="loved"><span aria-hidden="tr
 const lovedTag=r=>ratings[r.id]==="love"?`<span class="lovedtag"><span aria-hidden="true">♥</span> Loved</span> · `:"";
 
 // ingredient keys an older copy saved under a different name (pantry items and shopping-list ticks)
-const MOVED={"bone-in":"bone-in chicken thighs","bone-in|ct":"bone-in chicken thighs|wt"};
+const MOVED={
+  "bone-in":"bone-in chicken thighs","bone-in|ct":"bone-in chicken thighs|wt",
+  "parsley leaves":"parsley","yellow onions":"onion","mild curry powder":"curry powder",
+  "red or white onion":"onion","sirloin or ribeye steak":"ribeye steak","ribeye or sirloin steak":"ribeye steak","beef chuck roast or flank steak":"beef chuck"
+};
 
 function applySaved(s){
   const ok=okId;
@@ -28,6 +32,16 @@ function applySaved(s){
   if(isObj(s.ratings)) for(const k in s.ratings) if(ok(k)&&okRate(s.ratings[k])) ratings[k]=s.ratings[k];
   if(Array.isArray(s.have)) have=new Set(s.have.filter(x=>typeof x==="string").map(x=>MOVED[x]||x).map(itemOf));
   haveInit=!!s.haveInit;
+  haveAt={};
+  if(isObj(s.haveAt)) for(const rawK in s.haveAt){
+    const k=itemOf(MOVED[rawK]||rawK), v=s.haveAt[rawK];
+    if(!have.has(k)||!isObj(v)||typeof v.t!=="number") continue;
+    const rec={t:v.t};
+    if(typeof v.d==="number"&&v.d>=1&&v.d<=60) rec.d=Math.round(v.d);
+    if(v.f) rec.f=1;
+    haveAt[k]=rec;
+  }
+  if(typeof SHELF!=="undefined"){ const now=Date.now(); for(const k of have) if(SHELF[k]&&!haveAt[k]) haveAt[k]={t:now}; }
   if(Array.isArray(s.hidden)) hidden=s.hidden.filter(ok);
   if(Array.isArray(s.brands)) brands=s.brands.filter(x=>x&&typeof x.i==="string"&&typeof x.b==="string"&&typeof x.t==="number");
   if(s.week&&typeof s.week==="object"){
@@ -77,7 +91,7 @@ function saveLocal(){
   const tm={};
   for(const k in timers){ const T=timers[k]; if(T.running||T.ringing||T.left<T.total) tm[k]=T; }
   try{
-    localStorage.setItem(STORE,JSON.stringify({fav,plan,got,cookAt,checked,timers:tm,notes,made,have:[...have],haveInit,week,brands,hidden,extras,servs}));
+    localStorage.setItem(STORE,JSON.stringify({fav,plan,got,cookAt,checked,timers:tm,notes,made,have:[...have],haveInit,haveAt,week,brands,hidden,extras,servs}));
     localStorage.setItem(RSTORE,JSON.stringify(ratings));
   }catch(e){}
 }

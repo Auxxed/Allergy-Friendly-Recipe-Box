@@ -13,7 +13,11 @@ function toggleCart(id,sv){
 }
 // the number on the Shopping tab: what's still to buy, so it counts down in the store and clears when you put things away
 function leftToBuy(){ let n=extras.filter(x=>!got["x:"+x.id]).length; if(plan.length) for(const [,ls] of shopGroups()) for(const l of ls) if(!l.home&&(!got[l.id]||moreNeeded(l))) n++; return n; }
-function badge(){ const el=document.getElementById("list-count"), n=leftToBuy(); el.hidden=!n; el.textContent=n>99?"99+":n; }
+function badge(){
+  const el=document.getElementById("list-count"), n=leftToBuy(); el.hidden=!n; el.textContent=n>99?"99+":n;
+  const pel=document.getElementById("pantry-count");
+  if(pel){ const u=typeof urgentPerishables==="function"?urgentPerishables().length:0; pel.hidden=!u; pel.textContent=u>99?"99+":u; }
+}
 // the shopping button on a recipe row: one tap puts the recipe on the shopping list, another takes it off
 const cartLabel=(id,on)=>(on?"Take "+titleOf(id)+" off the shopping list":"Add "+titleOf(id)+" to the shopping list");
 const cartBtn=r=>{ const c=inPlan(r.id); return `<button class="mini cart${c?" on":""}" data-cart="${r.id}" aria-pressed="${c}" aria-label="${esc(cartLabel(r.id,c))}">${SVG_CART}</button>`; };

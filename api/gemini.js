@@ -234,6 +234,9 @@ module.exports = async function handler(req, res) {
       if (ctx.pantryCount) {
         ctxBlock += `\n\nUser's pantry on hand (${ctx.pantryCount} items): ${(ctx.pantrySample || []).join(", ")}`;
       }
+      if (Array.isArray(ctx.useSoon) && ctx.useSoon.length) {
+        ctxBlock += `\nPerishables to use soon: ${ctx.useSoon.slice(0, 20).join(", ")}`;
+      }
       const sys = safetyPrompt + ctxBlock + `\n\nSTYLE:\n- Be warm, concise, practical, and kitchen-ready.\n- Use short bullet points for swaps or steps.\n- Never suggest any active allergen from the user's profile. If the user asks about an unsafe ingredient, warn clearly and suggest a safe swap immediately.\n- Remind them to check labels on store-bought sauces/breads/broths when relevant.`;
 
       const contents = messages.map((m) => ({

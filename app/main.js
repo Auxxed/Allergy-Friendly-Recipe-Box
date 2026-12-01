@@ -324,20 +324,26 @@ document.addEventListener("click",e=>{
   else if(b.id==="t-prep"){ prepOnly=!prepOnly; b.setAttribute("aria-pressed",String(prepOnly)); renderList(); showNarrowed(); }
   else if(b.dataset.gotit!==undefined){
     // marking an ingredient as at home from a recipe, the same as ticking it in What can I make?
-    const k=b.dataset.gotit, prev=new Set(have), was=haveInit, kept=document.activeElement===b;
+    const k=b.dataset.gotit, prev=new Set(have), prevAt=clone(haveAt), was=haveInit, kept=document.activeElement===b;
     const li=b.closest("li"), ul=li&&li.parentElement, idx=ul?[...ul.children].indexOf(li):-1, uid=ul&&ul.id;
-    startHave(); have.add(k); save(); rerenderHave();
+    startHave(); addHave(k); save(); rerenderHave();
     const nl=kept&&uid&&document.getElementById(uid), inp=nl&&nl.children[idx]&&nl.children[idx].querySelector("input"); if(inp) try{ inp.focus({preventScroll:true}); }catch(err){}
-    toast(`Marked ${nice(k)} as at home`,"Undo",()=>{ have=prev; haveInit=was; save(); rerenderHave(); }); }
+    toast(`Marked ${nice(k)} as at home`,"Undo",()=>{ have=prev; haveAt=prevAt; haveInit=was; save(); rerenderHave(); }); }
   else if(b.id==="d-needcart"){ const id=cur.id; startHave(); save(); if(!inPlan(id)) toggleCart(id,serv); renderDetail(); badge();
     toast("Added what's missing to the shopping list","View list",()=>show("list")); }
   else if(b.id==="p-back") show(pantryBack==="detail"&&cur?"detail":"recipes",true);
-  else if(b.dataset.have!==undefined){ const k=b.dataset.have; if(have.has(k)) have.delete(k); else have.add(k); save(); b.setAttribute("aria-pressed",String(have.has(k))); renderPantryZones(); renderPantryResults(); if(pZone==="__have") filterChips(); }
-  else if(b.dataset.pzone!==undefined){ pZone=b.dataset.pzone; document.getElementById("p-q").value=""; renderPantryZones(); filterChips(); }
-  else if(b.id==="p-basics"){ const prev=new Set(have), add=BASICS.filter(k=>!have.has(k)); BASICS.forEach(k=>have.add(k)); save(); renderPantry();
-    if(add.length) toast(`Ticked ${add.length} ${add.length>1?"basics":"basic"}`,"Undo",()=>{ have=prev; save(); if(view==="pantry") renderPantry(); });
+  else if(b.dataset.have!==undefined){ const k=b.dataset.have; if(have.has(k)) dropHave(k); else addHave(k); save(); badge(); b.setAttribute("aria-pressed",String(have.has(k))); renderPantryZones(); renderUrgentBanner(); renderPantryResults(); if(pZone==="__have") filterChips(); }
+  else if(b.dataset.pzone!==undefined){ pZone=b.dataset.pzone; document.getElementById("p-q").value=""; renderPantryZones(); renderUrgentBanner(); filterChips(); const ac=document.querySelector('#p-zones [aria-pressed="true"]'); ac&&ac.scrollIntoView({block:"nearest",inline:"center"}); }
+  else if(b.dataset.pfocus!==undefined){ pFocus=b.dataset.pfocus; renderPantryResults(); jumpTo(document.getElementById("p-results-sec"),document.getElementById("p-sum")); }
+  else if(b.id==="p-focus-clr"){ pFocus=""; renderPantryResults(); }
+  else if(b.dataset.fadj!==undefined){ adjustFresh(b.dataset.fadj,+b.dataset.fdelta||0); save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); renderPantryResults(); }
+  else if(b.dataset.ffresh!==undefined){ const k=b.dataset.ffresh; if(have.has(k)){ haveAt[k]={t:Date.now()}; save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); renderPantryResults(); toast(`Marked ${nice(k)} fresh today`); } }
+  else if(b.dataset.ffreeze!==undefined){ const k=b.dataset.ffreeze; if(have.has(k)){ const fr=toggleFreeze(k); save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); renderPantryResults(); toast(fr?`Marked ${nice(k)} as frozen`:`Moved ${nice(k)} back to fridge`); } }
+  else if(b.dataset.fused!==undefined){ const k=b.dataset.fused; if(have.has(k)){ const prev=new Set(have), prevAt=clone(haveAt); dropHave(k); save(); badge(); renderPantry(); toast(`Removed ${nice(k)} from pantry`,"Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); if(view==="pantry") renderPantry(); }); } }
+  else if(b.id==="p-basics"){ const prev=new Set(have), prevAt=clone(haveAt), add=BASICS.filter(k=>!have.has(k)); BASICS.forEach(k=>addHave(k)); save(); badge(); renderPantry();
+    if(add.length) toast(`Ticked ${add.length} ${add.length>1?"basics":"basic"}`,"Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); if(view==="pantry") renderPantry(); });
     else toast("All the basics are already ticked"); }
-  else if(b.id==="p-clear"){ if(!have.size) return; const prev=new Set(have); have.clear(); pZone="all"; save(); renderPantry(); toast("Cleared everything you ticked","Undo",()=>{ have=prev; save(); if(view==="pantry") renderPantry(); }); }
+  else if(b.id==="p-clear"){ if(!have.size) return; const prev=new Set(have), prevAt=clone(haveAt); have.clear(); haveAt={}; pFocus=""; if(pZone==="__have") pZone="all"; save(); badge(); renderPantry(); toast("Cleared everything you ticked","Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); if(view==="pantry") renderPantry(); }); }
   else if(b.dataset.pjump) jumpTo(document.getElementById(b.dataset.pjump),document.getElementById("p-sum"));
   else if(b.id==="d-cook") startCook();
   else if(b.id==="d-restart"){

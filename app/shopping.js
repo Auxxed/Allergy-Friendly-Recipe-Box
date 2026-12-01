@@ -185,15 +185,15 @@ function putAway(all){
   const lines=plan.length?shopGroups().flatMap(([,ls])=>ls).filter(l=>!l.home):[];
   const pick=lines.filter(l=>all||got[l.id]), xs=extras.filter(x=>all||got["x:"+x.id]);
   if(!pick.length&&!xs.length){ toast(all?"Everything is already at home":"Check off what you bought first"); return; }
-  const prev={have:new Set(have),haveInit,got:{...got},extras:[...extras]};
+  const prev={have:new Set(have),haveAt:clone(haveAt),haveInit,got:{...got},extras:[...extras]};
   startHave();
-  for(const l of pick){ l.keys.forEach(k=>have.add(itemOf(k))); delete got[l.id]; }
-  for(const x of xs){ const k=extraKey(x); if(k) have.add(k); delete got["x:"+x.id]; }
+  for(const l of pick){ l.keys.forEach(k=>addHave(itemOf(k),true)); delete got[l.id]; }
+  for(const x of xs){ const k=extraKey(x); if(k) addHave(k,true); delete got["x:"+x.id]; }
   extras=extras.filter(x=>!xs.includes(x));
   save(); badge(); keepPlace(renderShop);
   const n=pick.length+xs.length;
   toast(`Put away ${n} item${n>1?"s":""}. ${n>1?"They're":"It's"} marked as at home`,"Undo",()=>{
-    have=prev.have; haveInit=prev.haveInit; got=prev.got;
+    have=prev.have; haveAt=prev.haveAt; haveInit=prev.haveInit; got=prev.got;
     extras=[...prev.extras,...extras.filter(x=>!prev.extras.some(p=>p.id===x.id))];
     save(); badge(); if(view==="list") keepPlace(renderShop); });
 }

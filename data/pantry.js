@@ -28,13 +28,13 @@ const SAME={
  // salt is salt
  "coarse salt":"salt","kosher salt":"salt","fine salt":"salt",
  // produce
- "white onion":"onion","yellow or sweet onions":"onion",
+ "white onion":"onion","yellow or sweet onions":"onion","yellow onions":"onion",
  "roma tomatoes":"tomato",
  "English cucumber":"cucumber",
  "apple":"apples","Pink Lady apple":"apples",
  "ears corn":"ears of corn",
  "shredded carrots":"carrot",
- "parsley or cilantro":"parsley", // no recipe uses cilantro now (it tastes like soap to her); an old tick on this line is parsley
+ "parsley or cilantro":"parsley","parsley leaves":"parsley", // no recipe uses cilantro now (it tastes like soap to her); an old tick on this line is parsley
  // meat
  "beef stew meat":"beef chuck","boneless beef chuck roast":"beef chuck",
  "boneless rib-eye steak":"ribeye steak",
@@ -56,6 +56,7 @@ const SAME={
  "cayenne pepper hot sauce":"hot sauce",
  "coarse yellow cornmeal":"cornmeal","fine cornmeal":"cornmeal","yellow cornmeal":"cornmeal",
  "dried ground rosemary":"dried rosemary",
+ "mild curry powder":"curry powder",
  "sazón seasoning":"packet sazón with achiote",
  "Dutch-process cocoa powder":"unsweetened cocoa powder",
  "dried penne":"short pasta","penne or rigatoni pasta":"short pasta","elbow macaroni":"short pasta",
@@ -73,7 +74,11 @@ const EITHER={
  "shortbread cookies or graham crackers":["graham crackers","shortbread cookies"],
  "parsley or dill":["parsley","dill"],
  "bourbon or dark rum":["bourbon","aged rum"],
- "dried pasta":["short pasta","spaghetti","dried fettuccine"]
+ "dried pasta":["short pasta","spaghetti","dried fettuccine"],
+ "red or white onion":["onion","red onion"],
+ "sirloin or ribeye steak":["ribeye steak","sirloin steak"],
+ "ribeye or sirloin steak":["ribeye steak","sirloin steak"],
+ "beef chuck roast or flank steak":["beef chuck","flank steak"]
 };
 
 const STANDIN={
@@ -219,6 +224,43 @@ const HOMEMORE={
 const AISLE={
  "asparagus":"Produce","beets":"Produce","brussels sprouts":"Produce","collard greens":"Produce","malanga":"Produce",
  "dill":"Produce","thyme sprigs":"Produce","bag coleslaw mix":"Produce",
- "celery seed":"Pantry","dried corn husks":"Pantry","low-sodium chicken broth":"Pantry","turkey stock":"Pantry",
+ "celery seed":"Pantry","dried corn husks":"Pantry","low-sodium chicken broth":"Pantry","low-sodium beef broth":"Pantry","turkey stock":"Pantry",
  "pan of our buttermilk cornbread":"Make first","taco shells":"Bread & tortillas"
+};
+
+/* Estimated fridge/counter shelf life in days for perishable items (used by Pantry's "Use soon" tracker).
+   Frozen items, canned/dry pantry staples, oils, spices, butter, hard cheeses, onions, garlic and winter squash are left out. */
+const SHELF={
+ // fast produce (3–6 days)
+ "avocado":3,
+ "asparagus":4,"baby spinach":4,"bag coleslaw mix":4,"banana":4,"basil leaves":4,"dill":4,"ears of corn":4,"fresh mint":4,
+ "blood orange juice":5,"broccoli":5,"cherry tomatoes":5,"collard greens":5,"cucumber":5,"green beans":5,"lettuce":5,
+ "parsley":5,"seedless watermelon":5,"thyme sprigs":5,"tomato":5,"yellow summer squash":5,"zucchini":5,
+ "green onions":6,
+ // medium produce (7–14 days)
+ "bell pepper":7,"brussels sprouts":7,"green plantain":7,"habanero or Scotch bonnet pepper":7,"head cauliflower":7,"jalapeño":7,
+ "celery stalks":10,
+ "apples":14,"beets":14,"carrot":14,"fresh ginger":14,"green cabbage":14,"lemons":14,"limes":14,"malanga":14,"oranges":14,"russet potatoes":14,"sweet potatoes":14,
+ // fresh poultry, ground meat & raw cuts (2–3 days in the fridge)
+ "bone-in chicken thighs":2,"bulk breakfast sausage":2,"chicken breast":2,"chicken thighs":2,"chicken wings":2,
+ "ground beef":2,"ground lamb":2,"ground pork":2,"ground turkey":2,"mild italian sausage":2,
+ "turkey breast":2,"turkey wings":2,"whole chicken":2,"whole turkey":2,
+ "beef chuck":3,"bone-in beef rib roast":3,"boneless leg of lamb":3,"flank steak":3,
+ "pork chop":3,"pork shoulder":3,"pork tenderloin":3,"racks baby back pork ribs":3,
+ "ribeye steak":3,"sirloin steak":3,"t-bone steaks":3,
+ // cooked, deli & cured meats (4–7 days)
+ "cooked chicken":4,"deli ham or genoa salami":4,"deli turkey breast":4,"leftover turkey":4,
+ "fully cooked spiral-cut ham":7,"ham":7,"hot dogs":7,"slices bacon":7,"smoked andouille sausage":7,"smoked turkey wings or legs":7,
+ // perishable dairy (7–14 days)
+ "crumbled feta":7,"heavy cream":7,"milk":7,"shredded mozzarella":7,"whole-milk ricotta":7,
+ "buttermilk":10,"plain yogurt":10,
+ "cheese slices":14,"cream cheese":14,"provolone cheese":14,"shredded cheddar":14,"sour cream":14,
+ // fresh bread & tortillas (3–10 days)
+ "crusty sub rolls":3,"loaf Italian or French bread":4,
+ "hamburger buns":5,"hoagie rolls":5,"hot dog buns":5,"pita breads":5,"slider buns or dinner rolls":5,
+ "slices sandwich bread":6,"corn tortillas":10,"flour tortillas":10,
+ // homemade & fresh drinks (3–14 days)
+ "biscuits":3,"pan of our buttermilk cornbread":4,
+ "apple cider":7,"burger sauce":7,"egg-free mayo":7,"ranch-style dressing":7,
+ "Haitian epis":14,"sweet & smoky bbq sauce":14
 };
