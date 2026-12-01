@@ -36,10 +36,10 @@
   </div>
   <nav class="tabs" aria-label="Sections">
       <button class="tab" data-v="recipes" aria-pressed="true"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></svg></span>Recipes</button>
+      <button class="tab" data-v="pantry" aria-pressed="false"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M5 10h14M9 6v1.5M9 13.5v3"/></svg></span>Pantry</button>
       <button class="tab" data-v="plan" aria-pressed="false"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg></span>Week</button>
       <button class="tab" data-v="list" aria-pressed="false"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17.5" cy="19.5" r="1.4"/><path d="M6 6 5 3H2"/></svg></span>Shopping<span class="count" id="list-count" hidden></span></button>
       <button class="tab" data-v="guide" aria-pressed="false"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>Allergies</button>
-      <button class="tab" data-v="tips" aria-pressed="false"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-1.3A7 7 0 0 0 12 2z"/></svg></span>Tips</button>
     </nav>
   <div id="home">
     <div class="wrap" style="padding:0">
@@ -115,10 +115,10 @@
   </div>
 
   <div id="pantryview" class="view" hidden>
-    <button class="back" id="p-back">← Recipes</button>
+    <button class="back" id="p-back" hidden>← Back to the recipe</button>
     <div class="head">
-      <h2>What can I make?</h2>
-      <p>Tick what you have at home. Recipes you can make right now come first, and the rest show what's missing.</p>
+      <h2>My pantry &amp; fridge</h2>
+      <p>Tick what's in your fridge, freezer &amp; pantry. Recipes you can make right now jump to the top, and the rest show what's missing.</p>
     </div>
     <div class="psum" id="p-sum"></div>
     <div class="actions">
@@ -127,6 +127,7 @@
     </div>
     <p class="footnote" id="p-bnote">The basics are the everyday things on our staples list, from salt and garlic to rice and soy sauce.</p>
     <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="p-q" type="search" placeholder="Find an ingredient (chicken, lemon)" aria-label="Find an ingredient" autocomplete="off" enterkeyhint="done"><button class="s-clr" type="button" data-clear-search="p-q" aria-label="Clear search">✕</button></div>
+    <div class="filters pzones" id="p-zones" role="group" aria-label="Filter by kitchen area"></div>
     <p class="footnote" id="p-qnone" role="status" hidden>No ingredients match that. Try a shorter word, like “chick”.</p>
     <div id="p-chips" class="view" style="gap:16px"></div>
     <section id="p-results-sec">
@@ -179,6 +180,7 @@
   </div>
 
   <div id="tipsview" class="view" hidden>
+    <button class="back" data-v="guide" data-keep="1">← Allergies</button>
     <div class="head">
       <h2>Tips &amp; techniques</h2>
       <p>The skills behind these recipes, plus how to keep her food safe. Tap a tip to open it.</p>
@@ -198,6 +200,7 @@
       <button class="hpill g-ai-btn" id="g-ai" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4M21 5h-4"/></svg><span>Ask Kitchen AI about any food or label</span></button>
     </div>
     <button class="cando" data-v="chef"><span class="cando-ico" aria-hidden="true">🪪</span><span><b>Chef card</b><span>Big-text allergy list to show restaurant staff, plus tips for ordering out.</span></span></button>
+    <button class="cando" data-v="tips"><span class="cando-ico" aria-hidden="true">💡</span><span><b>Cooking tips &amp; kitchen tools</b><span>Knife skills, egg-free swaps, cross-contact prevention &amp; cookware checklist.</span></span></button>
     <div id="g-top" class="view"></div>
     <button class="cando" data-v="swaps"><span class="cando-ico" aria-hidden="true">🥗</span><span><b>Lighter, and still safe</b><span>Diet foods she can't have, safe swaps and snacks, and how the calorie numbers work.</span></span></button>
     <div class="prepbox view" id="brandbox">

@@ -114,12 +114,12 @@ function show(v,keep){
   document.body.classList.toggle("onhome",v==="recipes"); document.body.classList.toggle("inlist",v==="recipes"&&tuckedHome());
   const noTabs=v==="cook"||v==="chef"||v==="detail"; document.querySelector(".tabs").hidden=noTabs; document.body.classList.toggle("notabs",noTabs);
   // the tab that stays lit: sub-pages belong to the tab you opened them from
-  const tabOf=x=>x==="pantry"||x==="checklist"||x==="holiday"?"recipes":x==="tools"?"tips":x==="chef"?"guide":x==="swaps"?(swapsBack==="plan"?"plan":"guide"):x;
+  const tabOf=x=>x==="checklist"||x==="holiday"?"recipes":x==="tips"||x==="tools"||x==="chef"?"guide":x==="swaps"?(swapsBack==="plan"?"plan":"guide"):x;
   const ownerOf=x=>tabOf(x==="staples"?staplesBack:x), owner=ownerOf(v==="detail"?from:v);
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",String(t.dataset.v===owner)));
   if(v==="detail"){ const sec=from==="recipes"&&MEALS.find(m=>m[0]===filter); document.getElementById("back").textContent="← "+(sec?sec[1]:PLACE[from]||"Back"); }
   if(v==="swaps") document.getElementById("s-back").textContent=swapsBack==="detail"&&cur?"← Back to the recipe":"← "+(PLACE[swapsBack]||"Back");
-  if(v==="pantry") document.getElementById("p-back").textContent=pantryBack==="detail"&&cur?"← Back to the recipe":"← Recipes";
+  if(v==="pantry"){ const pb=document.getElementById("p-back"); pb.hidden=!(pantryBack==="detail"&&cur); pb.textContent="← Back to the recipe"; }
   if(v==="staples") document.getElementById("st-back").textContent="← "+(PLACE[staplesBack]||"Shopping list");
   if(v==="tools") document.getElementById("to-back").textContent=toolsBack==="detail"&&cur?"← Back to the recipe":"← "+(PLACE[toolsBack]||"Tips");
   const ve=document.getElementById(VIEWS[v]);
@@ -324,11 +324,12 @@ document.addEventListener("click",e=>{
   else if(b.id==="d-needcart"){ const id=cur.id; startHave(); save(); if(!inPlan(id)) toggleCart(id,serv); renderDetail(); badge();
     toast("Added what's missing to the shopping list","View list",()=>show("list")); }
   else if(b.id==="p-back") show(pantryBack==="detail"&&cur?"detail":"recipes",true);
-  else if(b.dataset.have!==undefined){ const k=b.dataset.have; if(have.has(k)) have.delete(k); else have.add(k); save(); b.setAttribute("aria-pressed",String(have.has(k))); renderPantryResults(); }
+  else if(b.dataset.have!==undefined){ const k=b.dataset.have; if(have.has(k)) have.delete(k); else have.add(k); save(); b.setAttribute("aria-pressed",String(have.has(k))); renderPantryZones(); renderPantryResults(); if(pZone==="__have") filterChips(); }
+  else if(b.dataset.pzone!==undefined){ pZone=b.dataset.pzone; document.getElementById("p-q").value=""; renderPantryZones(); filterChips(); }
   else if(b.id==="p-basics"){ const prev=new Set(have), add=BASICS.filter(k=>!have.has(k)); BASICS.forEach(k=>have.add(k)); save(); renderPantry();
     if(add.length) toast(`Ticked ${add.length} ${add.length>1?"basics":"basic"}`,"Undo",()=>{ have=prev; save(); if(view==="pantry") renderPantry(); });
     else toast("All the basics are already ticked"); }
-  else if(b.id==="p-clear"){ if(!have.size) return; const prev=new Set(have); have.clear(); save(); renderPantry(); toast("Cleared everything you ticked","Undo",()=>{ have=prev; save(); if(view==="pantry") renderPantry(); }); }
+  else if(b.id==="p-clear"){ if(!have.size) return; const prev=new Set(have); have.clear(); pZone="all"; save(); renderPantry(); toast("Cleared everything you ticked","Undo",()=>{ have=prev; save(); if(view==="pantry") renderPantry(); }); }
   else if(b.dataset.pjump) jumpTo(document.getElementById(b.dataset.pjump),document.getElementById("p-sum"));
   else if(b.id==="d-cook") startCook();
   else if(b.id==="d-restart"){

@@ -185,6 +185,20 @@ function renderStaples(){
   document.getElementById("st-body").innerHTML=body;
 }
 
+const PZONE_ICO={"Produce":"🥬 Produce & fridge","Meat":"🥩 Meat & freezer","Dairy":"🧀 Dairy & cold","Bread & tortillas":"🍞 Bread","Pantry":"🥫 Pantry & spices","Drinks & bar":"🍹 Drinks & bar","Make first":"🥣 Homemade"};
+let pZone="all";
+function renderPantryZones(){
+  const el=document.getElementById("p-zones"); if(!el) return;
+  const aisles=[...document.querySelectorAll("#p-chips .aisle")];
+  const checkedCnt=have.size;
+  const chips=[`<button class="filter" data-pzone="all" aria-pressed="${pZone==="all"}">All</button>`];
+  if(checkedCnt) chips.push(`<button class="filter" data-pzone="__have" aria-pressed="${pZone==="__have"}">✓ Have (${checkedCnt})</button>`);
+  for(const a of aisles){
+    const c=a.dataset.cat, n=[...a.querySelectorAll(".pchip")].filter(x=>have.has(x.dataset.have)).length;
+    chips.push(`<button class="filter" data-pzone="${esc(c)}" aria-pressed="${pZone===c}">${esc(PZONE_ICO[c]||c)}${n?` (${n})`:""}</button>`);
+  }
+  el.innerHTML=chips.join("");
+}
 function renderPantry(){
   if(!haveInit){ startHave(); save(); }
   document.getElementById("p-bnote").innerHTML=`The basics are the ${BASICS.length} everyday things marked Basic on <button class="linkbtn" data-v="staples">our staples list</button>, from salt and garlic to rice and soy sauce.`+
@@ -192,8 +206,9 @@ function renderPantry(){
   // one button per thing at home: a "this or that" line shows as its choices, never as a button of its own
   const keys=[...new Set([...Object.values(NEEDS).flat().flatMap(k=>EITHER[k]||[k]),...have])];
   document.getElementById("p-chips").innerHTML=CAT.map(([c])=>[c,keys.filter(k=>catOf(k)===c).sort((a,b)=>nice(a).localeCompare(nice(b)))]).filter(g=>g[1].length)
-    .map(([c,ks])=>`<div class="aisle"><h3>${c}</h3><div class="pchips">${ks.map(k=>`<button class="pchip" data-have="${esc(k)}" data-also="${esc((ALSO[k]||[]).join(" "))}" aria-pressed="${have.has(k)}">${esc(chipName(k))}</button>`).join("")}</div></div>`).join("");
+    .map(([c,ks])=>`<div class="aisle" data-cat="${esc(c)}"><h3>${esc(PZONE_ICO[c]||c)}</h3><div class="pchips">${ks.map(k=>`<button class="pchip" data-have="${esc(k)}" data-also="${esc((ALSO[k]||[]).join(" "))}" aria-pressed="${have.has(k)}">${esc(chipName(k))}</button>`).join("")}</div></div>`).join("");
   sizeGuess(document.getElementById("p-chips"));
+  renderPantryZones();
   renderPantryResults(); filterChips();
 }
 // an item that isn't ticked but that something ticked can stand in for gets a ≈, so it's clear why recipes stop asking for it.
@@ -206,14 +221,23 @@ function markCovered(){
     c.classList.toggle("cov",!!f);
     if(f) c.title=cap(listOf(f.by))+" can stand in for this"; else c.removeAttribute("title"); });
 }
-// the ingredient search in What can I make?: hides the chips that don't match, without redrawing them
+// the ingredient search + zone filter in My pantry & fridge: hides chips that don't match without redrawing them
 function filterChips(){
   const inp=document.getElementById("p-q"); if(!inp) return;
   const words=fold(inp.value.trim()).split(/\s+/).filter(Boolean); let any=false;
-  document.querySelectorAll("#p-chips .aisle").forEach(a=>{ let n=0;
-    a.querySelectorAll(".pchip").forEach(c=>{ const on=!words.length||words.every(w=>hit(fold(c.textContent+" "+c.dataset.have+" "+(c.dataset.also||"")),w)); c.hidden=!on; if(on) n++; });
-    a.hidden=!n; if(n) any=true; });
-  document.getElementById("p-qnone").hidden=any||!words.length;
+  const activeZone=words.length?"all":pZone;
+  document.querySelectorAll("#p-chips .aisle").forEach(a=>{
+    const zoneOk=activeZone==="all"||activeZone==="__have"||a.dataset.cat===activeZone;
+    let n=0;
+    a.querySelectorAll(".pchip").forEach(c=>{
+      const haveOk=activeZone!=="__have"||have.has(c.dataset.have);
+      const textOk=!words.length||words.every(w=>hit(fold(c.textContent+" "+c.dataset.have+" "+(c.dataset.also||"")),w));
+      const on=zoneOk&&haveOk&&textOk;
+      c.hidden=!on; if(on) n++;
+    });
+    a.hidden=!n; if(n) any=true;
+  });
+  document.getElementById("p-qnone").hidden=any||(!words.length&&activeZone!=="__have");
 }
 // what a recipe still needs from the store, and the stand-ins it would lean on, given what's ticked
 function shortOf(r,H){
