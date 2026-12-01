@@ -12,12 +12,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Recipe Box">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#ECEFE6">
+<meta name="theme-color" content="#F5F2EB">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@700&family=Figtree:wght@400;500;600;700&display=swap">
 <script>window.RB_FONTS={"art": "family=Gochi+Hand", "lavender": "family=Courgette", "chalk": "family=Cabin+Sketch:wght@700", "taptap": "family=Kaushan+Script", "spring": "family=Dancing+Script:wght@700", "summer": "family=Pacifico", "fall": "family=Fraunces:opsz,wght@9..144,600;9..144,700", "winter": "family=Mountains+of+Christmas:wght@700", "hotdog": "family=Lilita+One", "arcade": "family=Press+Start+2P", "comic": "family=Bangers", "lab": "family=IBM+Plex+Mono:wght@500;600;700", "kawaii": "family=Fredoka:wght@500;600;700&family=Mochiy+Pop+One", "pastel": "family=Fredoka:wght@500;600;700&family=Sniglet:wght@800"};window.rbFont=function(id){try{var f=window.RB_FONTS[id];if(!f||document.querySelector('link[data-font="'+id+'"]'))return;var l=document.createElement("link");l.rel="stylesheet";l.dataset.font=id;l.href="https://fonts.googleapis.com/css2?"+f+"&display=swap";document.head.appendChild(l);}catch(e){}};</script>
-<script>try{var m=JSON.parse(localStorage.getItem("recipebox.me")||"{}");if(m&&/^(art|feather|lavender|chalk|taptap|spring|summer|fall|winter|hotdog|arcade|comic|lab|kawaii|pastel)$/.test(m.look)){document.documentElement.setAttribute("data-look",m.look);window.rbFont(m.look);}}catch(e){}</script>
+<script>try{var m=JSON.parse(localStorage.getItem("recipebox.me")||"{}");if(m&&/^(art|feather|lavender|chalk|taptap|spring|summer|fall|winter|hotdog|arcade|comic|lab|kawaii|pastel)$/.test(m.look)){document.documentElement.setAttribute("data-look",m.look);window.rbFont(m.look);}if(m&&(m.theme==="light"||m.theme==="dark")){document.documentElement.setAttribute("data-theme",m.theme);}}catch(e){}</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -26,21 +26,21 @@
     <div class="intro">
       <h1>Our Recipe Box</h1>
       <p class="tagline">All the flavor. None of the worry.</p>
-      <button class="lookbtn" id="look-open" aria-expanded="false" aria-controls="looks" aria-label="Change the look">🎨</button>
+      <button class="lookbtn" id="look-open" aria-expanded="false" aria-controls="looks" aria-label="Appearance and looks"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1.1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.1" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c1 0 1.8-.8 1.8-1.8 0-.4-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.2 0-1 .8-1.8 1.8-1.8H17c2.8 0 5-2.2 5-5 0-4.9-4.5-9-10-9z"/></svg></button>
     </div>
-    <section class="looks" id="looks" aria-label="Pick a look" hidden></section>
+    <section class="looks" id="looks" aria-label="Appearance and looks" hidden></section>
   </div>
   <nav class="tabs" aria-label="Sections">
-      <button class="tab" data-v="recipes" aria-pressed="true"><span class="tab-ico" aria-hidden="true">📖</span>Recipes</button>
-      <button class="tab" data-v="plan" aria-pressed="false"><span class="tab-ico" aria-hidden="true">🗓️</span>Week</button>
-      <button class="tab" data-v="list" aria-pressed="false"><span class="tab-ico" aria-hidden="true">🛒</span>Shopping<span class="count" id="list-count" hidden></span></button>
-      <button class="tab" data-v="guide" aria-pressed="false"><span class="tab-ico" aria-hidden="true">🛡️</span>Allergies</button>
-      <button class="tab" data-v="tips" aria-pressed="false"><span class="tab-ico" aria-hidden="true">💡</span>Tips</button>
+      <button class="tab" data-v="recipes" aria-pressed="true"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></svg></span>Recipes</button>
+      <button class="tab" data-v="plan" aria-pressed="false"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg></span>Week</button>
+      <button class="tab" data-v="list" aria-pressed="false"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17.5" cy="19.5" r="1.4"/><path d="M6 6 5 3H2"/></svg></span>Shopping<span class="count" id="list-count" hidden></span></button>
+      <button class="tab" data-v="guide" aria-pressed="false"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>Allergies</button>
+      <button class="tab" data-v="tips" aria-pressed="false"><span class="tab-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-1.3A7 7 0 0 0 12 2z"/></svg></span>Tips</button>
     </nav>
   <div id="home">
     <div class="wrap" style="padding:0">
       <div class="group secbar" id="secbar" hidden><h3 class="tabh"><button class="secback" id="sec-back" aria-label="Back to all recipes">←</button><span id="sec-name" tabindex="-1"></span><small class="seccount" id="sec-count"></small></h3></div>
-      <input class="search" id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" autocomplete="off" enterkeyhint="search">
+      <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" autocomplete="off" enterkeyhint="search"><button class="s-clr" type="button" data-clear-search="q" aria-label="Clear search">✕</button></div>
       <button class="cando keepcook" id="keepcook" hidden></button>
       <nav class="recents" id="recents" aria-label="Recently opened recipes" hidden></nav>
       <button class="cando today-card" id="today" data-v="plan" hidden></button>
@@ -81,10 +81,7 @@
         <p class="footnote" id="lite-note" hidden>🪶 Lighter picks are meals of about 550 calories or less with at least 20 g of protein, breakfasts of 400 or less with at least 15 g, and sides of 150 or less. Fried food, treats, drinks and sauces never count. To compare those, sort by Fewest calories.</p>
       </div>
       <div class="list" id="list"></div>
-      <div class="prepbox view" id="household" hidden></div>
-      <p class="footnote" id="sync-status" role="status"></p>
-      <div class="prepbox view" id="backup"><h3>💾 Keep your saves safe</h3><p class="footnote">Favorites, lists, notes, photos and your pantry are saved on this phone. Back them up now and then, or use a backup to move them to another phone.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="act primary" id="bk-save">Back up</button><button class="act" id="bk-load">Restore</button></div><p class="footnote" id="bk-msg" role="status" hidden></p><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
-      <p class="footnote">Want to add a recipe? Ask your AI helper to add it to the recipe box project.</p>
+      <div class="prepbox view" id="backup"><h3>💾 Keep your saves safe</h3><p class="footnote">Favorites, lists, notes, photos and your pantry are saved on this device. Back them up now and then, or restore a backup on another phone.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="act primary" id="bk-save">Back up</button><button class="act" id="bk-load">Restore</button></div><p class="footnote" id="bk-msg" role="status" hidden></p><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
     </div>
   </div>
 
@@ -121,7 +118,7 @@
       <button class="act" id="p-clear">Clear all</button>
     </div>
     <p class="footnote" id="p-bnote">The basics are the everyday things on our staples list, from salt and garlic to rice and soy sauce.</p>
-    <input class="search" id="p-q" type="search" placeholder="Find an ingredient, like chicken or lemons" aria-label="Find an ingredient" autocomplete="off" enterkeyhint="done">
+    <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="p-q" type="search" placeholder="Find an ingredient, like chicken or lemons" aria-label="Find an ingredient" autocomplete="off" enterkeyhint="done"><button class="s-clr" type="button" data-clear-search="p-q" aria-label="Clear search">✕</button></div>
     <p class="footnote" id="p-qnone" role="status" hidden>No ingredients match that. Try a shorter word, like “chick”.</p>
     <div id="p-chips" class="view" style="gap:16px"></div>
     <section id="p-results-sec">
@@ -188,7 +185,7 @@
       <p>Where her allergens hide in everyday food, and what we use instead. Tap an allergen to open it.</p>
     </div>
     <div class="lookup">
-      <input class="search" id="g-q" type="search" placeholder="Look up a food or ingredient" aria-label="Look up a food or ingredient in our allergy notes" autocomplete="off" enterkeyhint="search">
+      <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="g-q" type="search" placeholder="Look up a food or ingredient" aria-label="Look up a food or ingredient in our allergy notes" autocomplete="off" enterkeyhint="search"><button class="s-clr" type="button" data-clear-search="g-q" aria-label="Clear lookup">✕</button></div>
       <div id="g-res" role="status" hidden></div>
     </div>
     <button class="cando" data-v="chef"><span class="cando-ico" aria-hidden="true">🪪</span><span><b>Chef card</b><span>Big-text allergy list to show restaurant staff, plus tips for ordering out.</span></span></button>
@@ -220,6 +217,7 @@
       <p>Please check sauces, dressings, breading, the frying oil, and shared fryers and grills.</p>
       <p class="cc-thanks">Thank you so much!</p>
     </div>
+    <div class="actions"><button class="act" id="cc-print">🖨️ Print chef card</button></div>
     <details class="gd"><summary>Tips for ordering out</summary><div class="gdb"><ul>
       <li>Call ahead or go at a quiet time, so the kitchen has time to be careful.</li>
       <li>Show this card to the server and ask them to share it with the chef, not just pass on the order.</li>
@@ -290,7 +288,7 @@
       <li><b>Frying:</b> baking breaded chicken on a rack, like our Crispy Chicken Tenders, uses a few tablespoons of oil for the whole batch instead of a pan full, so much less oil ends up on the food.</li>
       <li><b>Tortillas:</b> an 8-inch flour tortilla instead of a 10-inch saves about 70 calories.</li>
       <li><b>Drinks:</b> club soda instead of ginger beer or grapefruit soda saves 50–80 calories a cocktail. A vodka soda with fresh lime is about 100 calories.</li>
-    </ul><p class="footnote" id="s-ask" hidden>On any recipe, ✨ Ask Claude to make it lighter suggests swaps for that dish that fit her allergies.</p></div></details>
+    </ul></div></details>
     <details class="gd"><summary>Protein bars and shakes</summary><div class="gdb">
       <p>Most protein bars contain nuts, pea protein, coconut or sunflower lecithin, so read every label.</p>
       <p>For shakes, plain whey protein, which is made from milk, is the likeliest fit. Still check it for egg white protein, pea protein, coconut or MCT oil, sunflower lecithin, berry flavors, and nut warnings.</p>
@@ -311,15 +309,16 @@
       <div class="dtop">
         <button class="back" id="back">← Back</button>
         <div class="dquick" role="group" aria-label="Save this recipe">
-          <button class="tool" id="d-fav" aria-pressed="false"><span class="tool-ico" aria-hidden="true">☆</span><span class="tool-lbl">Favorite</span></button>
-          <button class="tool" id="d-plan" aria-pressed="false"><span class="tool-ico" aria-hidden="true">🛒</span><span class="tool-lbl">Add to list</span></button>
+          <button class="tool" id="d-fav" aria-pressed="false"><span class="tool-ico" aria-hidden="true"></span><span class="tool-lbl">Favorite</span></button>
+          <button class="tool" id="d-plan" aria-pressed="false"><span class="tool-ico" aria-hidden="true"></span><span class="tool-lbl">Add to list</span></button>
         </div>
         <div class="dmore">
           <button class="chipbtn" id="d-more" aria-expanded="false" aria-controls="d-menu" aria-label="More options for this recipe">⋯</button>
           <div class="dmenu" id="d-menu" hidden>
             <label class="act menurow" id="d-planday-lbl">🗓️ Plan a day<select id="d-planday" aria-label="Plan this recipe for a day this week"></select></label>
-            <button class="act" id="d-share">📤 Share</button>
-            <button class="act" id="d-asktool" hidden>✨ Ask Claude</button>
+            <button class="act" id="d-share">📤 Share recipe</button>
+            <button class="act" id="d-link">🔗 Copy link</button>
+            <button class="act" id="d-print">🖨️ Print recipe</button>
             <button class="act" id="d-photo-pick">📷 Add a photo</button>
             <button class="act" id="d-hide">🗑 Remove recipe</button>
           </div>
@@ -334,8 +333,8 @@
         <p class="mine" id="d-mine" hidden></p>
       </div>
       <div class="dtabs" role="group" aria-label="Recipe sections">
-        <button class="dtab" data-dtab="cook" aria-pressed="true">🍳 Cook</button>
-        <button class="dtab" data-dtab="about" aria-pressed="false">📖 About</button>
+        <button class="dtab" data-dtab="cook" aria-pressed="true">Cook</button>
+        <button class="dtab" data-dtab="about" aria-pressed="false">About &amp; Nutrition</button>
       </div>
       <div class="dpane" id="d-cookpane">
         <div class="notes alerts" id="d-alerts" hidden>
@@ -345,7 +344,7 @@
           <details class="labels" id="d-noterow" hidden></details>
         </div>
         <div class="dact">
-          <div class="cookbar"><button class="act primary cookbtn" id="d-cook">🧑‍🍳 Cooking mode</button></div>
+          <div class="cookbar"><button class="act primary cookbtn" id="d-cook"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> Start cooking mode</button></div>
           <p class="planned" id="d-planned" hidden></p>
           <p class="planned" id="d-share-msg" role="status" hidden></p>
           <textarea class="mynote" id="d-share-fb" hidden aria-label="Recipe text to copy"></textarea>
@@ -387,11 +386,6 @@
               </div>
             </section>
             <section class="pairs" id="d-pairs" hidden></section>
-            <details class="gd ask" id="d-ask" hidden><summary>💬 Ask about this recipe</summary><div class="gdb">
-              <form class="askform" id="ask-form"><textarea class="mynote" id="ask-q" rows="2" maxlength="500" placeholder="Can I use Greek yogurt instead of sour cream?" aria-label="Your question about this recipe"></textarea><button class="act primary" type="submit">Ask</button></form>
-              <p class="askout" id="ask-out" role="status" aria-live="polite" hidden></p>
-              <p class="footnote">Claude knows her allergy list. Still check labels on anything store-bought.</p>
-            </div></details>
           </div>
         </div>
       </div>
@@ -424,7 +418,7 @@
       <button class="act" id="c-exit">✕ Exit</button>
       <span class="cookttl" id="c-title"></span>
     </div>
-    <div class="cookprog" aria-hidden="true"><span id="c-bar"></span></div>
+    <div class="cookprog" id="c-prog" aria-hidden="true"></div>
     <p class="kind" id="c-count"></p>
     <h2 class="cookstep" id="c-step" aria-live="polite"></h2>
     <p class="cooktext" id="c-text"></p>
@@ -451,7 +445,7 @@
 <section class="sheet mpick" id="mealpick" role="dialog" aria-modal="true" aria-labelledby="mp-title" aria-describedby="mp-sub" tabindex="-1" hidden>
   <div class="mp-head"><h2 id="mp-title">Add a meal</h2><button class="mini" id="mp-close" aria-label="Close">✕</button></div>
   <p class="footnote" id="mp-sub"></p>
-  <input class="search" id="mp-q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" autocomplete="off" aria-controls="mp-body">
+  <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="mp-q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" autocomplete="off" aria-controls="mp-body"><button class="s-clr" type="button" data-clear-search="mp-q" aria-label="Clear search">✕</button></div>
   <p class="sr-only" id="mp-n" role="status"></p>
   <div id="mp-body"></div>
 </section>

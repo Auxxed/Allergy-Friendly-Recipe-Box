@@ -104,7 +104,7 @@ function show(v,keep){
   if(!VIEWS[v]) v=v==="thanksgiving"?"holiday":"recipes"; // an old link to a page that moved or no longer exists
   const prev=view;
   if(prev!==v&&prev!=="cook"){ scrollMem[prev]=window.scrollY; if(prev!=="detail") anchorMem[prev]=anchorIn(prev,tapEl); } // each view remembers where you were
-  tapEl=null; if(prev!==v){ document.getElementById("totop").hidden=true; closeUsedUp(); closePick(); }
+  tapEl=null; if(prev!==v){ hideToast(); document.getElementById("totop").hidden=true; closeUsedUp(); closePick(); }
   view=v;
   if(v!=="recipes"&&!document.getElementById("looks").hidden) showLooks(false);
   if(v!=="detail"&&v!=="cook"&&v!=="list"&&stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); }
@@ -190,7 +190,6 @@ function open(id,el){
   if(view==="cook"){ stayAwake=prevAwake; awakeMsg=""; }
   const next=RECIPES.find(r=>r.id===id); if(!next) return;
   cur=next; serv=servs[id]?Math.min(maxServ(cur),servs[id]):cur.base; noteRecent(id);
-  if(askCtl){ askCtl.abort(); askCtl=null; } document.getElementById("ask-q").value=""; document.getElementById("ask-out").hidden=true; document.getElementById("d-ask").open=false;
   document.getElementById("d-share-msg").hidden=true; document.getElementById("d-share-fb").hidden=true;
   document.getElementById("d-menu").hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false");
   setDTab("cook");
@@ -263,7 +262,7 @@ document.addEventListener("change",e=>{
   const el=document.querySelector(`input[data-tool="${t.dataset.tool}"]`); if(el) try{ el.focus({preventScroll:true}); }catch(err){}
 });
 setInterval(tick,1000);
-document.addEventListener("visibilitychange",()=>{ if(document.hidden){ if(flushT){ clearTimeout(flushT); flush(); } return; } const active=tick(); if(active||stayAwake) keepAwake(); });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) return; const active=tick(); if(active||stayAwake) keepAwake(); });
 
 document.addEventListener("click",e=>{
   { const m=document.getElementById("d-menu"); if(m&&!m.hidden&&(!e.target.closest(".dmore")||e.target.closest(".dmenu button"))){ m.hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false"); } }
@@ -301,7 +300,7 @@ document.addEventListener("click",e=>{
   else if(b.id==="g-edit"){ goalEdit=true; goalMsg=""; renderGoal(); const i=document.getElementById("g-cal"); if(i) i.focus(); }
   else if(b.id==="g-cancel"){ goalEdit=false; renderGoal(); }
   else if(b.id==="g-clear"){ me={...me,goal:0,pgoal:0}; goalEdit=false; goalMsg=""; saveMe(); renderWeek(); }
-  else if(b.id==="d-lighten"){ setDTab("cook"); const a=document.getElementById("d-ask"); a.open=true; document.getElementById("ask-q").value="How can I make this lighter? Keep it safe for her allergies, and give the rough calories per serving after the swaps."; a.scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"}); ask(); }
+  else if(b.dataset.clearSearch){ const inp=document.getElementById(b.dataset.clearSearch); if(inp){ inp.value=""; inp.dispatchEvent(new Event("input",{bubbles:true})); inp.focus(); } }
   else if(b.classList.contains("tab")&&b.dataset.v===view){ if(view==="recipes"&&tuckedHome()) leaveSection(); else window.scrollTo({top:0,behavior:calm()?"auto":"smooth"}); }
   else if(b.id==="season") seasonGo(b.dataset.season);
   else if(b.id==="sec-back") leaveSection();
@@ -371,16 +370,15 @@ document.addEventListener("click",e=>{
   else if(b.dataset.bre){ const x=brands[+b.dataset.bre]; if(x){ x.t=Date.now(); save(); renderBrands(); } }
   else if(b.id==="surprise") surprise();
   else if(b.dataset.xdel){ const id=b.dataset.xdel; extras=extras.filter(x=>x.id!==id); delete got["x:"+id]; save(); renderShop(); }
-  else if(b.id==="k-start"){ b.disabled=true; b.textContent="Turning on…"; startKitchen().then(()=>{ setSync(true); renderHousehold(); refreshView(); }).catch(()=>{ b.disabled=false; b.textContent="Couldn't turn it on. Try again"; }); }
-  else if(b.id==="k-stop"){ if(!armedK){ armedK=true; renderHousehold(); } else { armedK=false; b.disabled=true; stopKitchen().then(()=>{ setSync(true); renderHousehold(); }).catch(()=>startCloud().then(()=>{ if(cloud) setSync(true,"Couldn't stop sharing just now. Try again."); renderHousehold(); refreshView(); })); } }
   else if(b.id==="show-all") showEverything();
   else if(b.id==="d-share") shareRecipe();
-  else if(b.id==="d-photo-del"){ const id=cur.id, prev=photos[id]; delete photos[id]; if(photoURLs[id]){ try{ URL.revokeObjectURL(photoURLs[id].u); }catch(e){} delete photoURLs[id]; } savePhotos(); pushPhoto(id); renderDetail();
-    toast("Photo removed","Undo",()=>{ photos[id]=prev; if(!savePhotos()&&!cloud) delete photos[id]; else pushPhoto(id); if(view==="detail"&&cur&&cur.id===id) renderDetail(); }); }
+  else if(b.id==="d-link") copyRecipeLink();
+  else if(b.id==="d-print"||b.id==="cc-print") window.print();
+  else if(b.id==="d-photo-del"){ const id=cur.id, prev=photos[id]; delete photos[id]; if(photoURLs[id]){ try{ URL.revokeObjectURL(photoURLs[id].u); }catch(e){} delete photoURLs[id]; } savePhotos(); renderDetail();
+    toast("Photo removed","Undo",()=>{ photos[id]=prev; if(!savePhotos()) delete photos[id]; if(view==="detail"&&cur&&cur.id===id) renderDetail(); }); }
   else if(b.dataset.restore){ setHidden(b.dataset.restore,false); renderList(); }
   else if(b.dataset.dtab){ setDTab(b.dataset.dtab,true); }
   else if(b.id==="d-more"){ const m=document.getElementById("d-menu"), o=m.hidden; m.hidden=!o; b.setAttribute("aria-expanded",String(o)); if(o) m.querySelector("button").focus(); }
-  else if(b.id==="d-asktool"){ setDTab("cook"); const a=document.getElementById("d-ask"); a.hidden=false; a.open=true; a.scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"}); const t=document.getElementById("ask-q"); try{ t.focus({preventScroll:true}); }catch(e){} }
   else if(b.id==="d-photo-pick"){ document.getElementById("d-menu").hidden=true; const m=document.getElementById("d-more"); m.setAttribute("aria-expanded","false"); m.focus(); document.getElementById("d-photo-in").click(); }
   else if(b.id==="d-hide"){
     document.getElementById("d-menu").hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false");
@@ -401,7 +399,7 @@ document.addEventListener("click",e=>{
   else if(b.dataset.fav){ const id=b.dataset.fav; toggleFav(id); const on=fav.includes(id);
     // with ★ Favorites on, an unstarred recipe leaves the list; otherwise the star just flips where it is
     if(favOnly&&view==="recipes") keepPlace(renderList);
-    else document.querySelectorAll(".mini.star[data-fav]").forEach(x=>{ if(x.dataset.fav!==id) return; x.classList.toggle("on",on); x.setAttribute("aria-pressed",String(on)); x.textContent=on?"★":"☆"; x.setAttribute("aria-label",(on?"Remove from favorites":"Add to favorites")+": "+titleOf(id)); });
+    else document.querySelectorAll(".mini.star[data-fav]").forEach(x=>{ if(x.dataset.fav!==id) return; x.classList.toggle("on",on); x.setAttribute("aria-pressed",String(on)); x.innerHTML=on?SVG_STAR_ON:SVG_STAR_OFF; x.setAttribute("aria-label",(on?"Remove from favorites":"Add to favorites")+": "+titleOf(id)); });
     toast(on?"Saved to favorites":"Removed from favorites"); }
   else if(b.dataset.cart){ const id=b.dataset.cart, was=plan.find(p=>p.id===id); toggleCart(id,+b.dataset.serv||0); syncCarts();
     if(was) toast("Taken off the shopping list","Undo",()=>{ if(!inPlan(id)){ plan.push(was); save(); syncCarts(); } });
@@ -466,8 +464,7 @@ document.addEventListener("submit",e=>{
     e.preventDefault(); const inp=document.getElementById("x-item"), txt=inp.value.trim(); if(!txt) return;
     extras.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),txt}); save(); renderShop();
     const n=document.getElementById("x-item"); n&&n.focus();
-  } else if(e.target.id==="ask-form"){ e.preventDefault(); ask(); }
-  else if(e.target.id==="g-form"){
+  } else if(e.target.id==="g-form"){
     e.preventDefault();
     const c=Math.round(+document.getElementById("g-cal").value)||0, p=Math.round(+document.getElementById("g-pro").value)||0;
     me={...me,goal:c?Math.min(6000,Math.max(800,c)):0,pgoal:p?Math.min(400,p):0,show:document.getElementById("g-show").checked};
@@ -532,16 +529,20 @@ function applyLook(){
   const L=lookOf(me.look), root=document.documentElement;
   if(window.rbFont) window.rbFont(L.id);
   if(L.id==="classic") root.removeAttribute("data-look"); else root.setAttribute("data-look",L.id);
+  if(me.theme==="light"||me.theme==="dark") root.setAttribute("data-theme",me.theme); else root.removeAttribute("data-theme");
   const t=document.querySelector("#top .tagline"); if(t) t.textContent=L.tag;
   document.querySelectorAll("#looks .lk").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lookPick===L.id)));
+  document.querySelectorAll("#looks [data-theme-pick]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.themePick===me.theme)));
   syncThemeColor();
 }
 try{ window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",syncThemeColor); }catch(e){}
 function renderLooks(){
   const cur=lookOf(me.look).id, groups=[...new Set(LOOKS.map(l=>l.group))];
+  const themes=[["auto","Auto"],["light","Light"],["dark","Dark"]];
   document.getElementById("looks").innerHTML=
-    `<div class="looks-head"><h3>Pick a look</h3><button class="linkbtn" id="look-done">Done</button></div>`+
-    `<p class="footnote">Each of you can pick your own. It changes the colors and lettering, never the recipes.</p>`+
+    `<div class="looks-head"><h3>Appearance &amp; looks</h3><button class="linkbtn" id="look-done">Done</button></div>`+
+    `<div class="theme-seg" role="group" aria-label="Color mode">${themes.map(([k,lbl])=>`<button class="tseg" data-theme-pick="${k}" aria-pressed="${me.theme===k}">${lbl}</button>`).join("")}</div>`+
+    `<p class="footnote">Pick a look for this device. It changes the colors and lettering, never the recipes.</p>`+
     groups.map(g=>`<h4 class="sub">${esc(g)}</h4><div class="lk-grid">${LOOKS.filter(l=>l.group===g).map(l=>
       `<button class="lk" data-look-pick="${l.id}" aria-pressed="${l.id===cur}"><span class="lk-prev" data-look="${l.id}" aria-hidden="true"><span class="lk-card"><span class="lk-title">Aa</span></span><span class="lk-dots"><i></i><i></i></span>${l.sticker?`<span class="lk-stk">${l.sticker}</span>`:""}</span><span class="lk-name">${esc(l.name)}</span><span class="lk-sub">${esc(l.sub)}</span></button>`).join("")}</div>`).join("");
 }
@@ -556,41 +557,23 @@ document.addEventListener("click",e=>{
   if(b.id==="look-open") showLooks(document.getElementById("looks").hidden);
   else if(b.id==="look-done"){ showLooks(false); document.getElementById("look-open").focus(); }
   else if(b.dataset.por&&cur){ const v=Math.min(4,Math.max(.5,por(cur.id)+Number(b.dataset.por))), pm={...(me.por||{})}; if(v===1) delete pm[cur.id]; else pm[cur.id]=v; me={...me,por:pm}; saveMe(); renderNutri(); }
+  else if(b.dataset.themePick){ me={...me,theme:b.dataset.themePick}; applyLook(); saveMe(); }
   else if(b.dataset.lookPick){ me={...me,look:lookOf(b.dataset.lookPick).id}; applyLook(); saveMe(); }
 });
-/* starting up. When a new version of the recipe box arrives while it's open, the viewer hands back
-   where we were (the open recipe, servings, cooking step, filters, scroll), so nobody loses their place mid-cook.
-   Timers and ticked steps are already kept in this browser by save(). */
-function hotState(){ return {v:view,id:cur?cur.id:"",dt:dTab,serv,step:cookStep,from,y:Math.round(window.scrollY),q,filter,sb:staplesBack,pb:pantryBack}; }
+/* starting up */
 let booted=false;
-function boot(d){
+function boot(){
   if(booted) return; booted=true;
-  load(); loadMe(); loadPhotos(); base=docOf(savedState()); loadUnsent();
-  d=d&&typeof d==="object"?d:{};
-  if(d.filter==="all"||(typeof d.filter==="string"&&SEC[d.filter])){ filter=d.filter; document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f===filter))); }
-  if(typeof d.q==="string"&&d.q){ q=d.q.slice(0,80); document.getElementById("q").value=q; }
-  if(typeof d.sb==="string"&&VIEWS[d.sb]&&!["staples","detail","cook"].includes(d.sb)) staplesBack=d.sb;
-  if(d.pb==="detail"||d.pb==="recipes") pantryBack=d.pb;
+  load(); loadMe(); loadPhotos();
   show("recipes");
   const hashId=typeof location!=="undefined"&&location.hash?decodeURIComponent(location.hash.replace(/^#(?:recipe\/)?/,"")):"";
-  const r=(typeof d.id==="string"&&RECIPES.find(x=>x.id===d.id))||(!d.v&&hashId&&RECIPES.find(x=>x.id===hashId));
-  if(r&&((d.v==="detail"||d.v==="cook")||(!d.v&&hashId))){
-    if(VIEWS[d.from]&&d.from!=="detail"&&d.from!=="cook") view=d.from;
-    open(r.id); serv=Math.min(maxServ(r),Math.max(1,Math.round(+d.serv)||r.base)); if(serv!==r.base) servs[r.id]=serv;
-    if(d.v==="cook"){ cookStep=Math.max(-1,Math.min(r.steps.length,Math.round(+d.step)||0)); prevAwake=false; stayAwake=true; show("cook"); keepAwake(); }
-    else { setDTab(d.dt); renderDetail(); }
-  } else if(VIEWS[d.v]&&!["recipes","detail","cook"].includes(d.v)) show(d.v);
-  if(typeof d.y==="number"&&d.y>0) window.scrollTo(0,d.y);
-  tick(); startCloud();
+  const r=hashId&&RECIPES.find(x=>x.id===hashId);
+  if(r) open(r.id);
+  tick();
   settled=true;
   navStart();
 }
-if(!RB_MISSING.length){
-  const H=window.claude&&window.claude.hot;
-  try{ if(H&&typeof H.snapshot==="function") H.snapshot(hotState); }catch(e){}
-  if(H&&typeof H.ready==="function"){ try{ H.ready(boot); }catch(e){ boot({}); } setTimeout(()=>boot({}),2500); }
-  else boot((H&&H.data)||{});
-}
+if(!RB_MISSING.length) boot();
 
 // hold + or − on the servings stepper to keep counting
 (()=>{ let t=0, iv=0, held=false; const stop=()=>{ clearTimeout(t); clearInterval(iv); t=iv=0; };

@@ -1,6 +1,6 @@
 /* Offline support for Our Recipe Box: network-first so every deploy shows up right away
    when online, with a full cache fallback when signal drops (like in a grocery store). */
-const CACHE = "recipebox-v1";
+const CACHE = "recipebox-v2";
 const ASSETS = [
   "./",
   "./index.html",

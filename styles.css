@@ -4,12 +4,12 @@
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
   /* layout: a kitchen recipe box. Index-card header, divider tabs for each section, cards filed underneath */
-  --ground:#ECEFE6; --surface:#FFFFFF; --ink:#1D2A21; --muted:#59665D; --line:#DCE2D6;
-  --accent:#2D6A47; --accent-ink:#FFFFFF; --accent-soft:#DDEBDF;
-  --card-red:#C9574A; --card-blue:#C7DCEB; --shadow:rgba(29,52,36,.10);
+  --ground:#F5F2EB; --surface:#FFFFFF; --ink:#1A241E; --muted:#5A665E; --line:#E5E1D8;
+  --accent:#1F5E3B; --accent-ink:#FFFFFF; --accent-soft:#E3F0E7;
+  --card-red:#C85446; --card-blue:#CFDCE6; --shadow:rgba(26,42,32,.09);
   --hand:"Caveat", "Bradley Hand", "Segoe Print", cursive;
-  --lemon:#F2C94C; --lemon-soft:#FBF1CF; --lemon-ink:#4A3A06;
-  --warn:#8A4B12; --warn-soft:#FBEBDD;
+  --lemon:#EAB939; --lemon-soft:#FDF4D7; --lemon-ink:#4A3805;
+  --warn:#9A4C10; --warn-soft:#FDF0E4;
   --display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --body:"Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
   --tabbar-h:66px;
@@ -19,20 +19,20 @@ img{max-width:100%}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --ground:#111713; --surface:#1A221D; --ink:#E6EDE7; --muted:#9CAAA1; --line:#2B3630;
-    --accent:#76C59B; --accent-ink:#0D1611; --accent-soft:#1E3327;
-    --card-red:#E07F70; --card-blue:#26384A; --shadow:rgba(0,0,0,.35);
+    --ground:#101512; --surface:#18201B; --ink:#E8EFEA; --muted:#9AA9A0; --line:#28342D;
+    --accent:#72C899; --accent-ink:#0C1510; --accent-soft:#1B3125;
+    --card-red:#E07F70; --card-blue:#26384A; --shadow:rgba(0,0,0,.38);
     --lemon:#E8C35A; --lemon-soft:#2E2A17; --lemon-ink:#F4E3A8;
-    --warn:#F0B27A; --warn-soft:#33251A;
+    --warn:#F0B27A; --warn-soft:#31241A;
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --ground:#111713; --surface:#1A221D; --ink:#E6EDE7; --muted:#9CAAA1; --line:#2B3630;
-  --accent:#76C59B; --accent-ink:#0D1611; --accent-soft:#1E3327;
-  --card-red:#E07F70; --card-blue:#26384A; --shadow:rgba(0,0,0,.35);
+  --ground:#101512; --surface:#18201B; --ink:#E8EFEA; --muted:#9AA9A0; --line:#28342D;
+  --accent:#72C899; --accent-ink:#0C1510; --accent-soft:#1B3125;
+  --card-red:#E07F70; --card-blue:#26384A; --shadow:rgba(0,0,0,.38);
   --lemon:#E8C35A; --lemon-soft:#2E2A17; --lemon-ink:#F4E3A8;
-  --warn:#F0B27A; --warn-soft:#33251A;
+  --warn:#F0B27A; --warn-soft:#31241A;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -399,9 +399,9 @@ body.cooking .tbar{top:0;bottom:auto;padding:calc(10px + env(safe-area-inset-top
 .n-mine{font-size:.92rem;color:var(--accent);font-weight:700}
 /* looks: each one redefines the color tokens (light, then dark) plus its fonts, sticker and pattern.
    [data-look] sits on <html> for the chosen look, and on each preview in the picker. */
-[data-look="classic"]{--ground:#ECEFE6;--surface:#FFFFFF;--ink:#1D2A21;--muted:#59665D;--line:#DCE2D6;--accent:#2D6A47;--accent-ink:#FFFFFF;--accent-soft:#DDEBDF;--card-red:#C9574A;--card-blue:#C7DCEB;--shadow:rgba(29,52,36,.10);--lemon:#F2C94C;--lemon-soft:#FBF1CF;--lemon-ink:#4A3A06;--warn:#8A4B12;--warn-soft:#FBEBDD;--flake:transparent;--hand:"Caveat", "Bradley Hand", "Segoe Print", cursive;--display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;--sticker:none;}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"])[data-look="classic"],:root:not([data-theme="light"]) [data-look="classic"]{--ground:#111713;--surface:#1A221D;--ink:#E6EDE7;--muted:#9CAAA1;--line:#2B3630;--accent:#76C59B;--accent-ink:#0D1611;--accent-soft:#1E3327;--card-red:#E07F70;--card-blue:#26384A;--shadow:rgba(0,0,0,.35);--lemon:#E8C35A;--lemon-soft:#2E2A17;--lemon-ink:#F4E3A8;--warn:#F0B27A;--warn-soft:#33251A;--flake:transparent;color-scheme:dark;}}
-:root[data-theme="dark"][data-look="classic"],:root[data-theme="dark"] [data-look="classic"]{--ground:#111713;--surface:#1A221D;--ink:#E6EDE7;--muted:#9CAAA1;--line:#2B3630;--accent:#76C59B;--accent-ink:#0D1611;--accent-soft:#1E3327;--card-red:#E07F70;--card-blue:#26384A;--shadow:rgba(0,0,0,.35);--lemon:#E8C35A;--lemon-soft:#2E2A17;--lemon-ink:#F4E3A8;--warn:#F0B27A;--warn-soft:#33251A;--flake:transparent;color-scheme:dark;}
+[data-look="classic"]{--ground:#F5F2EB;--surface:#FFFFFF;--ink:#1A241E;--muted:#5A665E;--line:#E5E1D8;--accent:#1F5E3B;--accent-ink:#FFFFFF;--accent-soft:#E3F0E7;--card-red:#C85446;--card-blue:#CFDCE6;--shadow:rgba(26,42,32,.09);--lemon:#EAB939;--lemon-soft:#FDF4D7;--lemon-ink:#4A3805;--warn:#9A4C10;--warn-soft:#FDF0E4;--flake:transparent;--hand:"Caveat", "Bradley Hand", "Segoe Print", cursive;--display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;--sticker:none;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"])[data-look="classic"],:root:not([data-theme="light"]) [data-look="classic"]{--ground:#101512;--surface:#18201B;--ink:#E8EFEA;--muted:#9AA9A0;--line:#28342D;--accent:#72C899;--accent-ink:#0C1510;--accent-soft:#1B3125;--card-red:#E07F70;--card-blue:#26384A;--shadow:rgba(0,0,0,.38);--lemon:#E8C35A;--lemon-soft:#2E2A17;--lemon-ink:#F4E3A8;--warn:#F0B27A;--warn-soft:#31241A;--flake:transparent;color-scheme:dark;}}
+:root[data-theme="dark"][data-look="classic"],:root[data-theme="dark"] [data-look="classic"]{--ground:#101512;--surface:#18201B;--ink:#E8EFEA;--muted:#9AA9A0;--line:#28342D;--accent:#72C899;--accent-ink:#0C1510;--accent-soft:#1B3125;--card-red:#E07F70;--card-blue:#26384A;--shadow:rgba(0,0,0,.38);--lemon:#E8C35A;--lemon-soft:#2E2A17;--lemon-ink:#F4E3A8;--warn:#F0B27A;--warn-soft:#31241A;--flake:transparent;color-scheme:dark;}
 [data-look="art"]{--ground:#FBF8F2;--surface:#FFFFFF;--ink:#23232B;--muted:#5A5A67;--line:#E6E1D6;--accent:#5B3FC4;--accent-ink:#FFFFFF;--accent-soft:#ECE7FB;--card-red:#E04A3A;--card-blue:#E3E7F2;--shadow:rgba(40,35,60,.09);--lemon:#F5B700;--lemon-soft:#FFF1C2;--lemon-ink:#4D3600;--warn:#8A4B12;--warn-soft:#FBEBDD;--flake:transparent;--c1:#C62828;--c2:#C2410C;--c3:#2E7D32;--c4:#1565C0;--c5:#6A1B9A;--c-ink:#FFFFFF;--hand:"Gochi Hand", "Caveat", "Bradley Hand", "Segoe Print", cursive;--display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;--sticker:"🖍️";}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"])[data-look="art"],:root:not([data-theme="light"]) [data-look="art"]{--ground:#16151C;--surface:#201F29;--ink:#EDEBF5;--muted:#AAA7BB;--line:#34323F;--accent:#A895FF;--accent-ink:#17112E;--accent-soft:#2C2550;--card-red:#FF7A6B;--card-blue:#2C2B38;--shadow:rgba(0,0,0,.4);--lemon:#FFC93C;--lemon-soft:#352B0D;--lemon-ink:#FFE9A6;--warn:#F0B27A;--warn-soft:#33251A;--flake:transparent;color-scheme:dark;--c1:#FF8A80;--c2:#FFB074;--c3:#8FD694;--c4:#8AB8FF;--c5:#CDA2F5;--c-ink:#16151C;}}
 :root[data-theme="dark"][data-look="art"],:root[data-theme="dark"] [data-look="art"]{--ground:#16151C;--surface:#201F29;--ink:#EDEBF5;--muted:#AAA7BB;--line:#34323F;--accent:#A895FF;--accent-ink:#17112E;--accent-soft:#2C2550;--card-red:#FF7A6B;--card-blue:#2C2B38;--shadow:rgba(0,0,0,.4);--lemon:#FFC93C;--lemon-soft:#352B0D;--lemon-ink:#FFE9A6;--warn:#F0B27A;--warn-soft:#33251A;--flake:transparent;color-scheme:dark;--c1:#FF8A80;--c2:#FFB074;--c3:#8FD694;--c4:#8AB8FF;--c5:#CDA2F5;--c-ink:#16151C;}
@@ -1083,6 +1083,95 @@ body.tbar-on .totop,body.cooking .totop{display:none!important}
 .pchip.cov::before{content:"≈ "}
 .ings small.swapnote{color:var(--accent);font-weight:600;line-height:1.35;margin-top:2px}
 .havebar .hb-swap{color:var(--accent);font-weight:600}
+
+/* ---------- studio polish: crisp SVG chrome, search clear button, appearance toggle, desktop top nav, flattened cards */
+.ic{width:20px;height:20px;display:block;flex:none}
+.item .mini .ic{width:18px;height:18px}
+.cookbtn .ic{width:17px;height:17px}
+.lookbtn .ic{width:19px;height:19px}
+.tabs .tab-ico .ic{width:20px;height:20px}
+.item .mini.star.on,.dquick #d-fav.on{color:#D48F00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.item .mini.star.on,.dquick #d-fav.on){color:#F5C242}}
+:root[data-theme="dark"] :is(.item .mini.star.on,.dquick #d-fav.on){color:#F5C242}
+.dquick #d-fav.on{background:var(--lemon-soft);border-color:color-mix(in srgb,var(--lemon) 70%,transparent)}
+
+/* search bar with inline icon and one-tap clear button */
+.searchwrap{position:relative;display:flex;align-items:center}
+.searchwrap .search{padding:11px 42px 11px 42px;border-color:color-mix(in srgb,var(--line) 95%,transparent);box-shadow:0 1px 2px var(--shadow);transition:border-color .15s ease,box-shadow .15s ease}
+.searchwrap .search:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.searchwrap .search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.searchwrap .s-ico{position:absolute;left:15px;width:18px;height:18px;color:var(--muted);pointer-events:none}
+.searchwrap .s-clr{position:absolute;right:8px;width:30px;height:30px;border:none;border-radius:999px;background:var(--ground);color:var(--muted);display:grid;place-items:center;font-size:.82rem;font-weight:700;padding:0;transition:opacity .15s ease,transform .15s ease}
+.searchwrap .s-clr:hover{color:var(--ink);background:var(--line)}
+.searchwrap .search:placeholder-shown + .s-clr{opacity:0;pointer-events:none;transform:scale(.82)}
+
+/* appearance segmented control (Auto / Light / Dark) inside looks picker */
+.theme-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--ground);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.tseg{border:none;background:transparent;color:var(--muted);border-radius:9px;min-height:36px;font:inherit;font-weight:600;font-size:.88rem;cursor:pointer;transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}
+.tseg[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px var(--shadow)}
+
+/* bottom toast: never covers page headings or sticky headers */
+.toast{top:auto;bottom:calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom,0px));border-radius:16px;padding:11px 14px 11px 16px;font-size:.92rem;line-height:1.35;box-shadow:0 12px 32px -8px rgba(0,0,0,.38)}
+body.notabs .toast{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+body.wide .toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+body.cooking .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* crisp hairline surfaces & flattened card hierarchy (no over-nested boxes) */
+.item,.secard,.tonight,.nutri,.goalcard,.prepbox,.gdlist,.stlist,.toollist,#detail .rcard,.dtabs{border:1px solid color-mix(in srgb,var(--line) 85%,transparent)}
+.tabs{border-top:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:0 -4px 20px -12px var(--shadow)}
+.tonight{padding:12px 14px 10px;gap:2px}
+.tonight .tn-head{margin-bottom:4px}
+.tonight .item{background:transparent;border:none;border-radius:10px;box-shadow:none;padding-right:0}
+.tonight .item+.item{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:0}
+.tonight .row{padding:9px 4px 9px 2px}
+.tonight .item:hover{background:color-mix(in srgb,var(--ground) 65%,transparent);box-shadow:none}
+.tonight .tn-all{margin-top:4px;font-size:.9rem}
+#season span span{white-space:normal;line-height:1.3}
+
+/* flattened Before you cook alert card */
+.notes.alerts{background:var(--surface);border:1px solid color-mix(in srgb,var(--warn) 32%,var(--line));border-left:4px solid var(--warn);border-radius:14px;padding:10px 14px 4px;gap:0;box-shadow:0 1px 2px var(--shadow)}
+.notes.alerts h3{font-size:.74rem;margin-bottom:4px}
+.notes.alerts .labels{background:transparent;border:none;border-radius:0;margin:0}
+.notes.alerts .labels+.labels:not([hidden]){border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.notes.alerts .labels summary{padding:9px 0;min-height:40px;font-size:.94rem}
+.notes.alerts .labels ul{padding:0 0 10px 1.25rem;font-size:.92rem}
+
+/* compact pantry status strip so ingredients start higher up */
+.havebar.ok{padding:8px 12px;border-radius:12px;font-size:.88rem;gap:4px 10px}
+.havebar.ok .linkbtn{padding:2px 0;font-size:.86rem}
+
+/* segmented Cook Mode step progress */
+.cookprog{display:flex;gap:5px;height:6px;background:none;border-radius:0;overflow:visible}
+.cookprog i{display:block;flex:1;height:100%;border-radius:999px;background:var(--line);transition:background-color .22s ease,transform .22s ease}
+.cookprog i.done{background:var(--accent)}
+.cookprog i.now{background:var(--accent);opacity:.65;transform:scaleY(1.25)}
+@media (prefers-reduced-motion:reduce){.cookprog i{transition:none}}
+
+/* desktop: native floating frosted top navigation bar + right-sized Cooking Mode button */
+@media (min-width:860px){
+  body:not(.notabs){padding-top:86px;padding-bottom:52px}
+  .tabs{top:14px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:max-content;gap:4px;padding:5px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--line) 90%,transparent);box-shadow:0 10px 30px -14px rgba(0,0,0,.22),0 1px 3px var(--shadow)}
+  .tabs .tab{flex:none;flex-direction:row;max-width:none;gap:7px;padding:7px 14px;border-radius:999px;font-size:.88rem;line-height:1}
+  .tabs .tab-ico{width:auto;height:auto;background:none!important}
+  .tabs .tab-ico .ic{width:17px;height:17px}
+  .tabs .tab[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+  .tabs .tab:hover:not([aria-pressed="true"]){background:color-mix(in srgb,var(--ground) 75%,transparent);color:var(--ink)}
+  .tabs .count{position:static;margin-left:2px;font-size:.72rem;padding:2px 6px}
+  body:not(.notabs) .tbar{bottom:0}
+  body:not(.notabs).tbar-on{padding-bottom:150px}
+  .toast,body.wide .toast{bottom:24px}
+  .totop{bottom:24px}
+  #home .filters,.psum,.shopbar{top:72px}
+}
+@media (min-width:960px){
+  .dact{flex-direction:row;flex-wrap:wrap;align-items:center}
+  .cookbar{display:inline-flex}
+  .cookbtn{width:auto;min-height:46px;padding:0 24px;font-size:1rem}
+  #detail .dleft{top:72px;max-height:calc(100vh - 96px)}
+  body.onhome .tonight{gap:8px 12px}
+  body.onhome .tonight .item+.item{border-top:none;border-left:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding-left:10px;border-radius:0}
+}
 
 @media print{
   body{background:#fff!important;color:#000!important;padding:0!important}

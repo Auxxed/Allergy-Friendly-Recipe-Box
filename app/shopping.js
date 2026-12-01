@@ -117,8 +117,6 @@ function shopRow(it){
   const on=!!mk&&inPlan(mk), mr=mk&&RECIPES.find(x=>x.id===mk), batch=mr?Math.min(planMax(mr),mr.base*Math.max(1,MAKE[it.key]?Math.ceil(it.qty/MAKE[it.key][0]-.05):1)):0, btn=mk?`<button class="stbtn" data-cart="${mk}" data-serv="${batch}" aria-pressed="${on}" aria-label="${esc((on?"Take the ingredients for "+titleOf(mk)+" off":"Add the ingredients for "+titleOf(mk)+" to")+" the shopping list")}">${on?"✓ On list":"+ Ingredients"}</button>`:"";
   return `<li class="${(mk?"xi":"")+tk}"><label><input type="checkbox" id="${id}" data-g="${esc(it.id)}" data-q="${it.qty}" ${got[it.id]?"checked":""}><span>${it.need?`${esc(it.name)} <span class="needq">· need ${esc(it.need)}</span>`:`<b class="qty">${esc(it.amt)}</b> ${esc(it.name)}`}${it.optional?' <em class="opt">optional</em>':""}${info?`<small class="buyinfo">${esc(info)}</small>`:""}${it.sub?`<small class="buyinfo">Or use what's at home: ${esc(listOf(it.sub))}</small>`:""}${storeNote(it)}<small>${esc([...it.recipes].join(", "))}</small></span></label>${btn}</li>`;
 }
-// recipes a newer copy of the page put on the list: this copy can't see them, so it must not drop their ticks
-const foreignList=()=>!!base&&Object.keys(base.list||{}).some(id=>!okId(id));
 function renderShop(){
   const body=document.getElementById("l-body"), sub=document.getElementById("l-sub");
   if(!haveInit){ startHave(); save(); }
@@ -131,11 +129,11 @@ function renderShop(){
   const bar=`<div class="shopbar"><span class="sb-left" id="l-left" role="status"></span><button class="chipbtn" id="l-hide" aria-pressed="false">Hide ticked</button><button class="chipbtn" id="l-awake" aria-pressed="false"></button></div>`;
   if(!plan.length){
     // no recipes left, so no recipe item can still be ticked
-    let pruned=false; if(!foreignList()) for(const k in got) if(!k.startsWith("x:")){ delete got[k]; pruned=true; } if(pruned) save();
+    let pruned=false; for(const k in got) if(!k.startsWith("x:")){ delete got[k]; pruned=true; } if(pruned) save();
     sub.textContent=extras.length?"Your own items. Add recipes too and their ingredients show up here.":"Pick recipes and this page adds up everything you need to buy.";
     shopNeedIds=new Set();
     body.innerHTML=(extras.length?bar:"")+addForm+extraHTML+staplesLink+putAwayHTML()+(extras.length?`<div class="actions"><button class="act" id="l-copy">Copy list</button><button class="act" id="l-clear">Clear list</button></div><p class="status" id="l-status" role="status"></p><textarea class="fallback" id="l-fallback" readonly hidden aria-label="Shopping list as text"></textarea>`
-      :`<div class="empty"><p>Nothing on the list yet.</p><p>Open a recipe and tap 🛒 Add to list, send your week from the Week tab, or type your own items above.</p><button class="act" data-v="recipes">Browse recipes</button></div>`);
+      :`<div class="empty"><p>Nothing on the list yet.</p><p>Open a recipe and tap Add to list, send your week from the Week tab, or type your own items above.</p><button class="act" data-v="recipes">Browse recipes</button></div>`);
     updPutAway();
     return;
   }
@@ -147,7 +145,7 @@ function renderShop(){
   const home=[], groups=shopGroups();
   // ticks for items no recipe on the list needs any more would pop up already ticked next time
   const liveIds=new Set(groups.flatMap(([,ls])=>ls.map(l=>l.id))); let pruned=false;
-  if(!foreignList()) for(const k in got) if(!k.startsWith("x:")&&!liveIds.has(k)){ delete got[k]; pruned=true; }
+  for(const k in got) if(!k.startsWith("x:")&&!liveIds.has(k)){ delete got[k]; pruned=true; }
   for(const [,ls] of groups) for(const l of ls) if(moreNeeded(l)){ delete got[l.id]; moreNow.add(l.id); pruned=true; }
   if(pruned) save();
   const aisles=groups.map(([c,items])=>{ const need=items.filter(it=>!it.home); home.push(...items.filter(it=>it.home));

@@ -111,9 +111,7 @@ const swapLabels=r=>{ const has=labelsFor(r), ns=swapsIn(r).flatMap(s=>s.by).map
 // Until that page has been opened, the basics count as at home, the same way it starts out.
 let pantryBack="recipes";
 const haveSet=()=>haveInit?have:new Set([...have,...BASICS]);
-function startHave(){ if(!haveInit){ BASICS.forEach(k=>have.add(k)); haveInit=true;
-  // filled in by the page before the account answers: not something to send over what the account already holds
-  if(!cloud&&base){ base.haveInit=true; BASICS.forEach(k=>{ base.pantry[ENC(k)]=true; }); } } }
+function startHave(){ if(!haveInit){ BASICS.forEach(k=>have.add(k)); haveInit=true; } }
 const homeKey=n=>{ const k=ingKey(n); return k?haveKey(k):null; };
 function missingIn(r){
   const H=haveSet(), need=[], opt=[];

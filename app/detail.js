@@ -110,7 +110,7 @@ function setHidden(id,on){
 const shown=r=>!hidden.includes(r.id);
 // the recipe page's toolbar: an icon over a short label, pressed when it's on
 function setTool(el,ico,lbl,on){
-  el.querySelector(".tool-ico").textContent=ico; el.querySelector(".tool-lbl").textContent=lbl;
+  el.querySelector(".tool-ico").innerHTML=ico; el.querySelector(".tool-lbl").textContent=lbl;
   el.classList.toggle("on",!!on); if(el.tagName==="BUTTON") el.setAttribute("aria-pressed",String(!!on));
 }
 // the allergy rows under "Before you cook": the same words on the recipe page and in cooking mode
@@ -145,15 +145,14 @@ function renderDetail(){
     document.getElementById("d-photo-pick").textContent=p?"📷 Change photo":"📷 Add a photo"; }
   document.getElementById("d-kind").textContent=(r.cuisine?r.cuisine+" · "+(r.kind==="world"?"Dinner":MEAL_LABEL[r.kind]):MEAL_LABEL[r.kind])+(r.lite?" · Lighter version":"");
   document.getElementById("d-title").textContent=r.title;
-  { const nn=nut(r); document.getElementById("d-facts").textContent="⏱ "+((pan&&pan.time)||r.time)+" · "+(r.kind==="basic"?r.yield:"Serves "+(pan?serv:r.base))+(me.show&&nn?" · "+kcal(nn[0])+" cal":""); }
-  document.getElementById("d-asktool").hidden=!sampler;
+  { const nn=nut(r); document.getElementById("d-facts").textContent="⏱ "+((pan&&pan.time)||r.time)+" · "+(r.kind==="basic"?r.yield:"Serves "+(pan?serv:r.base))+(me.show&&nn?" · "+kcal(nn[0])+" cal"+(nn[1]?" · "+nn[1]+"g protein":""):""); }
   document.getElementById("d-desc").textContent=r.desc;
   document.getElementById("d-tools").innerHTML=toolsLine(r);
   renderPairs(r);
   renderNutri();
   const f=fav.includes(r.id), c=inPlan(r.id), ba=document.getElementById("d-awake"), am=document.getElementById("d-awake-msg");
-  setTool(document.getElementById("d-fav"),f?"★":"☆","Favorite",f);
-  setTool(document.getElementById("d-plan"),"🛒",c?"On the list":"Add to list",c);
+  setTool(document.getElementById("d-fav"),f?SVG_STAR_ON:SVG_STAR_OFF,"Favorite",f);
+  setTool(document.getElementById("d-plan"),SVG_CART,c?"On the list":"Add to list",c);
   ba.textContent=stayAwake?"✓ Screen stays on":"🔆 Keep screen on"; ba.className="chipbtn"+(stayAwake?" on":""); ba.setAttribute("aria-pressed",String(stayAwake));
   am.hidden=!awakeMsg; am.textContent=awakeMsg;
   const ta=document.getElementById("d-mynote");
@@ -219,7 +218,6 @@ function renderNutri(){
   } else if(isLight(r)) parts.push(`<div class="n-row"><span class="n-tag">🪶 Lighter pick</span></div>`);
   if(lr){ const ln=nut(lr); parts.push(`<button class="n-link" data-id="${lr.id}">🪶 Try the lighter version<span>${me.show&&ln?kcal(ln[0])+" cal ":""}→</span></button>`); }
   if(orig){ const on=nut(orig); parts.push(`<button class="n-link" data-id="${orig.id}">A lighter take on ${esc(orig.title)}<span>${me.show&&on?kcal(on[0])+" cal ":""}→</span></button>`); }
-  if(sampler) parts.push(`<button class="act" id="d-lighten">✨ Ask Claude to make it lighter</button>`);
   if(n&&me.show) parts.push(`<p class="n-note">Estimated from standard nutrition data. <button class="linkbtn" data-v="swaps" data-open="how">How we count</button></p>`);
   el.hidden=!parts.length; el.innerHTML=parts.join("");
 }
@@ -227,7 +225,6 @@ function renderSwaps(){
   const L=RECIPES.filter(r=>r.lite&&shown(r));
   document.getElementById("s-lite").innerHTML=L.length?`<section><h3>Lighter versions of our favorites</h3><div class="list">${L.map(r=>{ const n=nut(r), o=nut(RECIPES.find(x=>x.id===r.lite));
     return `<button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span>${me.show&&n?`${kcal(n[0])} cal · ${n[1]} g protein${o?` · ${kcal(o[0]-n[0])} fewer than the original`:""}`:esc(r.time)}</span></span></button>`; }).join("")}</div></section>`:"";
-  document.getElementById("s-ask").hidden=!sampler;
 }
 function recipeText(r,A){
   const SA=stepAmts(r,A), plain=c=>c.replace(/\*\*(.+?)\*\*/g,"$1").replace(/\{(\d{4})\}/g,(_,id)=>SA[id].amt+" "+SA[id].name.replace(/\s*\([^)]*\)\s*$/,""));
@@ -249,6 +246,12 @@ function shareRecipe(){
   if(navigator.share) navigator.share({title:r.title,text}).then(()=>{ st.hidden=true; },e=>{ if(e&&e.name!=="AbortError") copy(); });
   else copy();
 }
+function copyRecipeLink(){
+  if(!cur) return;
+  const url=location.href.split("#")[0]+"#"+cur.id;
+  try{ navigator.clipboard.writeText(url).then(()=>toast("Link copied"),()=>toast(url)); }
+  catch(e){ toast(url); }
+}
 function addPhoto(file){
   const st=document.getElementById("d-photo-msg"), id=cur.id;
   if(!file||!/^image\//.test(file.type)) return;
@@ -263,8 +266,8 @@ function addPhoto(file){
     }
     URL.revokeObjectURL(url);
     const prev=photos[id]; photos[id]=data;
-    if(!savePhotos()&&!cloud){ if(prev) photos[id]=prev; else delete photos[id]; st.hidden=false; st.textContent="There's no more room for photos on this phone. Remove a photo from another recipe to add this one."; }
-    else { st.hidden=true; pushPhoto(id); }
+    if(!savePhotos()){ if(prev) photos[id]=prev; else delete photos[id]; st.hidden=false; st.textContent="There's no more room for photos on this phone. Remove a photo from another recipe to add this one."; }
+    else st.hidden=true;
     if(view==="detail"&&cur.id===id) renderDetail();
   };
   img.onerror=()=>{ URL.revokeObjectURL(url); st.hidden=false; st.textContent="That photo couldn't be opened. Try a different one."; };
@@ -291,7 +294,12 @@ function startCook(){
   cookStep=(i===0||i>=n)?-1:i;
   prevAwake=stayAwake; stayAwake=true; awakeMsg="";
   show("cook");
-  keepAwake().then(ok=>{ if(!ok&&view==="cook") toast("Your phone won't let the page keep the screen on. Turning off Auto-Lock while you cook works too.","OK",()=>{}); });
+  keepAwake().then(ok=>{
+    if(!ok&&view==="cook"){
+      awakeMsg="Tip: turn off Auto-Lock in your phone's settings if the screen dims while cooking.";
+      const aw=document.getElementById("c-awake"); if(aw){ aw.hidden=false; aw.textContent=awakeMsg; }
+    }
+  });
 }
 function exitCook(){
   stayAwake=prevAwake; awakeMsg="";
@@ -307,7 +315,7 @@ function cookGo(d){
 function renderCook(){
   const r=cur, A=amounts(r); syncPan(r); const n=r.steps.length, i=cookStep;
   document.getElementById("c-title").textContent=r.title;
-  document.getElementById("c-bar").style.width=(i<0?0:Math.round(Math.min(i,n)/n*100))+"%";
+  document.getElementById("c-prog").innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<i?"done":k===i?"now":""}"></i>`).join("");
   document.getElementById("c-count").textContent=i<0?"Before you start":i>=n?"Finished":`Step ${i+1} of ${n}`;
   const stepEl=document.getElementById("c-step"), textEl=document.getElementById("c-text"), box=document.getElementById("c-box");
   document.getElementById("c-ings-box").hidden=i<0||i>=n;

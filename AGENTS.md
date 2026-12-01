@@ -30,7 +30,7 @@ It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 | `data/seed.js` | Saves carried over from the Claude version. Only used the first time a browser opens the site. Don't edit. |
 | `app/*.js` | The app: `browse` (recipe list), `detail` (recipe page and cook mode), `pantry`, `plan` (week plan), `shopping`, `holidays`, `sync` (saving), `standalone` (first-visit setup and Back up / Restore), `main` (boot) |
 | `index.html`, `styles.css` | Markup and styles |
-| `manifest.webmanifest`, `icons/` | Home Screen app icon and name |
+| `manifest.webmanifest`, `icons/`, `sw.js` | Home Screen app icon, name, and network-first offline cache |
 | `scripts/check.js` | Checks to run before every deploy |
 
 To find a recipe, search for its id or title across `data/` instead of reading every file.
@@ -82,8 +82,6 @@ Also look at your diff: only the lines you meant to change should change.
 
 The site is hosted on Vercel as a static site (no build command, output directory is the project root). When this folder is a GitHub repo connected to Vercel, every push to `main` goes live in about a minute.
 
-## Things that only work inside Claude
+## Syncing between two phones
 
-`app/sync.js` still has code for the Claude version: saving to a Claude account, the "shared kitchen" between two phones, and "Ask Claude" buttons. It all checks for `window.claude` first, which doesn't exist on this site, so it never runs and those buttons stay hidden. Leave it alone unless you are replacing it.
-
-If syncing between two phones is wanted again, it needs a real database (for example Supabase or Firebase) plus a simple sign-in, wired in where `startCloudInner()` in `app/sync.js` connects today.
+Saves live locally in `localStorage` (`recipebox.*`), with manual Back up / Restore in `app/standalone.js`. If live syncing between two phones is wanted later, wire a real database (such as Supabase or Firebase Firestore) with simple sign-in into `app/sync.js`.

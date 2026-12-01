@@ -1,21 +1,8 @@
-/* ask Claude about the open recipe; it always knows her allergy list */
-let sampler=null, askCtl=null;
-async function ask(){
-  const qEl=document.getElementById("ask-q"), out=document.getElementById("ask-out"), q=qEl.value.trim();
-  if(!q||!sampler||!cur) return;
-  if(askCtl) askCtl.abort();
-  const ctl=askCtl=new AbortController();
-  out.hidden=false; out.textContent="Thinking…";
-  try{
-    const n=nut(cur), est=n?"\n\nESTIMATE PER SERVING\nAbout "+n[0]+" calories and "+n[1]+" g protein"+(SERV[cur.id]?" ("+SERV[cur.id]+")":"")+".":"";
-    const res=await sampler(ASK_RULES+"\n\nRECIPE\n"+recipeText(cur,amounts(cur))+est+"\n\nQUESTION\n"+q,{signal:ctl.signal,onText:({text})=>{ if(ctl===askCtl) out.textContent=text; }});
-    if(ctl===askCtl) out.textContent=res.text;
-  }catch(e){
-    if(ctl!==askCtl||!e||e.code==="cancelled") return;
-    if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e.code)){ out.textContent="Asking Claude isn't available here."; document.getElementById("d-ask").hidden=true; sampler=null; }
-    else out.textContent=e.code==="rate_limited"?"That's a lot of questions in a row. Wait a minute, then ask again.":"Couldn't get an answer right now. Try again in a moment.";
-  }
-}
+/* crisp inline SVG icons shared across recipe rows and toolbars */
+const SVG_CART=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17.5" cy="19.5" r="1.4"/><path d="M6 6 5 3H2"/></svg>`;
+const SVG_STAR_OFF=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2.5 15.1 8.8 22 9.8 17 14.7 18.2 21.5 12 18.2 5.8 21.5 7 14.7 2 9.8 8.9 8.8 12 2.5"/></svg>`;
+const SVG_STAR_ON=`<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2.5 15.1 8.8 22 9.8 17 14.7 18.2 21.5 12 18.2 5.8 21.5 7 14.7 2 9.8 8.9 8.8 12 2.5"/></svg>`;
+
 function cooked(){ cookAt=Date.now(); save(); }
 const inPlan=id=>plan.some(p=>p.id===id);
 function toggleFav(id){ fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id]; save(); }
@@ -27,10 +14,10 @@ function toggleCart(id,sv){
 // the number on the Shopping tab: what's still to buy, so it counts down in the store and clears when you put things away
 function leftToBuy(){ let n=extras.filter(x=>!got["x:"+x.id]).length; if(plan.length) for(const [,ls] of shopGroups()) for(const l of ls) if(!l.home&&(!got[l.id]||moreNeeded(l))) n++; return n; }
 function badge(){ const el=document.getElementById("list-count"), n=leftToBuy(); el.hidden=!n; el.textContent=n>99?"99+":n; }
-// the 🛒 on a recipe row: one tap puts the recipe on the shopping list, another takes it off
+// the shopping button on a recipe row: one tap puts the recipe on the shopping list, another takes it off
 const cartLabel=(id,on)=>(on?"Take "+titleOf(id)+" off the shopping list":"Add "+titleOf(id)+" to the shopping list");
-const cartBtn=r=>{ const c=inPlan(r.id); return `<button class="mini cart${c?" on":""}" data-cart="${r.id}" aria-pressed="${c}" aria-label="${esc(cartLabel(r.id,c))}">🛒</button>`; };
-// after the list changes, every 🛒 on screen catches up without redrawing the page (so nothing jumps)
+const cartBtn=r=>{ const c=inPlan(r.id); return `<button class="mini cart${c?" on":""}" data-cart="${r.id}" aria-pressed="${c}" aria-label="${esc(cartLabel(r.id,c))}">${SVG_CART}</button>`; };
+// after the list changes, every cart button on screen catches up without redrawing the page (so nothing jumps)
 function syncCarts(){
   if(view==="list") renderShop(); else if(view==="detail"&&cur) renderDetail(); else if(view==="staples") renderStaples();
   document.querySelectorAll(".mini.cart[data-cart]").forEach(x=>{ const on=inPlan(x.dataset.cart); x.classList.toggle("on",on); x.setAttribute("aria-pressed",String(on)); x.setAttribute("aria-label",cartLabel(x.dataset.cart,on)); });
@@ -137,9 +124,10 @@ function leaveSection(){ q=""; document.getElementById("q").value=""; setList("a
 function renderList(){
   const list=document.getElementById("list");
   const item=r=>{
-    const f=fav.includes(r.id), n=nut(r), meta=lovedTag(r)+(isLight(r)?"🪶 ":"")+(me.show&&n?kcal(n[0])+" cal · ":"")+esc(r.time);
+    const f=fav.includes(r.id), n=nut(r), pro=me.show&&n&&sortBy==="pro"?n[1]+"g pro · ":"";
+    const meta=lovedTag(r)+(isLight(r)?"🪶 ":"")+(me.show&&n?kcal(n[0])+" cal · "+pro:"")+esc(r.time);
     return `<div class="item"><button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${meta}</span></span></button>`+cartBtn(r)+
-      `<button class="mini star${f?" on":""}" data-fav="${r.id}" aria-pressed="${f}" aria-label="${f?"Remove from favorites":"Add to favorites"}: ${esc(r.title)}">${f?"★":"☆"}</button></div>`;
+      `<button class="mini star${f?" on":""}" data-fav="${r.id}" aria-pressed="${f}" aria-label="${f?"Remove from favorites":"Add to favorites"}: ${esc(r.title)}">${f?SVG_STAR_ON:SVG_STAR_OFF}</button></div>`;
   };
   const S=searchWords(q), words=S.words;
   const all=filter==="all", narrowed=words.length||favOnly||quick||prepOnly||lite;

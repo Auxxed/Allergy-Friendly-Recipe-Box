@@ -8,7 +8,7 @@ const SEEDED = "recipebox.seeded", BACKUP_APP = "our-recipe-box";
 
 (function seedOnce() {
   try {
-    if (window.claude || localStorage.getItem(SEEDED)) return;
+    if (localStorage.getItem(SEEDED)) return;
     const seed = window.RB_SEED;
     if (seed && !localStorage.getItem(STORE)) {
       const { ratings, ...rest } = stateOf(normDoc(seed.state));
@@ -23,7 +23,6 @@ const SEEDED = "recipebox.seeded", BACKUP_APP = "our-recipe-box";
 (function backupBox() {
   const box = document.getElementById("backup");
   if (!box) return;
-  if (window.claude) { box.hidden = true; return; } // inside Claude the account already keeps a copy
   const saveBtn = document.getElementById("bk-save"), loadBtn = document.getElementById("bk-load"),
     file = document.getElementById("bk-file"), msgEl = document.getElementById("bk-msg");
   let armed = false, armT = 0;

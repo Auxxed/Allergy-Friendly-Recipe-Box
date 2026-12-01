@@ -72,7 +72,7 @@ function trapTab(e,box){
 function dayTotals(ids){ let k=0, p=0, known=0; for(const id of ids){ const n=nut(RECIPES.find(x=>x.id===id)); if(n){ const m=por(id); k+=n[0]*m; p+=Math.round(n[1]*m); known++; } } return {k,p,known}; }
 function renderGoal(){
   const el=document.getElementById("w-goal"); if(!el) return;
-  const where=meRef?"🔒 Only you see this. It's saved to your own Claude account, not the shared kitchen.":"🔒 Saved on this device only.";
+  const where="🔒 Saved on this device only.";
   if(goalEdit){
     el.innerHTML=`<form class="goalcard g-form" id="g-form" autocomplete="off"><h3>🎯 Your daily goal</h3>`+
       `<label for="g-cal">Calories a day<input type="number" id="g-cal" inputmode="numeric" min="800" max="6000" step="1" placeholder="1500" value="${me.goal||""}"></label>`+
