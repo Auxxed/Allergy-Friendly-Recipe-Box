@@ -1,0 +1,591 @@
+const VIEWS={holiday:"tgview",swaps:"swapsview",chef:"chefview",recipes:"home",plan:"planview",list:"listview",guide:"guide",tips:"tipsview",pantry:"pantryview",checklist:"checklistview",staples:"staplesview",tools:"toolsview",detail:"detail",cook:"cookview"};
+// where each Back link goes, named the way the tabs and headings name it
+const PLACE={holiday:"Holiday planner",tools:"Kitchen tools",recipes:"Recipes",plan:"This week",list:"Shopping list",guide:"Allergies",tips:"Tips",pantry:"What can I make?",checklist:"Checklist",staples:"Our staples",swaps:"Lighter, and still safe"};
+let settled=false; // set once the page has started, so focus never moves on first load
+/* the phone's back button and swipe: every screen we show becomes a history entry, so back goes to the
+   previous screen instead of leaving the recipe box. An in-app "← Back" to the screen just behind us
+   steps back through history too, so the two never disagree. */
+const nav={stack:[], n:0, popping:false, skipPop:0};
+// inside Recipes, the home page and a section are separate stops, so back from Dinner goes to the home page
+const navKey=st=>st?st.v+"|"+((st.v==="detail"||st.v==="cook")?st.id:(st.v==="recipes"&&((st.f&&st.f!=="all")||st.s))?"sec":""):"";
+const navHere=()=>({rb:1, v:view, id:cur?cur.id:"", f:view==="recipes"?filter:"", s:view==="recipes"?sortBy:""});
+function navRecord(){
+  if(!settled||nav.popping) return;
+  const st=navHere(), here=nav.stack[nav.n];
+  if(here&&navKey(here)===navKey(st)){
+    // one section to another replaces the stop, so back doesn't walk through every chip you tapped
+    if(here.f!==st.f||here.s!==st.s){ st.n=nav.n; nav.stack[nav.n]=st; try{ history.replaceState(st,""); }catch(e){} }
+    return;
+  }
+  const back=nav.n>0&&nav.stack[nav.n-1];
+  try{
+    if(back&&navKey(back)===navKey(st)){ nav.n--; nav.skipPop++; history.back(); return; }
+    nav.n++; nav.stack.length=nav.n; st.n=nav.n; nav.stack[nav.n]=st; history.pushState(st,"");
+  }catch(e){}
+}
+function navStart(){
+  nav.n=0; nav.stack=[{...navHere(), n:0}];
+  try{ history.replaceState(nav.stack[0],""); }catch(e){}
+}
+/* coming back to a list puts you where you were. The row you opened (or the top row you could see) goes back to the
+   same spot on screen, even though the list is redrawn. The browser's own scroll restore is turned off: on Back it
+   would jump to the top after we'd already put you in the right place. */
+try{ if("scrollRestoration" in history) history.scrollRestoration="manual"; }catch(e){}
+const anchorMem={};
+let tapEl=null, restoreGen=0;
+// any touch, wheel or key means the person is moving on their own, so late corrections stop
+["touchstart","wheel","keydown","pointerdown"].forEach(t=>window.addEventListener(t,()=>{ restoreGen++; },{passive:true,capture:true}));
+function anchorIn(v,pref){
+  const root=document.getElementById(VIEWS[v]); if(!root||root.hidden) return null;
+  const H=window.innerHeight, W=window.innerWidth, inView=x=>{ const r=x.getBoundingClientRect(); return r.bottom>0&&r.top<H; };
+  let el=pref&&pref.isConnected&&root.contains(pref)&&pref.dataset.id&&inView(pref)?pref:null;
+  if(!el) for(const y of [90,150,220,320,H*.5]){ for(const x of [W*.4,W*.25]){ const h=document.elementFromPoint(x,y), c=h&&h.closest&&h.closest("[data-id]"); if(c&&root.contains(c)){ el=c; break; } } if(el) break; }
+  if(!el) return null;
+  const id=el.dataset.id, all=sameRows(root,id);
+  return {id, i:Math.max(0,all.indexOf(el)), top:el.getBoundingClientRect().top, tapped:el===pref};
+}
+// a recipe can sit in more than one section, so the nth copy on the page is the one to come back to
+const sameRows=(root,id)=>[...root.querySelectorAll("[data-id]")].filter(x=>x.dataset.id===id&&!x.closest("details:not([open])"));
+function findAnchor(v,a){
+  const root=document.getElementById(VIEWS[v]); if(!root) return null;
+  const all=sameRows(root,a.id);
+  return all[Math.min(a.i,all.length-1)]||null;
+}
+function restoreAnchor(v,a,mark){
+  const el=findAnchor(v,a); if(!el) return false;
+  const go=()=>{ const e=el.isConnected?el:findAnchor(v,a); if(!e) return; const d=e.getBoundingClientRect().top-a.top; if(Math.abs(d)>1) window.scrollTo(0,Math.max(0,window.scrollY+d)); };
+  go();
+  // long lists finish laying out over the next frames, so check again a few times unless the person has started scrolling
+  const g=restoreGen, again=()=>{ if(g===restoreGen&&view===v) go(); };
+  requestAnimationFrame(()=>{ again(); requestAnimationFrame(again); }); setTimeout(again,150); setTimeout(again,450);
+  if(mark&&a.tapped){ const box=el.closest(".item")||el; box.classList.remove("washere"); void box.offsetWidth; box.classList.add("washere"); setTimeout(()=>box.classList.remove("washere"),2400); }
+  return true;
+}
+// redraw the current list without losing your place in it
+function keepPlace(fn){
+  const a=view!=="detail"&&view!=="cook"?anchorIn(view,null):null, y=window.scrollY;
+  fn();
+  if(!(a&&restoreAnchor(view,a,false))) window.scrollTo(0,y);
+}
+// jump to a heading on a page with a sticky bar, without the bar covering it
+function jumpTo(el,bar){
+  if(!el) return;
+  const at=()=>el.getBoundingClientRect().top+window.scrollY-(bar&&!bar.hidden?bar.offsetHeight:0)-8;
+  window.scrollTo({top:Math.max(0,at()),behavior:calm()?"auto":"smooth"});
+  // sections above the target may only now be drawn and turn out taller or shorter than guessed, so check
+  // where it really is a few times, unless the person has started scrolling on their own
+  const g=restoreGen, fix=()=>{ if(g!==restoreGen||!el.isConnected) return; const y=Math.max(0,at()); if(Math.abs(y-window.scrollY)>4) window.scrollTo(0,y); };
+  for(const ms of [calm()?60:450,calm()?200:750,1100]) setTimeout(fix,ms);
+}
+window.addEventListener("popstate",e=>{
+  if(nav.skipPop){ nav.skipPop--; return; }
+  const st=e.state; if(!st||!st.rb) return;
+  nav.n=typeof st.n==="number"?st.n:0; nav.stack[nav.n]=st;
+  nav.popping=true;
+  try{
+    const r=st.id&&RECIPES.find(x=>x.id===st.id);
+    if(st.v==="cook"&&r){ if(!cur||cur.id!==r.id) open(r.id); startCook(); }
+    else if(st.v==="detail"&&r){
+      if(view==="cook"&&cur&&cur.id===r.id) exitCook();
+      else if(view!=="detail"&&cur&&cur.id===r.id) show("detail",true);
+      else if(!(view==="detail"&&cur&&cur.id===r.id)) open(r.id);
+    }
+    else if(VIEWS[st.v]&&st.v!=="detail"&&st.v!=="cook"){
+      if(!document.getElementById("d-menu").hidden) document.getElementById("d-menu").hidden=true;
+      if(view==="cook"){ stayAwake=prevAwake; awakeMsg=""; }
+      const lists=st.v==="recipes"&&typeof st.f==="string"&&st.f&&(st.f!==filter||(st.s||"")!==sortBy);
+      if(lists){ if(st.f==="all"&&!st.s){ q=""; document.getElementById("q").value=""; } setList(st.f,st.s); delete anchorMem.recipes; scrollMem.recipes=0; }
+      if(lists&&view==="recipes"){ renderList(); window.scrollTo(0,0); }
+      else show(st.v,true);
+    }
+  }finally{ nav.popping=false; }
+});
+function show(v,keep){
+  if(!VIEWS[v]) v=v==="thanksgiving"?"holiday":"recipes"; // an old link to a page that moved or no longer exists
+  const prev=view;
+  if(prev!==v&&prev!=="cook"){ scrollMem[prev]=window.scrollY; if(prev!=="detail") anchorMem[prev]=anchorIn(prev,tapEl); } // each view remembers where you were
+  tapEl=null; if(prev!==v){ document.getElementById("totop").hidden=true; closeUsedUp(); closePick(); }
+  view=v;
+  if(v!=="recipes"&&!document.getElementById("looks").hidden) showLooks(false);
+  if(v!=="detail"&&v!=="cook"&&v!=="list"&&stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); }
+  for(const k in VIEWS) document.getElementById(VIEWS[k]).hidden=(k!==v);
+  document.getElementById("top").hidden=(v!=="recipes");
+  document.body.classList.toggle("cooking",v==="cook"); document.body.classList.toggle("wide",v==="detail");
+  document.body.classList.toggle("onhome",v==="recipes"); document.body.classList.toggle("inlist",v==="recipes"&&tuckedHome());
+  const noTabs=v==="cook"||v==="chef"||v==="detail"; document.querySelector(".tabs").hidden=noTabs; document.body.classList.toggle("notabs",noTabs);
+  // the tab that stays lit: sub-pages belong to the tab you opened them from
+  const tabOf=x=>x==="pantry"||x==="checklist"||x==="holiday"?"recipes":x==="tools"?"tips":x==="chef"?"guide":x==="swaps"?(swapsBack==="plan"?"plan":"guide"):x;
+  const ownerOf=x=>tabOf(x==="staples"?staplesBack:x), owner=ownerOf(v==="detail"?from:v);
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",String(t.dataset.v===owner)));
+  if(v==="detail"){ const sec=from==="recipes"&&MEALS.find(m=>m[0]===filter); document.getElementById("back").textContent="← "+(sec?sec[1]:PLACE[from]||"Back"); }
+  if(v==="swaps") document.getElementById("s-back").textContent=swapsBack==="detail"&&cur?"← Back to the recipe":"← "+(PLACE[swapsBack]||"Back");
+  if(v==="pantry") document.getElementById("p-back").textContent=pantryBack==="detail"&&cur?"← Back to the recipe":"← Recipes";
+  if(v==="staples") document.getElementById("st-back").textContent="← "+(PLACE[staplesBack]||"Shopping list");
+  if(v==="tools") document.getElementById("to-back").textContent=toolsBack==="detail"&&cur?"← Back to the recipe":"← "+(PLACE[toolsBack]||"Tips");
+  const ve=document.getElementById(VIEWS[v]);
+  if(!calm()&&ve.animate) try{ ve.animate([{opacity:.4},{opacity:1}],{duration:180,easing:"ease-out"}); }catch(e){}
+  if(v==="recipes") renderList(); else if(v==="list") renderShop(); else if(v==="guide") renderGuide(); else if(v==="tips") renderTips(); else if(v==="pantry") renderPantry(); else if(v==="plan") renderWeek(); else if(v==="cook") renderCook(); else if(v==="detail") renderDetail(); else if(v==="swaps") renderSwaps(); else if(v==="checklist") renderChecklist(); else if(v==="staples") renderStaples(); else if(v==="tools") renderTools(); else if(v==="holiday") renderHP();
+  badge(); renderTbar();
+  const am=keep&&prev!==v&&anchorMem[v];
+  if(!(am&&restoreAnchor(v,am,prev==="detail"||prev==="cook"))) window.scrollTo(0,keep?(scrollMem[v]||0):0);
+  // a new view gives keyboard and screen-reader focus to its heading, without moving the page
+  if(settled&&prev!==v&&v!=="cook"){ const h=v==="recipes"?(inSection()?document.getElementById("sec-name"):document.querySelector("#top h1")):ve.querySelector("h2"); if(h){ h.tabIndex=-1; try{ h.focus({preventScroll:true}); }catch(e){} } }
+  navRecord();
+}
+let toastT=null, toastFn=null;
+const calm=()=>window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function hideToast(){ clearTimeout(toastT); document.getElementById("toast").hidden=true; toastFn=null; }
+function toast(msg,label,fn){
+  const el=document.getElementById("toast"), a=document.getElementById("toast-act");
+  document.getElementById("toast-msg").textContent=msg; a.hidden=!fn; a.textContent=label||""; toastFn=fn||null;
+  el.hidden=false; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
+  clearTimeout(toastT); toastT=setTimeout(hideToast,fn?5000:2200);
+}
+/* back to top: on a long page, scrolling back up brings out a button that goes straight to the top.
+   It stays out of the way while you scroll down. */
+(()=>{
+  const b=document.getElementById("totop"); let lastY=window.scrollY, upFor=0, ticking=false, going=false;
+  const update=()=>{
+    ticking=false; const y=window.scrollY, dy=y-lastY; lastY=y;
+    if(going){ if(y<8) going=false; b.hidden=true; return; }
+    if(view==="cook"||y<window.innerHeight*1.5){ upFor=0; b.hidden=true; return; }
+    if(dy<0){ upFor-=dy; if(upFor>80) b.hidden=false; } else if(dy>0){ upFor=0; b.hidden=true; }
+  };
+  window.addEventListener("scroll",()=>{ if(!ticking){ ticking=true; requestAnimationFrame(update); } },{passive:true});
+  window.addEventListener("touchstart",()=>{ going=false; },{passive:true});
+  b.addEventListener("click",()=>{ b.hidden=true; going=true; upFor=0; window.scrollTo({top:0,behavior:calm()?"auto":"smooth"}); });
+})();
+/* the jump links at the top of a long list light up the part you're in. The one you tapped stays lit until you
+   next touch the page, because the last parts of a list can be too short to reach the top of the screen. */
+let jumpPin=null, jumpPinGen=0, spyJumps=()=>{};
+(()=>{
+  let ticking=false, last=null;
+  spyJumps=()=>{
+    ticking=false;
+    const bar=view==="recipes"&&document.querySelector("#list .jumps"); if(!bar) return;
+    let now=null;
+    if(jumpPin&&jumpPin.isConnected&&jumpPinGen===restoreGen) now=jumpPin;
+    else {
+      jumpPin=null; const edge=bar.getBoundingClientRect().bottom+12;
+      for(const b of bar.querySelectorAll("[data-jump]")){ const h=document.getElementById(b.dataset.jump); if(h&&h.getBoundingClientRect().top<=edge) now=b; }
+    }
+    if(now===last) return;
+    last=now;
+    bar.querySelectorAll("[aria-current]").forEach(x=>x.removeAttribute("aria-current"));
+    if(now){ now.setAttribute("aria-current","true"); bar.scrollTo({left:now.offsetLeft-(bar.clientWidth-now.offsetWidth)/2}); }
+  };
+  window.addEventListener("scroll",()=>{ if(!ticking){ ticking=true; requestAnimationFrame(spyJumps); } },{passive:true});
+})();
+function setDTab(t,scroll){
+  dTab=t==="about"?"about":"cook";
+  document.getElementById("d-cookpane").hidden=dTab!=="cook"; document.getElementById("d-aboutpane").hidden=dTab!=="about";
+  document.querySelectorAll(".dtab").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.dtab===dTab)));
+  if(scroll){ const t=document.querySelector(".dtabs"), y=t.getBoundingClientRect().top+window.scrollY-document.querySelector(".dtop").offsetHeight-8; if(window.scrollY>y) window.scrollTo(0,y); }
+}
+let dTab="cook";
+function open(id,el){
+  tapEl=el||null; // the row that was tapped, so Back can bring it back to the same spot
+  if(view==="pantry") pantryBack="recipes";
+  if(view!=="detail"&&view!=="cook"){ from=view; scrollMem[view]=window.scrollY; }
+  if(view==="cook"){ stayAwake=prevAwake; awakeMsg=""; }
+  cur=RECIPES.find(r=>r.id===id); serv=servs[id]?Math.min(maxServ(cur),servs[id]):cur.base; noteRecent(id);
+  if(askCtl){ askCtl.abort(); askCtl=null; } document.getElementById("ask-q").value=""; document.getElementById("ask-out").hidden=true; document.getElementById("d-ask").open=false;
+  document.getElementById("d-share-msg").hidden=true; document.getElementById("d-share-fb").hidden=true;
+  document.getElementById("d-menu").hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false");
+  setDTab("cook");
+  show("detail");
+  navRecord();
+}
+
+// servings changed on a recipe stay changed for this cook: Back or a timer must not shrink the amounts halfway through
+function setServ(n){ serv=n; if(n===cur.base) delete servs[cur.id]; else servs[cur.id]=n; saveLocal(); renderDetail(); }
+
+/* timers, alarm and screen wake */
+let actx=null, wake=null, tbarSig=null;
+function beep(){
+  try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume();
+    [0,.35,.7].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.2,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.3);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.3);});
+  }catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([300,150,300]);}catch(e){}
+}
+async function keepAwake(){
+  try{ if(!wake&&navigator.wakeLock){ wake=await navigator.wakeLock.request("screen"); wake.addEventListener&&wake.addEventListener("release",()=>{wake=null;}); } }catch(e){}
+  return !!wake;
+}
+function releaseWake(){ if(wake){ try{wake.release();}catch(e){} wake=null; } }
+const activeTimers=()=>Object.values(timers).some(T=>T.running||T.ringing);
+function renderTbar(){
+  const bar=document.getElementById("tbar");
+  const hideKey=view==="cook"&&cur?cur.id+"s"+cookStep:null;
+  const list=Object.entries(timers).filter(([k,T])=>(T.running||T.ringing)&&!(view==="detail"&&cur&&T.rid===cur.id)&&k!==hideKey);
+  const sig=list.map(([k,T])=>k+(T.ringing?"!":"")).join("|");
+  if(sig!==tbarSig){
+    tbarSig=sig;
+    bar.hidden=!list.length; document.body.classList.toggle("tbar-on",list.length>0);
+    bar.innerHTML=list.map(([k,T])=>{
+      const r=RECIPES.find(x=>x.id===T.rid), st=r.steps[T.step];
+      return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">${ICONS[r.id]||""} ${esc(st?st[0]:"Timer")}<small>${esc(r.title)}</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${T.ringing?`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1 min</button><button class="tb" data-t="${k}">Stop</button></span>`:"<span></span>"}</div>`;
+    }).join("");
+  } else {
+    bar.querySelectorAll(".clock").forEach(c=>{ const T=timers[c.dataset.tk]; if(T&&!T.ringing) c.textContent=clock(T.left); });
+  }
+  document.body.style.paddingTop=(view==="cook"&&!bar.hidden)?(bar.offsetHeight+12)+"px":"";
+}
+function refreshTimers(full){
+  if(full){ if(view==="detail"&&cur) renderDetail(); else if(view==="cook"&&cur) renderCook(); }
+  else for(const k in timers) for(const pre of ["t-","ck-"]){ const el=document.getElementById(pre+k), c=el&&el.querySelector(".clock"); if(c) c.textContent=clock(timers[k].left); }
+  renderTbar();
+}
+function tick(){
+  let change=false, done=false; const now=Date.now();
+  for(const k in timers){ const T=timers[k];
+    if(T.running){ const left=Math.max(0,Math.ceil((T.end-now)/1000));
+      if(left!==T.left){ T.left=left; change=true; }
+      if(left<=0){ T.running=false; T.ringing=true; done=true; beep(); }
+    } else if(T.ringing && now%3000<1000) beep();
+  }
+  if(done){ cooked(); refreshTimers(true); announceDone(); } else if(change) refreshTimers(false);
+  const active=activeTimers();
+  if(!active&&!stayAwake) releaseWake();
+  return active;
+}
+function announceDone(){
+  const el=document.getElementById("sr-alert"); if(!el) return;
+  const names=Object.values(timers).filter(T=>T.ringing).map(T=>{ const r=RECIPES.find(x=>x.id===T.rid), st=r&&typeof T.step==="number"&&r.steps[T.step]; return st?st[0]:(typeof T.step==="string"?T.step:"a step"); });
+  el.textContent=""; setTimeout(()=>{ el.textContent="Timer done: "+(names.join(", ")||"a step"); },50);
+}
+document.addEventListener("change",e=>{
+  const t=e.target.closest&&e.target.closest("input[data-tool]"); if(!t) return;
+  if(t.checked) toolHave.add(t.dataset.tool); else toolHave.delete(t.dataset.tool);
+  saveTools(); const y=window.scrollY; renderTools(); window.scrollTo(0,y);
+  const el=document.querySelector(`input[data-tool="${t.dataset.tool}"]`); if(el) try{ el.focus({preventScroll:true}); }catch(err){}
+});
+setInterval(tick,1000);
+document.addEventListener("visibilitychange",()=>{ if(document.hidden){ if(flushT){ clearTimeout(flushT); flush(); } return; } const active=tick(); if(active||stayAwake) keepAwake(); });
+
+document.addEventListener("click",e=>{
+  { const m=document.getElementById("d-menu"); if(m&&!m.hidden&&(!e.target.closest(".dmore")||e.target.closest(".dmenu button"))){ m.hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false"); } }
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.id==="toast-act"){ const f=toastFn; hideToast(); f&&f(); }
+  else if(b.dataset.uu!==undefined){ if(!uu) return; const k=b.dataset.uu; if(uu.sel.has(k)) uu.sel.delete(k); else uu.sel.add(k); b.setAttribute("aria-pressed",String(uu.sel.has(k))); document.getElementById("uu-done").textContent=uuLabel(); }
+  else if(b.id==="uu-done") applyUsedUp();
+  else if(b.id==="uu-skip") closeUsedUp();
+  else if(b.dataset.pick) openPick(b.dataset.pick);
+  else if(b.dataset.rate) rateIt(b.dataset.rate);
+  else if(b.dataset.hgx!==undefined) closeHowgo();
+  else if(b.dataset.mp) pickMeal(b.dataset.mp);
+  else if(b.id==="mp-close") closePick();
+  else if(b.id==="tn-more"){ tonightOff+=tonightN(); renderTonight(); const m=document.getElementById("tn-more"); if(m) try{ m.focus({preventScroll:true}); }catch(err){} }
+  else if(b.dataset.ckf){ ckFilter=b.dataset.ckf; renderChecklist(); }
+  else if(b.id==="t-lite"){ lite=!lite; b.setAttribute("aria-pressed",String(lite)); document.getElementById("lite-note").hidden=!lite; renderList(); showNarrowed(); }
+  else if(b.dataset.v==="swaps"){ if(view!=="swaps") swapsBack=view; show("swaps"); const d=b.dataset.open&&document.getElementById("sw-"+b.dataset.open); if(d){ d.open=true; d.scrollIntoView({block:"start"}); } }
+  else if(b.id==="s-back") show(swapsBack==="detail"&&cur?"detail":(swapsBack||"guide"),true);
+  else if(b.dataset.v==="tools"){ if(view!=="tools") toolsBack=view; show("tools"); }
+  else if(b.id==="to-back") show(toolsBack==="detail"&&cur?"detail":(toolsBack||"tips"),true);
+  else if(b.id==="to-miss"){ toolsMissingOnly=!toolsMissingOnly; renderTools(); }
+  else if(b.dataset.v==="pantry"){ pantryBack=view==="detail"&&from!=="pantry"?"detail":"recipes"; document.getElementById("p-q").value=""; show("pantry"); }
+  else if(b.dataset.v==="staples"){ if(view!=="staples"&&view!=="detail"&&view!=="cook") staplesBack=view; show("staples"); }
+  else if(b.id==="st-back") show(staplesBack||"list",true);
+  else if(b.id==="st-brands"){ show("guide"); const bx=document.getElementById("brandbox"); if(bx) bx.scrollIntoView({block:"start"}); }
+  else if(b.dataset.stap!==undefined){
+    // a staple goes on the shopping list as one of our own items; a homemade one adds its recipe, so the list has what a batch needs
+    const s=ST_KEY[b.dataset.stap]; if(!s) return; const k=s.k, kept=document.activeElement===b;
+    if(s.id){ toggleCart(s.id); badge(); }
+    else if(onListAsItem(s)){ const gone=extras.filter(x=>stapleOf(x.txt)===s); extras=extras.filter(x=>!gone.includes(x)); for(const x of gone) delete got["x:"+x.id]; save(); }
+    else { extras.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),txt:s.n}); save(); }
+    renderStaples();
+    // the row is redrawn, so keyboard focus goes back to the same button
+    const nb=kept&&[...document.querySelectorAll("[data-stap]")].find(x=>x.dataset.stap===k); if(nb) try{ nb.focus({preventScroll:true}); }catch(err){} }
+  else if(b.id==="g-edit"){ goalEdit=true; goalMsg=""; renderGoal(); const i=document.getElementById("g-cal"); if(i) i.focus(); }
+  else if(b.id==="g-cancel"){ goalEdit=false; renderGoal(); }
+  else if(b.id==="g-clear"){ me={...me,goal:0,pgoal:0}; goalEdit=false; goalMsg=""; saveMe(); renderWeek(); }
+  else if(b.id==="d-lighten"){ setDTab("cook"); const a=document.getElementById("d-ask"); a.open=true; document.getElementById("ask-q").value="How can I make this lighter? Keep it safe for her allergies, and give the rough calories per serving after the swaps."; a.scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"}); ask(); }
+  else if(b.classList.contains("tab")&&b.dataset.v===view){ if(view==="recipes"&&tuckedHome()) leaveSection(); else window.scrollTo({top:0,behavior:calm()?"auto":"smooth"}); }
+  else if(b.id==="season") seasonGo(b.dataset.season);
+  else if(b.id==="sec-back") leaveSection();
+  else if(b.dataset.jump){ jumpPin=b; jumpPinGen=restoreGen; jumpTo(document.getElementById(b.dataset.jump),b.closest(".jumps")); spyJumps(); }
+  else if(b.dataset.f){ filter=b.dataset.f; document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f===filter))); renderList();
+    const c=document.getElementById("f-"+filter); c&&c.scrollIntoView({block:"nearest",inline:"center"});
+    window.scrollTo(0,0); navRecord(); }
+  else if(b.id==="t-fav"){ favOnly=!favOnly; b.setAttribute("aria-pressed",String(favOnly)); renderList(); showNarrowed(); }
+  else if(b.id==="t-quick"){ quick=!quick; b.setAttribute("aria-pressed",String(quick)); renderList(); showNarrowed(); }
+  else if(b.id==="t-prep"){ prepOnly=!prepOnly; b.setAttribute("aria-pressed",String(prepOnly)); renderList(); showNarrowed(); }
+  else if(b.dataset.gotit!==undefined){
+    // marking an ingredient as at home from a recipe, the same as ticking it in What can I make?
+    const k=b.dataset.gotit, prev=new Set(have), was=haveInit, kept=document.activeElement===b;
+    const li=b.closest("li"), ul=li&&li.parentElement, idx=ul?[...ul.children].indexOf(li):-1, uid=ul&&ul.id;
+    startHave(); have.add(k); save(); rerenderHave();
+    const nl=kept&&uid&&document.getElementById(uid), inp=nl&&nl.children[idx]&&nl.children[idx].querySelector("input"); if(inp) try{ inp.focus({preventScroll:true}); }catch(err){}
+    toast(`Marked ${nice(k)} as at home`,"Undo",()=>{ have=prev; haveInit=was; save(); rerenderHave(); }); }
+  else if(b.id==="d-needcart"){ const id=cur.id; startHave(); save(); if(!inPlan(id)) toggleCart(id,serv); renderDetail(); badge();
+    toast("Added what's missing to the shopping list","View list",()=>show("list")); }
+  else if(b.id==="p-back") show(pantryBack==="detail"&&cur?"detail":"recipes",true);
+  else if(b.dataset.have!==undefined){ const k=b.dataset.have; if(have.has(k)) have.delete(k); else have.add(k); save(); b.setAttribute("aria-pressed",String(have.has(k))); renderPantryResults(); }
+  else if(b.id==="p-basics"){ const prev=new Set(have), add=BASICS.filter(k=>!have.has(k)); BASICS.forEach(k=>have.add(k)); save(); renderPantry();
+    if(add.length) toast(`Ticked ${add.length} ${add.length>1?"basics":"basic"}`,"Undo",()=>{ have=prev; save(); if(view==="pantry") renderPantry(); });
+    else toast("All the basics are already ticked"); }
+  else if(b.id==="p-clear"){ if(!have.size) return; const prev=new Set(have); have.clear(); save(); renderPantry(); toast("Cleared everything you ticked","Undo",()=>{ have=prev; save(); if(view==="pantry") renderPantry(); }); }
+  else if(b.dataset.pjump) jumpTo(document.getElementById(b.dataset.pjump),document.getElementById("p-sum"));
+  else if(b.id==="d-cook") startCook();
+  else if(b.id==="d-restart"){
+    // clears this recipe's ticks and rewinds its paused timers; a timer that's still counting is left alone
+    const r=cur, keys=[...r.steps.map((_,i)=>r.id+"s"+i),...r.ings.map(g=>r.id+g[0])].filter(k=>checked[k]);
+    const tms=Object.entries(timers).filter(([,T])=>T.rid===r.id&&!T.running&&!T.ringing&&T.left!==T.total).map(([k,T])=>[k,T.left]);
+    keys.forEach(k=>{ delete checked[k]; }); tms.forEach(([k])=>{ timers[k].left=timers[k].total; });
+    cooked(); renderDetail();
+    toast("Cleared the ticks on this recipe","Undo",()=>{
+      keys.forEach(k=>{ checked[k]=true; }); tms.forEach(([k,l])=>{ const T=timers[k]; if(T&&!T.running&&!T.ringing) T.left=l; });
+      cooked(); if(view==="detail"&&cur&&cur.id===r.id) renderDetail(); });
+  }
+  else if(b.id==="c-exit"||b.id==="c-exit2") exitCook();
+  else if(b.id==="c-prev") cookGo(-1);
+  else if(b.id==="c-next") cookGo(1);
+  else if(b.id==="c-made"||b.id==="d-made"){
+    const list=made[cur.id]||[], last=list[list.length-1], undoing=!!last&&new Date(last).toDateString()===new Date().toDateString();
+    if(undoing) list.pop(); else list.push(Date.now());
+    if(list.length) made[cur.id]=list.slice(-20); else delete made[cur.id];
+    // a fresh "How did it go?" each time; undoing hides it but leaves any rating as it was
+    howgo=undoing?null:{id:cur.id,line:""};
+    // cooking mode redraws the button, so focus goes to the new one (and "Use anything up?" returns there), not the top of the page
+    save(); if(b.id==="c-made"){ renderCook(); const c=document.getElementById("c-made"); if(c) try{ c.focus({preventScroll:true}); }catch(e){} } else { renderMine(); if(howgo) document.getElementById("d-howgo").scrollIntoView({block:"nearest",behavior:calm()?"auto":"smooth"}); }
+    if(!undoing) offerUsedUp(cur);
+  }
+  else if(b.dataset.tjump){ const T=timers[b.dataset.tjump]; if(!T) return; if(view==="cook"&&cur&&T.rid===cur.id){ cookStep=T.step; renderCook(); window.scrollTo(0,0); } else open(T.rid); }
+  else if(b.dataset.unplan){ const [k,j]=b.dataset.unplan.split("|"); if(week[k]){ week[k].splice(+j,1); if(!week[k].length) delete week[k]; } save(); renderWeek(); }
+  else if(b.id==="w-shop") weekToList();
+  else if(b.id==="w-fill") fillWeek();
+  else if(b.id==="w-refill") refillWeek();
+  else if(b.id==="w-clear"){
+    if(!Object.keys(week).length){ toast("The week is already empty"); return; }
+    const prev=clone(week); week={}; save(); renderWeek();
+    toast("Cleared the week","Undo",()=>{ for(const k in prev) week[k]=[...new Set([...(week[k]||[]),...prev[k]])]; save(); if(view==="plan") renderWeek(); }); }
+  else if(b.dataset.bdel){ const x=brands[+b.dataset.bdel]; if(!x) return; brands=brands.filter(y=>y!==x); save(); renderBrands();
+    toast("Removed "+x.i+" · "+x.b,"Undo",()=>{ if(!brands.includes(x)) brands.push(x); save(); if(view==="guide") renderBrands(); }); }
+  else if(b.dataset.badd){ const s=SUG_ALL[+b.dataset.badd]; if(s){ addBrand(s[0],s[1]); save(); renderBrands(); } }
+  else if(b.id==="b-addall"){ SUG_ALL.filter(s=>!s[2].startsWith(CHK)).forEach(s=>addBrand(s[0],s[1])); save(); renderBrands(); }
+  else if(b.dataset.bcart){ const x=brands[+b.dataset.bcart]; if(!x) return; const t=brandTxt(x);
+    if(brandOn(x)){ const gone=extras.filter(e=>e.txt===t); extras=extras.filter(e=>e.txt!==t); for(const e of gone) delete got["x:"+e.id]; save(); renderBrands(); badge(); toast("Taken off the shopping list"); }
+    else { extras.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),txt:t}); save(); renderBrands(); badge(); toast("Added "+x.i+" to the shopping list","View list",()=>show("list")); } }
+  else if(b.dataset.bre){ const x=brands[+b.dataset.bre]; if(x){ x.t=Date.now(); save(); renderBrands(); } }
+  else if(b.id==="surprise") surprise();
+  else if(b.dataset.xdel){ const id=b.dataset.xdel; extras=extras.filter(x=>x.id!==id); delete got["x:"+id]; save(); renderShop(); }
+  else if(b.id==="k-start"){ b.disabled=true; b.textContent="Turning on…"; startKitchen().then(()=>{ setSync(true); renderHousehold(); refreshView(); }).catch(()=>{ b.disabled=false; b.textContent="Couldn't turn it on. Try again"; }); }
+  else if(b.id==="k-stop"){ if(!armedK){ armedK=true; renderHousehold(); } else { armedK=false; b.disabled=true; stopKitchen().then(()=>{ setSync(true); renderHousehold(); }).catch(()=>startCloud().then(()=>{ if(cloud) setSync(true,"Couldn't stop sharing just now. Try again."); renderHousehold(); refreshView(); })); } }
+  else if(b.id==="show-all") showEverything();
+  else if(b.id==="d-share") shareRecipe();
+  else if(b.id==="d-photo-del"){ const id=cur.id, prev=photos[id]; delete photos[id]; savePhotos(); pushPhoto(id); renderDetail();
+    toast("Photo removed","Undo",()=>{ photos[id]=prev; if(!savePhotos()&&!cloud) delete photos[id]; else pushPhoto(id); if(view==="detail"&&cur&&cur.id===id) renderDetail(); }); }
+  else if(b.dataset.restore){ setHidden(b.dataset.restore,false); renderList(); }
+  else if(b.dataset.dtab){ setDTab(b.dataset.dtab,true); }
+  else if(b.id==="d-more"){ const m=document.getElementById("d-menu"), o=m.hidden; m.hidden=!o; b.setAttribute("aria-expanded",String(o)); if(o) m.querySelector("button").focus(); }
+  else if(b.id==="d-asktool"){ setDTab("cook"); const a=document.getElementById("d-ask"); a.hidden=false; a.open=true; a.scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"}); const t=document.getElementById("ask-q"); try{ t.focus({preventScroll:true}); }catch(e){} }
+  else if(b.id==="d-photo-pick"){ document.getElementById("d-menu").hidden=true; const m=document.getElementById("d-more"); m.setAttribute("aria-expanded","false"); m.focus(); document.getElementById("d-photo-in").click(); }
+  else if(b.id==="d-hide"){
+    document.getElementById("d-menu").hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false");
+    if(hidden.includes(cur.id)){ setHidden(cur.id,false); renderDetail(); toast("Back in our box"); }
+    else {
+      // removing takes it off the list and the week too, so Undo puts all of that back
+      const id=cur.id, t=cur.title, onList=plan.find(p=>p.id===id), days=Object.keys(week).map(k=>[k,week[k].filter(x=>x===id).length]).filter(([,n])=>n);
+      setHidden(id,true); show(from==="detail"||from==="cook"?"recipes":from,true);
+      toast("Removed "+t,"Undo",()=>{ setHidden(id,false);
+        if(onList&&!inPlan(id)) plan.push(onList);
+        for(const [k,n] of days) for(let i=0;i<n;i++) (week[k]=week[k]||[]).push(id);
+        save(); badge(); if(view==="recipes") renderList(); else if(view==="plan") renderWeek(); else if(view==="list") renderShop(); });
+    }
+  }
+  else if(b.dataset.v) show(b.dataset.v,b.classList.contains("tab")||!!b.dataset.keep); // tabs and Back links return to where you were
+  else if(b.dataset.id) open(b.dataset.id,b);
+  else if(b.id==="back") show(from,true);
+  else if(b.dataset.fav){ const id=b.dataset.fav; toggleFav(id); const on=fav.includes(id);
+    // with ★ Favorites on, an unstarred recipe leaves the list; otherwise the star just flips where it is
+    if(favOnly&&view==="recipes") keepPlace(renderList);
+    else document.querySelectorAll(".mini.star[data-fav]").forEach(x=>{ if(x.dataset.fav!==id) return; x.classList.toggle("on",on); x.setAttribute("aria-pressed",String(on)); x.textContent=on?"★":"☆"; x.setAttribute("aria-label",(on?"Remove from favorites":"Add to favorites")+": "+titleOf(id)); });
+    toast(on?"Saved to favorites":"Removed from favorites"); }
+  else if(b.dataset.cart){ const id=b.dataset.cart, was=plan.find(p=>p.id===id); toggleCart(id,+b.dataset.serv||0); syncCarts();
+    if(was) toast("Taken off the shopping list","Undo",()=>{ if(!inPlan(id)){ plan.push(was); save(); syncCarts(); } });
+    else toast("Added to the shopping list","View list",()=>show("list")); }
+  else if(b.id==="d-fav"){ toggleFav(cur.id); renderDetail(); toast(fav.includes(cur.id)?"Saved to favorites":"Removed from favorites"); }
+  else if(b.id==="d-plan"){ const id=cur.id, was=plan.find(p=>p.id===id); toggleCart(id,serv); renderDetail(); badge();
+    if(inPlan(id)) toast("Added to the shopping list","View list",()=>show("list"));
+    else toast("Taken off the shopping list","Undo",()=>{ if(!inPlan(id)){ plan.push(was); save(); badge(); if(view==="detail"&&cur&&cur.id===id) renderDetail(); } }); }
+  else if(b.id==="d-awake"){
+    if(stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); renderDetail(); }
+    else { stayAwake=true; awakeMsg=""; renderDetail();
+      keepAwake().then(ok=>{ if(!ok){ stayAwake=false; awakeMsg="Your phone didn't allow this here. Turning off Auto-Lock in your phone's settings while you cook does the same thing."; } if(view==="detail") renderDetail(); }); }
+  }
+  else if(b.dataset.ps){ const p=plan.find(x=>x.id===b.dataset.ps); if(p){ p.serv=Math.min(planMax(RECIPES.find(r=>r.id===p.id)),Math.max(1,p.serv+Number(b.dataset.delta))); save(); renderShop(); } }
+  else if(b.id==="l-hide"){ hideTicked=!hideTicked; updPutAway(); }
+  else if(b.id==="l-awake"){
+    if(stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); updPutAway(); }
+    else { stayAwake=true; updPutAway(); keepAwake().then(ok=>{ if(!ok){ stayAwake=false; toast("Your phone didn't allow this here. Turning off Auto-Lock in your phone's settings does the same thing.","OK",()=>{}); } updPutAway(); }); } }
+  else if(b.id==="l-copy") copyList();
+  else if(b.id==="pa-checked") putAway(false);
+  else if(b.id==="pa-all") putAway(true);
+  else if(b.id==="l-clear"){ const prev={plan,got,extras}; plan=[]; got={}; extras=[]; save(); badge(); renderShop();
+    toast("Cleared the shopping list","Undo",()=>{ plan=[...prev.plan,...plan.filter(p=>!prev.plan.some(x=>x.id===p.id))]; got={...prev.got,...got}; extras=[...prev.extras,...extras]; save(); badge(); if(view==="list") renderShop(); }); }
+  else if(b.dataset.pan!==undefined&&cur&&cur.pans){ const p=cur.pans[+b.dataset.pan]; if(p) setServ(Math.min(maxServ(cur),Math.max(1,Math.round(cur.base*p.k)))); }
+  else if(b.id==="minus"&&serv>1) setServ(serv-1);
+  else if(b.id==="plus"&&serv<maxServ(cur)) setServ(serv+1);
+  else if(b.dataset.t){ const T=timers[b.dataset.t]; if(!T) return;
+    if(T.ringing){ T.ringing=false; T.left=T.total; }
+    else { T.running=!T.running; if(T.running){ T.end=Date.now()+T.left*1000; keepAwake(); try{actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume&&actx.resume();}catch(e){} } }
+    cooked(); refreshTimers(true); }
+  else if(b.dataset.r){ const T=timers[b.dataset.r]; if(!T) return; T.running=false; T.ringing=false; T.left=T.total; cooked(); refreshTimers(true); }
+  else if(b.dataset.tplus){ const T=timers[b.dataset.tplus]; if(!T) return;
+    // one more minute: on a ringing timer it quiets the alarm and counts a fresh minute, on a running one it adds to what's left
+    if(T.ringing){ T.ringing=false; T.running=true; T.left=60; T.end=Date.now()+60000; keepAwake(); }
+    else if(T.running){ T.end+=60000; T.left+=60; }
+    else return;
+    cooked(); refreshTimers(true); }
+  else if(b.dataset.d){ checked[b.dataset.d]=!checked[b.dataset.d]; cooked(); renderDetail(); }
+});
+document.addEventListener("change",e=>{
+  if(e.target.dataset.k){ checked[e.target.dataset.k]=e.target.checked; cooked(); if(view==="detail") renderProgress(); }
+  if(e.target.dataset.g){ got[e.target.dataset.g]=e.target.checked?(+e.target.dataset.q||true):false; moreNow.delete(e.target.dataset.g); e.target.closest("li").classList.toggle("ticked",e.target.checked); save(); updPutAway(); badge(); }
+  if(e.target.dataset.ck){ const id=e.target.dataset.ck, prev=made[id];
+    if(e.target.checked){ made[id]=[...(prev||[]),Date.now()].slice(-20); save(); renderChecklist(); toast("Ticked off. Nice!"); }
+    else { delete made[id]; save(); renderChecklist(); toast("Marked as not made yet","Undo",()=>{ if(prev) made[id]=prev; save(); if(view==="checklist") renderChecklist(); }); } }
+  if(e.target.dataset.move&&e.target.value){ const [k,id]=e.target.dataset.move.split("|"), to=e.target.value, days=weekDays(), i=days.findIndex(d=>dkey(d)===to), at=(week[k]||[]).indexOf(id);
+    if(i<0){ renderWeek(); return; } // the page was drawn before midnight and that day has passed
+    week[k]=(week[k]||[]).filter(x=>x!==id); if(!week[k].length) delete week[k];
+    (week[to]=week[to]||[]).push(id); save(); renderWeek();
+    toast("Moved "+titleOf(id)+" to "+dayWord(days[i],i),"Undo",()=>{ // only this meal goes back: anything planned since stays
+      if(week[to]){ week[to]=week[to].filter(x=>x!==id); if(!week[to].length) delete week[to]; }
+      const day=week[k]=week[k]||[]; if(!day.includes(id)) day.splice(at<0?day.length:Math.min(at,day.length),0,id);
+      save(); if(view==="plan") renderWeek(); }); }
+  if(e.target.id==="d-planday"&&e.target.value){ const k=e.target.value;
+    document.getElementById("d-menu").hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false");
+    if((week[k]||[]).includes(cur.id)){ e.target.value=""; toast("Already planned for that day"); return; }
+    (week[k]=week[k]||[]).push(cur.id); save(); e.target.value=""; renderPlanned();
+    const i=weekDays().findIndex(d=>dkey(d)===k); toast("Planned for "+(i<0?k:dayWord(weekDays()[i],i)),"See the week",()=>show("plan")); }
+});
+document.addEventListener("submit",e=>{
+  if(e.target.id==="x-form"){
+    e.preventDefault(); const inp=document.getElementById("x-item"), txt=inp.value.trim(); if(!txt) return;
+    extras.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),txt}); save(); renderShop();
+    const n=document.getElementById("x-item"); n&&n.focus();
+  } else if(e.target.id==="ask-form"){ e.preventDefault(); ask(); }
+  else if(e.target.id==="g-form"){
+    e.preventDefault();
+    const c=Math.round(+document.getElementById("g-cal").value)||0, p=Math.round(+document.getElementById("g-pro").value)||0;
+    me={...me,goal:c?Math.min(6000,Math.max(800,c)):0,pgoal:p?Math.min(400,p):0,show:document.getElementById("g-show").checked};
+    goalEdit=false; goalMsg=me.goal&&me.goal<1200?"Most adults need more than 1,200 calories a day. A doctor or dietitian can help set a goal that's safe for you.":"";
+    saveMe(); renderWeek();
+  }
+});
+document.getElementById("b-form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const it=document.getElementById("b-item"), br=document.getElementById("b-brand"), i=it.value.trim(), b=br.value.trim();
+  if(!i||!b) return;
+  const ex=brands.find(x=>x.i.toLowerCase()===i.toLowerCase()&&x.b.toLowerCase()===b.toLowerCase());
+  if(ex) ex.t=Date.now(); else brands.push({i,b,t:Date.now()});
+  it.value=""; br.value=""; save(); renderBrands(); it.focus();
+});
+function showEverything(){ setList("all","all"); renderList(); window.scrollTo(0,0); navRecord(); }
+// a filter chip turned on at the home page: bring the filtered list up, since it starts below Make tonight
+function showNarrowed(){
+  if(!plainHome()||!(favOnly||quick||prepOnly||lite)) return;
+  const bar=document.querySelector("#home .filters"), top=document.getElementById("list").getBoundingClientRect().top+window.scrollY-bar.offsetHeight-12;
+  window.scrollTo({top:Math.max(0,top),behavior:calm()?"auto":"smooth"});
+}
+document.getElementById("sort").addEventListener("change",e=>{ e.target.classList.toggle("on",!!e.target.value); if(e.target.value==="all") showEverything(); else { sortBy=e.target.value; renderList(); window.scrollTo(0,0); navRecord(); } });
+document.getElementById("d-photo-in").addEventListener("change",e=>{ addPhoto(e.target.files[0]); e.target.value=""; });
+let qT=0; // search waits for a short pause in typing, so each keystroke doesn't rebuild the whole list
+document.getElementById("q").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
+document.getElementById("g-q").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
+document.getElementById("g-q").addEventListener("input",renderLookup);
+document.getElementById("q").addEventListener("input",e=>{ const sm=document.getElementById("surprise-msg"); if(sm) sm.hidden=true; clearTimeout(qT); const v=e.target.value.trim(); qT=setTimeout(()=>{ q=v; renderList(); },v?140:0); });
+document.getElementById("p-q").addEventListener("input",filterChips);
+document.getElementById("p-q").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
+document.getElementById("uu-bg").addEventListener("click",closeUsedUp);
+// Escape closes the "Use anything up?" sheet before anything else hears it (cooking mode uses Escape to exit)
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&uu){ e.stopPropagation(); closeUsedUp(); } },true);
+document.getElementById("mp-bg").addEventListener("click",()=>closePick());
+document.getElementById("mp-q").addEventListener("input",renderPick);
+document.addEventListener("keydown",e=>{ if(!mp) return; if(e.key==="Escape"){ e.stopPropagation(); closePick(); } else if(e.key==="Tab") trapTab(e,document.getElementById("mealpick")); },true);
+document.getElementById("home").addEventListener("click",e=>{ const f=e.target.closest(".filter"); if(f&&f.id!=="surprise"){ const sm=document.getElementById("surprise-msg"); if(sm) sm.hidden=true; } });
+document.addEventListener("keydown",e=>{
+  { const m=document.getElementById("d-menu"); if(e.key==="Escape"&&m&&!m.hidden){ m.hidden=true; const b=document.getElementById("d-more"); b.setAttribute("aria-expanded","false"); b.focus(); return; } }
+  if(e.key==="Escape"&&!document.getElementById("looks").hidden){ showLooks(false); document.getElementById("look-open").focus(); return; }
+  if(view!=="cook"||e.target.closest("input,textarea,select")) return;
+  if(e.key==="ArrowRight") cookGo(1); else if(e.key==="ArrowLeft") cookGo(-1); else if(e.key==="Escape") exitCook();
+});
+let tx=null, ty=null;
+document.getElementById("cookview").addEventListener("touchstart",e=>{ const t=e.changedTouches[0]; tx=t.clientX; ty=t.clientY; },{passive:true});
+document.getElementById("cookview").addEventListener("touchend",e=>{
+  if(tx===null) return; const t=e.changedTouches[0], dx=t.clientX-tx, dy=t.clientY-ty; tx=null;
+  if(Math.abs(dx)>70&&Math.abs(dy)<50&&!e.target.closest("details,.timer,.cooknav,.howgo")) cookGo(dx<0?1:-1);
+},{passive:true});
+document.addEventListener("input",e=>{ if(e.target.dataset&&e.target.dataset.hgnote!==undefined) hgNote(e.target.value); });
+document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.hgnote!==undefined) e.target.blur(); });
+document.getElementById("d-mynote").addEventListener("input",e=>{ const v=e.target.value; if(v.trim()) notes[cur.id]=v; else delete notes[cur.id]; save(); renderMine(); });
+/* looks: apply the chosen look, and the picker that opens from the title card */
+const lookOf=id=>LOOKS.find(l=>l.id===id)||LOOKS[0];
+function applyLook(){
+  const L=lookOf(me.look), root=document.documentElement;
+  if(window.rbFont) window.rbFont(L.id);
+  if(L.id==="classic") root.removeAttribute("data-look"); else root.setAttribute("data-look",L.id);
+  const t=document.querySelector("#top .tagline"); if(t) t.textContent=L.tag;
+  document.querySelectorAll("#looks .lk").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lookPick===L.id)));
+}
+function renderLooks(){
+  const cur=lookOf(me.look).id, groups=[...new Set(LOOKS.map(l=>l.group))];
+  document.getElementById("looks").innerHTML=
+    `<div class="looks-head"><h3>Pick a look</h3><button class="linkbtn" id="look-done">Done</button></div>`+
+    `<p class="footnote">Each of you can pick your own. It changes the colors and lettering, never the recipes.</p>`+
+    groups.map(g=>`<h4 class="sub">${esc(g)}</h4><div class="lk-grid">${LOOKS.filter(l=>l.group===g).map(l=>
+      `<button class="lk" data-look-pick="${l.id}" aria-pressed="${l.id===cur}"><span class="lk-prev" data-look="${l.id}" aria-hidden="true"><span class="lk-card"><span class="lk-title">Aa</span></span><span class="lk-dots"><i></i><i></i></span>${l.sticker?`<span class="lk-stk">${l.sticker}</span>`:""}</span><span class="lk-name">${esc(l.name)}</span><span class="lk-sub">${esc(l.sub)}</span></button>`).join("")}</div>`).join("");
+}
+function showLooks(open){
+  const p=document.getElementById("looks"), b=document.getElementById("look-open");
+  if(open){ if(window.rbFont) LOOKS.forEach(l=>window.rbFont(l.id)); renderLooks(); }
+  p.hidden=!open; b.setAttribute("aria-expanded",String(open));
+  if(open) p.scrollIntoView({block:"nearest",behavior:calm()?"auto":"smooth"});
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.id==="look-open") showLooks(document.getElementById("looks").hidden);
+  else if(b.id==="look-done"){ showLooks(false); document.getElementById("look-open").focus(); }
+  else if(b.dataset.por&&cur){ const v=Math.min(4,Math.max(.5,por(cur.id)+Number(b.dataset.por))), pm={...(me.por||{})}; if(v===1) delete pm[cur.id]; else pm[cur.id]=v; me={...me,por:pm}; saveMe(); renderNutri(); }
+  else if(b.dataset.lookPick){ me={...me,look:lookOf(b.dataset.lookPick).id}; applyLook(); saveMe(); }
+});
+/* starting up. When a new version of the recipe box arrives while it's open, the viewer hands back
+   where we were (the open recipe, servings, cooking step, filters, scroll), so nobody loses their place mid-cook.
+   Timers and ticked steps are already kept in this browser by save(). */
+function hotState(){ return {v:view,id:cur?cur.id:"",dt:dTab,serv,step:cookStep,from,y:Math.round(window.scrollY),q,filter,sb:staplesBack,pb:pantryBack}; }
+let booted=false;
+function boot(d){
+  if(booted) return; booted=true;
+  load(); loadMe(); loadPhotos(); base=docOf(savedState()); loadUnsent();
+  d=d&&typeof d==="object"?d:{};
+  if(d.filter==="all"||(typeof d.filter==="string"&&SEC[d.filter])){ filter=d.filter; document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f===filter))); }
+  if(typeof d.q==="string"&&d.q){ q=d.q.slice(0,80); document.getElementById("q").value=q; }
+  if(typeof d.sb==="string"&&VIEWS[d.sb]&&!["staples","detail","cook"].includes(d.sb)) staplesBack=d.sb;
+  if(d.pb==="detail"||d.pb==="recipes") pantryBack=d.pb;
+  show("recipes");
+  const r=typeof d.id==="string"&&RECIPES.find(x=>x.id===d.id);
+  if(r&&(d.v==="detail"||d.v==="cook")){
+    if(VIEWS[d.from]&&d.from!=="detail"&&d.from!=="cook") view=d.from;
+    open(r.id); serv=Math.min(maxServ(r),Math.max(1,Math.round(+d.serv)||r.base)); if(serv!==r.base) servs[r.id]=serv;
+    if(d.v==="cook"){ cookStep=Math.max(-1,Math.min(r.steps.length,Math.round(+d.step)||0)); prevAwake=false; stayAwake=true; show("cook"); keepAwake(); }
+    else { setDTab(d.dt); renderDetail(); }
+  } else if(VIEWS[d.v]&&!["recipes","detail","cook"].includes(d.v)) show(d.v);
+  if(typeof d.y==="number"&&d.y>0) window.scrollTo(0,d.y);
+  tick(); startCloud();
+  settled=true;
+  navStart();
+}
+if(!RB_MISSING.length){
+  const H=window.claude&&window.claude.hot;
+  try{ if(H&&typeof H.snapshot==="function") H.snapshot(hotState); }catch(e){}
+  if(H&&typeof H.ready==="function"){ try{ H.ready(boot); }catch(e){ boot({}); } setTimeout(()=>boot({}),2500); }
+  else boot((H&&H.data)||{});
+}
+
+// hold + or − on the servings stepper to keep counting
+(()=>{ let t=0, iv=0, held=false; const stop=()=>{ clearTimeout(t); clearInterval(iv); t=iv=0; };
+  document.addEventListener("pointerdown",e=>{ const b=e.target.closest&&e.target.closest("#plus,#minus"); if(!b) return;
+    held=false; stop(); t=setTimeout(()=>{ iv=setInterval(()=>{ if(b.disabled) return stop(); held=true; b.click(); },90); },450); });
+  document.addEventListener("pointerup",stop); document.addEventListener("pointercancel",stop);
+  document.addEventListener("click",e=>{ if(held&&e.isTrusted&&e.target.closest&&e.target.closest("#plus,#minus")){ held=false; e.stopPropagation(); e.preventDefault(); } },true);
+})();

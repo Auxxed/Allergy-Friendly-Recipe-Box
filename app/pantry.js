@@ -1,0 +1,312 @@
+// the homemade parts a recipe calls for, so their store-bought ingredients get the same checks
+function partsOf(r,seen=new Set([r.id])){
+  return r.ings.flatMap(i=>{ const k=ingKey(i[3]), n=i[3].toLowerCase();
+    return Object.keys(MAKE_ID).filter(m=>m===k||n.includes(m.toLowerCase())).flatMap(m=>{ const id=MAKE_ID[m], p=!seen.has(id)&&RECIPES.find(x=>x.id===id); if(!p) return []; seen.add(id); return [p,...partsOf(p,seen)]; }); });
+}
+const PARTS=new Map(), withParts=r=>{ if(!PARTS.has(r.id)) PARTS.set(r.id,[r,...partsOf(r)]); return PARTS.get(r.id); };
+const labelsFor=r=>LABELS.filter(([n,re])=>withParts(r).some(x=>(x.lab||[]).includes(n)||x.ings.some(i=>re.test(i[3]))));
+const checksFor=r=>CHECKS.filter(([,re])=>withParts(r).some(x=>x.ings.some(i=>re.test(i[3]))));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+const SUG_ALL=SUGGEST.flatMap(g=>g[1]);
+const hasBrand=(i,b)=>brands.some(x=>x.i.toLowerCase()===i.toLowerCase()&&x.b.toLowerCase()===b.toLowerCase());
+function addBrand(i,b){ if(!hasBrand(i,b)) brands.push({i,b,t:Date.now()}); }
+function renderSuggest(){
+  const el=document.getElementById("b-sug"), left=SUG_ALL.filter(s=>!hasBrand(s[0],s[1])), okLeft=left.filter(s=>!s[2].startsWith(CHK)).length;
+  const open=el.open;
+  el.innerHTML=`<summary>Products I checked for her (${left.length} not added)</summary>`+
+   `<p class="footnote">I read each label in Oct 2026: none lists egg, pea, coconut, nuts, sunflower, sesame, fish, shellfish or berries. Flavors aren't broken down and nut warnings are optional, so check the box once.</p>`+
+   (okLeft?`<button class="act primary" id="b-addall">Add the ${okLeft} clear ones</button>`:"")+
+   SUGGEST.map(([h,items])=>`<p class="bhead">${esc(h)}</p><ul class="blist">`+items.map(s=>{ const k=SUG_ALL.indexOf(s), got=hasBrand(s[0],s[1]);
+     return `<li class="${s[2].startsWith(CHK)?"chk":""}"><span><b>${esc(s[0])}</b> · ${esc(s[1])}${s[2]?`<small>${esc(s[2])}</small>`:""}</span>${got?`<span class="footnote">✓ Added</span>`:`<button class="mini" data-badd="${k}" aria-label="Add ${esc(s[1])} ${esc(s[0])}">+</button>`}</li>`; }).join("")+`</ul>`).join("")+
+   `<p class="footnote">Left out: Gushers Strawberry Splash (berry), Wegmans Oats &amp; Honey with Almonds, and the blueberry and strawberry shredded wheats. Not checked yet: Wegmans Honey &amp; Nut Toasted Oats, Frosted Fruit O's and granolas.</p>`;
+  el.open=open;
+}
+const brandTxt=x=>x.i+" · "+x.b, brandOn=x=>extras.some(e=>e.txt===brandTxt(x));
+function renderBrands(){
+  const el=document.getElementById("b-list"), old=Date.now()-182*864e5;
+  el.innerHTML=brands.length?[...brands].sort((a,b)=>a.i.localeCompare(b.i)).map(x=>{ const k=brands.indexOf(x);
+    return `<li><span><b>${esc(x.i)}</b> · ${esc(x.b)}<small class="${x.t<old?"stale":""}">${x.t<old?"Checked "+shortDate(x.t)+" · time to recheck":"Label checked "+shortDate(x.t)}</small></span><button class="mini cart${brandOn(x)?" on":""}" data-bcart="${k}" aria-pressed="${brandOn(x)}" aria-label="${brandOn(x)?"Take "+esc(x.i)+" off the shopping list":"Add "+esc(x.i)+" to the shopping list"}">🛒</button><button class="mini" data-bre="${k}" aria-label="Mark ${esc(x.b)} ${esc(x.i)} as rechecked today">✓</button><button class="mini" data-bdel="${k}" aria-label="Remove ${esc(x.b)} ${esc(x.i)}">✕</button></li>`; }).join("")
+    :`<li class="footnote">Nothing saved yet. Add a product after you read its label.</li>`;
+  renderSuggest();
+}
+/* look something up in what we've written down. It only ever shows our own words, and finding nothing never reads as safe */
+// words that only make it a question: "is tahini safe for her?" is a question about tahini
+const ASKING=new Set("is are was were be it its a an the this that these those of in on to for from and or with without can could would should may might does do did has have had she her he him his they them their we our us my me you your safe okay ok fine allowed eat eating eats ate contain contains containing any there".split(" "));
+function renderLookup(){
+  const el=document.getElementById("g-res"), asked=fold(document.getElementById("g-q").value).split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1), words=asked.filter(w=>!ASKING.has(w));
+  el.hidden=!asked.length; if(!asked.length){ el.innerHTML=""; return; }
+  if(!words.length){ el.innerHTML=`<p class="lu-none">Type a food or an ingredient, like tahini or mayo.</p>`; return; }
+  const para=t=>t?`<p>${esc(t)}</p>`:"";
+  const find=test=>{
+    const out=[], has=(...t)=>test(fold(t.filter(Boolean).join(" "))), card=(src,name,body)=>out.push(`<li><span class="lu-src">${src}</span><b>${esc(name)}</b>${body}</li>`);
+    // an allergen named in the question always shows, whatever else was typed: "peanut butter", "sesame oil"
+    for(const g of GUIDE) if(words.some(w=>hit(fold(g.n),w))||has(g.n,g.h,g.s)) card("Her allergens",g.n,`<h4>Where it hides</h4>${para(g.h)}<h4>What we use instead</h4>${para(g.s)}`);
+    for(const [n,,why] of CHECKS) if(has(n,why)) card("⚠️ Check with her",cap(n),para(why));
+    for(const [n,,why] of LABELS) if(has(n,why)) card("🏷️ Check the label",cap(n),para(why));
+    for(const g of STAPLES) for(const s of g.items) if((s.why||s.ok)&&has(s.n,s.why,s.ok)) card("Our staples",s.n,para(s.why)+para(s.ok));
+    for(const x of brands) if(has(x.i,x.b)) card("Our safe brands",x.i+" · "+x.b,para("Label checked "+shortDate(x.t)));
+    for(const s of SUG_ALL) if(!hasBrand(s[0],s[1])&&has(s[0],s[1],s[2])) card("Products checked",s[0]+" · "+s[1],para(s[2]));
+    return out;
+  };
+  let out=find(f=>words.every(w=>hit(f,w))), wide=false;
+  if(!out.length&&words.length>1){ out=find(f=>words.some(w=>hit(f,w))); wide=true; } // no one note has every word, so show the ones with any of them
+  if(!out.length){ el.innerHTML=`<p class="lu-none">Not in our guide. That doesn't mean it's safe. Read the full ingredient list, and check with her if you're not sure.</p>`; return; }
+  const shown=out.slice(0,15);
+  el.innerHTML=(wide?`<p class="footnote">No one note has all of those words, so these have any of them.</p>`:"")+`<ul>${shown.join("")}</ul>`+(out.length>shown.length?`<p class="footnote">${out.length-shown.length} more. ${wide?"Try one word.":"Add another word to narrow it down."}</p>`:"")+`<p class="footnote">These are our own notes, not a yes or no. Read the full label every time.</p>`;
+}
+function renderGuide(){
+  renderLookup();
+  document.getElementById("g-top").innerHTML=`<section><h3>Her allergens</h3><div class="gdlist">`+GUIDE.map(g=>`<details class="gd"><summary>${esc(g.n)}</summary><div class="gdb"><h4>Where it hides</h4><p>${esc(g.h)}</p><h4>What we use instead</h4><p>${esc(g.s)}</p></div></details>`).join("")+`</div></section>`;
+  renderBrands();
+  document.getElementById("g-body").innerHTML=
+   `<div class="gnote"><h3>Check labels every time</h3><ul>`+
+   `<li>Recipes and store brands change, so read the full ingredient list, not just the bold allergen line.</li>`+
+   `<li>US labels only have to call out milk, egg, fish, crustacean shellfish, tree nuts, peanuts, wheat, soy and sesame. Peas, coconut, sunflower, berries and mustard may not show up in a Contains line.</li>`+
+   `<li>Clams, oysters, scallops and squid aren't on that list either. If her shellfish allergy includes them, look for them by name.</li>`+
+   `<li>Check the may contain and made in a facility lines too.</li>`+
+   `<li>Hidden names: lysozyme and albumin (egg), lecithin (sunflower or soy), pea protein, MCT oil (often coconut), tahini (sesame), natural flavors, spices and vegetable oil.</li></ul></div>`+
+   `<details class="gd"><summary>🏷️ What to check, item by item</summary><div class="gdb"><p class="footnote">Each recipe lists the store-bought items it uses under Before you cook. Here's what to look for on each one.</p><ul class="labtbl">${[...LABELS].sort((a,b)=>a[0].localeCompare(b[0])).map(([n,,why])=>`<li><b>${esc(cap(n))}.</b> ${esc(why)}</li>`).join("")}</ul></div></details>`+
+
+   `<div class="gnote"><h3>Staples we use</h3><p>Butter, olive oil, canola oil, dairy milk, plain flour, sugar, white rice, dried pasta (no egg), russet potatoes, plain oats, cocoa powder, pure maple syrup, cheddar, Parmigiano-Reggiano, chicken, pork and beef. Always check the label on the brand you buy.</p></div>`+
+   `<button class="n-link" data-v="staples">🧂 Everything we keep on hand, with what to check on each label<span>Our staples →</span></button>`+
+   `<p class="footnote">This is a kitchen guide, not medical advice. Her allergist can confirm what is and isn't safe for her.</p>`;
+}
+
+/* what can I make: recipes ranked by how many ingredients are missing */
+// the everyday things almost every recipe leans on; "+ Add the basics" ticks them all, and Our staples marks them
+const BASICS=["salt","black pepper","olive or canola oil","all-purpose flour","granulated sugar","light brown sugar","baking powder","baking soda","vanilla extract","butter","milk",
+  "garlic","onion","garlic powder","onion powder","smoked paprika","ground cinnamon","dried oregano or Italian seasoning","dried thyme",
+  "long-grain white rice","bouillon cube","cornstarch","soy sauce","honey","white vinegar","ketchup"];
+// "What can I make?" asks about the things you keep at home, one name each (data/pantry.js): lemons, not lemon juice,
+// and one salt whatever a recipe calls it. haveKey is what a recipe line needs; itemOf is what gets ticked when
+// someone says they have it (a "corn or flour tortillas" line has no item of its own, so its first choice is ticked).
+const haveKey=k=>SAME[k]||k;
+const itemOf=k=>{ k=haveKey(k); return EITHER[k]?EITHER[k][0]:k; };
+const NEEDS=Object.fromEntries(RECIPES.map(r=>[r.id,[...new Set(r.ings.filter(i=>!isOpt(i[3])).map(i=>ingKey(i[3])).filter(Boolean).map(haveKey))]]));
+const nice=k=>HOMENAME[k]||PLURAL[k]||k, chipName=k=>nice(k)+(HOMEMORE[k]?" ("+HOMEMORE[k]+")":"");
+const listOf=ks=>{ const n=ks.map(nice); return n.length>2?n.slice(0,-1).join(", ")+" and "+n[n.length-1]:n.join(" and "); };
+// the other wordings each item covers, so searching "kosher" finds salt and a swap's label checks still match
+const ALSO={}; for(const k in SAME) (ALSO[SAME[k]]=ALSO[SAME[k]]||[]).push(k);
+// what at home covers a need: the item itself, either choice of a "this or that" line, or a stand-in (swap: true,
+// with a tip when it isn't one for one). null when nothing does. Stand-ins don't chain.
+function filledBy(k,H){
+  if(H.has(k)) return {by:[k]};
+  const or=EITHER[k]||[], got=or.find(o=>H.has(o));
+  if(got) return {by:[got]};
+  for(const n of or.length?or:[k]) for(const a of STANDIN[n]||[]){ const all=[].concat(a);
+    if(all.every(x=>H.has(x))){ const t=SWAPTIP[n+">"+all[0]]; return {by:all,swap:true,tip:t!==undefined?t:SWAPTIP[n]||""}; } }
+  return null;
+}
+// the stand-ins a recipe is leaning on right now, one per ingredient: [{k, by, tip, opt}]
+function swapsIn(r,H=haveSet()){
+  const out=[];
+  for(const g of r.ings){ const k=homeKey(g[3]), f=k&&filledBy(k,H); if(f&&f.swap&&!out.some(s=>s.k===k)) out.push({k,opt:isOpt(g[3]),...f}); }
+  return out;
+}
+const swapTxt=s=>listOf(s.by)+" for "+nice(s.k);
+// a stand-in brings its own label check: the ones the recipe doesn't already list, for Before you cook
+const swapLabels=r=>{ const has=labelsFor(r), ns=swapsIn(r).flatMap(s=>s.by).map(k=>[chipName(k),k,...(ALSO[k]||[])].join(" | ")); return ns.length?LABELS.filter(l=>!has.includes(l)&&ns.some(n=>l[1].test(n))):[]; };
+// on a recipe, anything not ticked in What can I make? shows as missing.
+// Until that page has been opened, the basics count as at home, the same way it starts out.
+let pantryBack="recipes";
+const haveSet=()=>haveInit?have:new Set([...have,...BASICS]);
+function startHave(){ if(!haveInit){ BASICS.forEach(k=>have.add(k)); haveInit=true;
+  // filled in by the page before the account answers: not something to send over what the account already holds
+  if(!cloud&&base){ base.haveInit=true; BASICS.forEach(k=>{ base.pantry[ENC(k)]=true; }); } } }
+const homeKey=n=>{ const k=ingKey(n); return k?haveKey(k):null; };
+function missingIn(r){
+  const H=haveSet(), need=[], opt=[];
+  for(const g of r.ings){ const k=homeKey(g[3]); if(!k||filledBy(k,H)) continue; (isOpt(g[3])?opt:need).push(k); }
+  const N=[...new Set(need)];
+  // swaps: needed ingredients a stand-in is covering, so the recipe still counts as ready
+  return {need:N, opt:[...new Set(opt)].filter(k=>!N.includes(k)), swaps:swapsIn(r,H).filter(s=>!s.opt)};
+}
+function renderHave(r){
+  const el=document.getElementById("d-have"); if(!el) return;
+  const {need,opt,swaps}=missingIn(r), names=ks=>esc(cap(ks.map(nice).join(", "))), upd=`<button class="linkbtn" data-v="pantry">Update what I have</button>`;
+  // one swap is named here; with more, each ingredient line below says its own
+  const sw=swaps.length?`<span class="hb-sub hb-swap" style="flex-basis:100%">↔ ${swaps.length>1?`With ${swaps.length} swaps from what's at home, marked below`:"With a swap: "+esc(swapTxt(swaps[0]))}</span>`:"";
+  el.hidden=false;
+  if(!need.length){
+    el.className="havebar ok";
+    el.innerHTML=`<span class="hb-t">✓ You have everything${opt.length?" you need":""}</span>${upd}${sw}`+(opt.length?`<span class="hb-sub" style="flex-basis:100%">Optional, not at home: ${names(opt)}</span>`:"");
+    return;
+  }
+  const on=inPlan(r.id);
+  el.className="havebar no";
+  el.innerHTML=`<span class="hb-head"><span class="hb-t">🧺 Missing ${need.length} ${need.length>1?"items":"item"}</span><span class="hb-list">${names(need)}</span></span>`+
+    (opt.length?`<span class="hb-sub">Optional, also not at home: ${names(opt)}</span>`:"")+
+    `<span class="hb-sub hb-tip">Have one after all? Tap <b>Missing</b> next to it.${haveInit?"":" Everyday basics like salt and oil count as at home."}</span>`+
+    `<div class="actions">${on?`<button class="act on" data-v="list">✓ On the list</button>`:`<button class="act" id="d-needcart">🛒 Add to list</button>`}${upd}</div>`;
+}
+function rerenderHave(){
+  if(view==="detail") renderDetail();
+  else if(view==="cook"){ const was=!!(document.querySelector("#c-box .cookprep")||{}).open; renderCook(); const p=document.querySelector("#c-box .cookprep"); if(p) p.open=was; }
+  else if(view==="pantry") renderPantry();
+  else if(view==="list") renderShop();
+  else if(view==="staples") renderStaples();
+}
+
+// every name a staple goes by, so a typed "soy sauce" or "Lemons" on the list counts as that staple
+const stNorm=s=>fold(String(s)).replace(/[^a-z0-9]+/g," ").trim();
+const ST_BY=new Map(), ST_KEY={};
+for(const g of STAPLES) for(const s of g.items){ ST_KEY[s.k]=s;
+  for(const x of [s.n,s.k,...(s.ks||[]),...(s.al||[])]){ const v=stNorm(x); for(const w of [v,v.replace(/s$/,""),v+"s"]) if(w&&!ST_BY.has(w)) ST_BY.set(w,s); } }
+const ST_MEMO=new Map(), stapleOf=txt=>{ if(ST_MEMO.has(txt)) return ST_MEMO.get(txt); const v=stNorm(txt), s=ST_BY.get(v)||ST_BY.get(v.replace(/s$/,""))||null; ST_MEMO.set(txt,s); return s; };
+const onListAsItem=s=>extras.some(x=>stapleOf(x.txt)===s);
+const stapleOn=s=>s.id?inPlan(s.id):onListAsItem(s);
+// what to know at the store: the brand we've checked, or else what to check on the label
+function stapleStoreNote(s,old=Date.now()-182*864e5){
+  const bs=brands.filter(b=>stapleOf(b.i)===s), lab=s.lab&&LABELS.find(([n])=>n===s.lab);
+  if(bs.length) return `<small class="st-ok">✓ We use ${esc(bs.map(b=>b.b).join(" or "))}${old&&bs.some(b=>b.t<old)?' <span class="stale">· time to recheck the label</span>':""}</small>`;
+  if(lab) return `<small class="st-lab">🏷️ ${esc(lab[2])}</small>`;
+  return s.why?`<small class="st-lab">🏷️ ${esc(s.why)}</small>`:"";
+}
+let staplesBack="list";
+function renderStaples(){
+  // things a planned recipe already put on the list (and that aren't marked as at home)
+  const via=new Set(plan.length?shopGroups().flatMap(([,ls])=>ls.filter(l=>!l.home).flatMap(l=>l.keys)):[]);
+  const R=RECIPES.filter(shown), old=Date.now()-182*864e5;
+  let added=0;
+  const row=s=>{
+    const keys=[...new Set([s.k,...(s.ks||[])].map(haveKey))], n=R.filter(r=>NEEDS[r.id].some(k=>keys.includes(k))||(s.sv&&(r.lab||[]).includes(s.sv))).length;
+    // rec: a recipe on the list already buys it, so there's nothing to add (a homemade one can still add its own recipe)
+    const on=stapleOn(s), rec=!on&&keys.some(k=>via.has(k)), p=s.id&&PREP[s.id], tip=p?[p[3],p[4]&&p[4]+"."].filter(Boolean).join(" "):s.tip;
+    if(on) added++;
+    const name=s.id?`<button class="linkbtn st-n" data-id="${s.id}">${esc(s.n)}</button>`:`<b class="st-n">${esc(s.n)}</b>`;
+    const meta=[n?`In ${n} recipe${n>1?"s":""}`:"",rec&&s.id?"a recipe on the list needs a batch":""].filter(Boolean).join(" · ");
+    const btn=rec&&!s.id?`<button class="stbtn via" disabled aria-label="${esc(s.n)} is on the list for a recipe">✓ On list</button>`
+      :`<button class="stbtn" data-stap="${esc(s.k)}" aria-pressed="${on}" aria-label="${esc(s.id?s.n+" ingredients on the shopping list":s.n+" on the shopping list")}">${on?"✓ On list":"🛒 Add"}</button>`;
+    return `<li class="st"><div class="st-txt"><span class="st-top">${name}${BASICS.includes(s.k)?'<span class="sttag">Basic</span>':""}</span>`+
+      (meta?`<small>${meta}</small>`:"")+(rec&&!s.id?`<small>On the list for a recipe</small>`:"")+stapleStoreNote(s,old)+(s.ok?`<small class="st-ok">✓ ${esc(s.ok)}</small>`:"")+(tip?`<small>${esc(tip)}</small>`:"")+
+      `</div>${btn}</li>`;
+  };
+  const body=STAPLES.map(g=>`<section class="aisle"><h3><span aria-hidden="true">${g.ico}</span> ${esc(g.g)}</h3><ul class="stlist">${g.items.map(row).join("")}</ul>${g.note?`<p class="footnote">${esc(g.note)}</p>`:""}</section>`).join("");
+  document.getElementById("st-sum").innerHTML=`<span>${added?`<b>${added}</b> added to the list`:"Nothing added yet"}</span><button class="act" data-v="list">View list</button>`;
+  document.getElementById("st-body").innerHTML=body;
+}
+
+function renderPantry(){
+  if(!haveInit){ startHave(); save(); }
+  document.getElementById("p-bnote").innerHTML=`The basics are the ${BASICS.length} everyday things marked Basic on <button class="linkbtn" data-v="staples">our staples list</button>, from salt and garlic to rice and soy sauce.`+
+    `<br>Each thing is listed once, however a recipe words it (any salt is salt). Close stand-ins count too: flour tortillas cover a recipe that asks for corn, and the recipe names the swap. <b>≈</b> means a stand-in has it covered.`;
+  // one button per thing at home: a "this or that" line shows as its choices, never as a button of its own
+  const keys=[...new Set([...Object.values(NEEDS).flat().flatMap(k=>EITHER[k]||[k]),...have])];
+  document.getElementById("p-chips").innerHTML=CAT.map(([c])=>[c,keys.filter(k=>catOf(k)===c).sort((a,b)=>nice(a).localeCompare(nice(b)))]).filter(g=>g[1].length)
+    .map(([c,ks])=>`<div class="aisle"><h3>${c}</h3><div class="pchips">${ks.map(k=>`<button class="pchip" data-have="${esc(k)}" data-also="${esc((ALSO[k]||[]).join(" "))}" aria-pressed="${have.has(k)}">${esc(chipName(k))}</button>`).join("")}</div></div>`).join("");
+  sizeGuess(document.getElementById("p-chips"));
+  renderPantryResults(); filterChips();
+}
+// an item that isn't ticked but that something ticked can stand in for gets a ≈, so it's clear why recipes stop asking for it.
+// CHOICE: items no recipe asks for by name, only as one choice of a "this or that" line (taco shells). They're covered
+// once every such line is.
+const CHOICE={}; { const direct=new Set(Object.values(NEEDS).flat()); for(const e in EITHER) for(const o of EITHER[e]) if(!direct.has(o)) (CHOICE[o]=CHOICE[o]||[]).push(e); }
+function markCovered(){
+  document.querySelectorAll("#p-chips .pchip").forEach(c=>{ const k=c.dataset.have, lines=CHOICE[k];
+    const f=!have.has(k)&&(filledBy(k,have)||(lines&&lines.every(e=>filledBy(e,have))&&filledBy(lines[0],have)));
+    c.classList.toggle("cov",!!f);
+    if(f) c.title=cap(listOf(f.by))+" can stand in for this"; else c.removeAttribute("title"); });
+}
+// the ingredient search in What can I make?: hides the chips that don't match, without redrawing them
+function filterChips(){
+  const inp=document.getElementById("p-q"); if(!inp) return;
+  const words=fold(inp.value.trim()).split(/\s+/).filter(Boolean); let any=false;
+  document.querySelectorAll("#p-chips .aisle").forEach(a=>{ let n=0;
+    a.querySelectorAll(".pchip").forEach(c=>{ const on=!words.length||words.every(w=>hit(fold(c.textContent+" "+c.dataset.have+" "+(c.dataset.also||"")),w)); c.hidden=!on; if(on) n++; });
+    a.hidden=!n; if(n) any=true; });
+  document.getElementById("p-qnone").hidden=any||!words.length;
+}
+// what a recipe still needs from the store, and the stand-ins it would lean on, given what's ticked
+function shortOf(r,H){
+  const miss=[], swaps=[];
+  for(const k of NEEDS[r.id]){ const f=filledBy(k,H); if(!f) miss.push(k); else if(f.swap) swaps.push({k,...f}); }
+  return {r,miss,swaps};
+}
+function renderPantryResults(){
+  markCovered(); // ticking one thing can cover others, so the ≈ marks are redrawn along with the results
+  // fewest missing first, and a recipe that needs no swap ahead of one that does
+  const m=RECIPES.filter(shown).map(r=>shortOf(r,have)).sort((a,b)=>a.miss.length-b.miss.length||a.swaps.length-b.swaps.length||a.r.title.localeCompare(b.r.title));
+  const ready=m.filter(x=>!x.miss.length), close=m.filter(x=>x.miss.length>0&&x.miss.length<=3), far=m.length-ready.length-close.length;
+  document.getElementById("p-sum").innerHTML=`<span><b>${ready.length}</b> ready to make · <b>${close.length}</b> missing 1–3 items</span>`+
+    `<span class="pjumps">${ready.length?`<button class="act" data-pjump="p-ready">Ready ↓</button>`:""}${close.length?`<button class="act" data-pjump="p-close">Missing 1–3 ↓</button>`:""}${!ready.length&&!close.length?`<button class="act" data-pjump="p-results-sec">See recipes ↓</button>`:""}</span>`;
+  const swapLine=sw=>`With a swap: ${esc(swapTxt(sw[0]))}${sw.length>1?` and ${sw.length-1} more`:""}`;
+  const row=({r,miss,swaps})=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b>${miss.length?`<span class="miss">Missing: ${esc(miss.slice(0,4).map(nice).join(", "))}${miss.length>4?` and ${miss.length-4} more`:""}</span>`:`<span class="ready">${swaps.length?swapLine(swaps):"You have everything"}</span>`}</span></button>${cartBtn(r)}</div>`;
+  // each recipe sits under its own section (Breakfast, Dinner, Desserts...), in the same order as the recipe list
+  const byCat=xs=>MEALS.map(([,label,kinds,ico])=>[label,ico,xs.filter(x=>kinds.includes(x.r.kind))]).filter(g=>g[2].length)
+    .map(([label,ico,g])=>`<p class="p-cat"><span aria-hidden="true">${ico}</span> ${esc(label)} <span>${g.length}</span></p>${g.map(row).join("")}`).join("");
+  document.getElementById("p-results").innerHTML=
+    (ready.length?`<h4 class="sub" id="p-ready">Ready to make · ${ready.length}</h4>${byCat(ready)}`:"")+
+    (close.length?`<h4 class="sub" id="p-close">Missing 1–3 items · ${close.length}</h4>${byCat(close)}`:"")+
+    (!ready.length&&!close.length?`<p class="footnote">Tick a few more things you have and matches will show up here.</p>`:"")+
+    (far?`<p class="footnote">${far} more recipe${far>1?"s need":" needs"} 4 or more items.</p>`:"");
+}
+
+/* cooked it: offer to take what the recipe used up off what's at home, so What can I make? stays right.
+   Spices, condiments and the everyday basics last for many meals, so they're never offered. */
+const KEEPS=/^dried |^ground (?!beef|turkey|pork|lamb|chicken)|powder$|paprika|pepper flakes|peppercorns|black pepper|cayenne|chili powder|garam masala|extract|seasoning|saz[oó]n|adobo|bay leaves|whole cloves|cinnamon sticks|nutmeg|salt$|^salt|baking (soda|powder)|cornstarch|yeast|vinegar|soy sauce|honey|ketchup|hot sauce|maple|molasses|mustard|tomato paste|oil$|sugar$|flour$/i;
+function usedUpKeys(r){
+  if(!haveInit) return [];
+  // what actually went in: the item itself, or the stand-in that covered for it
+  const ks=[...new Set(r.ings.flatMap(g=>{ const k=homeKey(g[3]), f=k&&filledBy(k,have); return f?f.by:[]; }))].filter(k=>have.has(k)&&!BASICS.includes(k)&&!KEEPS.test(k));
+  const rank=k=>{ const c=catOf(k); return c==="Meat"?0:/^canned /.test(k)?1:c==="Produce"?2:c==="Dairy"?3:c==="Bread & tortillas"?4:5; };
+  return ks.sort((a,b)=>rank(a)-rank(b)||nice(a).localeCompare(nice(b)));
+}
+let uu=null; // the open "Use anything up?" sheet: {r, ks, sel, ret}
+const uuLabel=()=>uu&&uu.sel.size?`Mark ${uu.sel.size} as used up`:"Done";
+function offerUsedUp(r){
+  const ks=usedUpKeys(r); if(!ks.length) return;
+  // meat and canned goods usually go in whole, so they start out picked
+  uu={r,ks,sel:new Set(ks.filter(k=>catOf(k)==="Meat"||/^canned /.test(k))),ret:document.activeElement};
+  document.getElementById("uu-sub").textContent=`Tap what ${r.title} used up. It comes off what's at home, so What can I make? knows you need it again.`;
+  document.getElementById("uu-chips").innerHTML=ks.map(k=>`<button class="pchip" data-uu="${esc(k)}" aria-pressed="${uu.sel.has(k)}">${esc(nice(k))}</button>`).join("");
+  document.getElementById("uu-done").textContent=uuLabel();
+  document.getElementById("uu-bg").hidden=false; const s=document.getElementById("usedup"); s.hidden=false;
+  const f=s.querySelector(".pchip"); if(f) try{ f.focus({preventScroll:true}); }catch(e){}
+}
+function closeUsedUp(){
+  if(!uu) return; const ret=uu.ret; uu=null;
+  document.getElementById("usedup").hidden=true; document.getElementById("uu-bg").hidden=true;
+  if(ret&&ret.isConnected) try{ ret.focus({preventScroll:true}); }catch(e){}
+}
+function applyUsedUp(){
+  if(!uu) return; const ks=[...uu.sel]; closeUsedUp();
+  if(!ks.length) return;
+  const prev=new Set(have); ks.forEach(k=>have.delete(k)); save(); rerenderHave();
+  toast(`Marked ${ks.length} as used up`,"Undo",()=>{ have=prev; save(); rerenderHave(); });
+}
+
+/* make tonight: a few recipes you can make right now from what's at home, fitted to the time of day.
+   Favorites and things you haven't made lately come first; the order changes each day. */
+let tonightOff=0;
+function tonightList(){
+  const h=new Date().getHours(), slot=h<11?"breakfast":h<15?"lunch":"dinner";
+  const H=haveSet(), day=dkey(new Date()), planned=week[day]||[], now=Date.now();
+  const rnd=id=>{ let x=7; for(const c of day+id) x=(x*31+c.charCodeAt(0))>>>0; return (x%997)/997; };
+  const score=r=>{ let s=rnd(r.id); if(fav.includes(r.id)) s+=2; if(slot==="lunch"&&r.kind==="lunch") s+=1.5;
+    const m=made[r.id], l=m&&m.length?m[m.length-1]:0, d=l?(now-l)/864e5:1e9;
+    if(d<7) s-=3; else if(d<14) s-=1; else if(!l) s+=.5;
+    if(ratings[r.id]==="love") s+=1.5; else if(ratings[r.id]==="no") s-=3;
+    if(me.goal&&isLight(r)) s+=1; return s; };
+  const kinds=slot==="breakfast"?["breakfast"]:slot==="lunch"?["lunch","dinner","world","takeout"]:["dinner","world","takeout"];
+  const pool=RECIPES.filter(r=>shown(r)&&kinds.includes(r.kind)&&!planned.includes(r.id)).map(r=>({...shortOf(r,H),s:score(r)}));
+  const by=(a,b)=>b.s-a.s, ready=pool.filter(x=>!x.miss.length).sort(by), near=pool.filter(x=>x.miss.length===1).sort(by);
+  // late in the day, something that can't be on the table by about 8 goes to the back of the line
+  const left=slot==="dinner"?Math.max(45,(20-h)*60):Infinity, fits=x=>minutes(x.r)<=left;
+  return {slot,list:[...ready.filter(fits),...near.filter(fits),...ready.filter(x=>!fits(x)),...near.filter(x=>!fits(x))]};
+}
+const tonightN=()=>window.innerWidth>=960?3:2; // two ideas on a phone, so the recipe sections start sooner
+function renderTonight(){
+  const el=document.getElementById("tonight"); if(!el) return;
+  if(!haveInit||!plainHome()){ el.hidden=true; return; }
+  const {slot,list}=tonightList(); if(!list.length){ el.hidden=true; return; }
+  if(tonightOff>=list.length) tonightOff=0;
+  const many=tonightN(), picks=[...new Set(Array.from({length:many},(_,i)=>list[(tonightOff+i)%list.length]))];
+  const head={breakfast:["🍳","Make this morning"],lunch:["🥪","Make for lunch"],dinner:["🍽️","Make tonight"]}[slot];
+  el.hidden=false;
+  el.innerHTML=`<div class="tn-head"><h3 id="tn-title"><span aria-hidden="true">${head[0]}</span> ${head[1]}</h3>${list.length>many?`<button class="linkbtn" id="tn-more">↻ Other ideas</button>`:""}</div>`+
+    picks.map(({r,miss,swaps})=>{ const n=nut(r);
+      return `<div class="item"><button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta tn-meta">${lovedTag(r)}${miss.length?`<span class="miss">Missing: ${esc(nice(miss[0]))}</span>`:`<span class="ready">✓ ${swaps.length?"Ready with a swap":"All at home"}</span>`} · ${me.show&&n?kcal(n[0])+" cal · ":""}${esc(r.time)}</span></span></button>${cartBtn(r)}</div>`; }).join("")+
+    `<button class="linkbtn tn-all" data-v="pantry">See everything you can make →</button>`;
+}
+

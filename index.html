@@ -1,0 +1,495 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Our Recipe Box</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Recipe Box">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2D6A47">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@700&family=Figtree:wght@400;500;600;700&display=swap">
+<script>try{document.documentElement.lang="en";}catch(e){}</script>
+<script>window.RB_FONTS={"art": "family=Gochi+Hand", "lavender": "family=Courgette", "chalk": "family=Cabin+Sketch:wght@700", "taptap": "family=Kaushan+Script", "spring": "family=Dancing+Script:wght@700", "summer": "family=Pacifico", "fall": "family=Fraunces:opsz,wght@9..144,600;9..144,700", "winter": "family=Mountains+of+Christmas:wght@700", "hotdog": "family=Lilita+One", "arcade": "family=Press+Start+2P", "comic": "family=Bangers", "lab": "family=IBM+Plex+Mono:wght@500;600;700", "kawaii": "family=Fredoka:wght@500;600;700&family=Mochiy+Pop+One", "pastel": "family=Fredoka:wght@500;600;700&family=Sniglet:wght@800"};window.rbFont=function(id){try{var f=window.RB_FONTS[id];if(!f||document.querySelector('link[data-font="'+id+'"]'))return;var l=document.createElement("link");l.rel="stylesheet";l.dataset.font=id;l.href="https://fonts.googleapis.com/css2?"+f+"&display=swap";document.head.appendChild(l);}catch(e){}};</script>
+<script>try{var m=JSON.parse(localStorage.getItem("recipebox.me")||"{}");if(m&&/^(art|feather|lavender|chalk|taptap|spring|summer|fall|winter|hotdog|arcade|comic|lab|kawaii|pastel)$/.test(m.look)){document.documentElement.setAttribute("data-look",m.look);window.rbFont(m.look);}}catch(e){}</script>
+<link rel="stylesheet" href="styles.css">
+<div class="wrap" role="main">
+  <div id="top" class="view">
+    <div class="intro">
+      <h1>Our Recipe Box</h1>
+      <p class="tagline">All the flavor. None of the worry.</p>
+      <button class="lookbtn" id="look-open" aria-expanded="false" aria-controls="looks" aria-label="Change the look">🎨</button>
+    </div>
+    <section class="looks" id="looks" aria-label="Pick a look" hidden></section>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+      <button class="tab" data-v="recipes" aria-pressed="true"><span class="tab-ico" aria-hidden="true">📖</span>Recipes</button>
+      <button class="tab" data-v="plan" aria-pressed="false"><span class="tab-ico" aria-hidden="true">🗓️</span>Week</button>
+      <button class="tab" data-v="list" aria-pressed="false"><span class="tab-ico" aria-hidden="true">🛒</span>Shopping<span class="count" id="list-count" hidden></span></button>
+      <button class="tab" data-v="guide" aria-pressed="false"><span class="tab-ico" aria-hidden="true">🛡️</span>Allergies</button>
+      <button class="tab" data-v="tips" aria-pressed="false"><span class="tab-ico" aria-hidden="true">💡</span>Tips</button>
+    </nav>
+  <div id="home">
+    <div class="wrap" style="padding:0">
+      <div class="group secbar" id="secbar" hidden><h3 class="tabh"><button class="secback" id="sec-back" aria-label="Back to all recipes">←</button><span id="sec-name" tabindex="-1"></span><small class="seccount" id="sec-count"></small></h3></div>
+      <input class="search" id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" autocomplete="off" enterkeyhint="search">
+      <button class="cando keepcook" id="keepcook" hidden></button>
+      <nav class="recents" id="recents" aria-label="Recently opened recipes" hidden></nav>
+      <button class="cando today-card" id="today" data-v="plan" hidden></button>
+      <div class="duo" id="duo">
+        <button class="cando" data-v="pantry"><span class="cando-ico" aria-hidden="true">🧺</span><span><b>What can I make?</b><span>Match recipes to what's at home</span></span></button>
+      </div>
+      <button class="cando" id="season" hidden></button>
+      <section class="tonight" id="tonight" aria-labelledby="tn-title" hidden></section>
+      <div class="filters" role="group" aria-label="Sections and filters">
+          <button class="filter toggle" id="t-fav" aria-pressed="false">★ Favorites</button>
+          <button class="filter toggle" id="t-lite" aria-pressed="false">🪶 Lighter</button>
+          <button class="filter toggle" id="t-quick" aria-pressed="false">⏱ 30 min</button>
+          <button class="filter toggle" id="t-prep" aria-pressed="false">🍱 Meal prep</button>
+          <select class="filter" id="sort" aria-label="Sort recipes">
+            <option value="">Sort</option><option value="all">All in one list</option><option value="az">A–Z</option><option value="quick">Quickest first</option><option value="recent">Recently made</option><option value="new">Never tried first</option><option value="loved">♥ Loved first</option><option value="cal">Fewest calories</option><option value="pro">Most protein</option>
+          </select>
+          <span class="fsep" aria-hidden="true"></span>
+          <button class="filter" id="f-all" data-f="all" aria-pressed="true">All</button>
+          <button class="filter" id="f-breakfast" data-f="breakfast" aria-pressed="false">Breakfast</button>
+          <button class="filter" id="f-lunch" data-f="lunch" aria-pressed="false">Lunch</button>
+          <button class="filter" id="f-dinner" data-f="dinner" aria-pressed="false">Dinner</button>
+          <button class="filter" id="f-simple" data-f="simple" aria-pressed="false">⚡ Simple</button>
+          <button class="filter" id="f-world" data-f="world" aria-pressed="false">🌍 World</button>
+          <button class="filter" id="f-takeout" data-f="takeout" aria-pressed="false">🥡 Takeout</button>
+          <button class="filter" id="f-side" data-f="side" aria-pressed="false">Sides</button>
+          <button class="filter" id="f-veggie" data-f="veggie" aria-pressed="false">🥬 Veggie-packed</button>
+          <button class="filter" id="f-snack" data-f="snack" aria-pressed="false">Snacks &amp; game day</button>
+          <button class="filter" id="f-dessert" data-f="dessert" aria-pressed="false">Desserts</button>
+          <button class="filter" id="f-drink" data-f="drink" aria-pressed="false">Drinks</button>
+          <button class="filter" id="f-cocktail" data-f="cocktail" aria-pressed="false">🍸 Cocktails</button>
+          <button class="filter" id="f-holiday" data-f="holiday" aria-pressed="false">🎉 Holidays</button>
+          <button class="filter" id="f-basic" data-f="basic" aria-pressed="false">Sauces &amp; basics</button>
+          <span class="fsep" aria-hidden="true"></span>
+          <button class="filter" id="surprise">🎲 Surprise me</button>
+        </div>
+      <div class="filterbox">
+        <p class="footnote" id="surprise-msg" role="status" hidden></p>
+        <p class="footnote" id="lite-note" hidden>🪶 Lighter picks are meals of about 550 calories or less with at least 20 g of protein, breakfasts of 400 or less with at least 15 g, and sides of 150 or less. Fried food, treats, drinks and sauces never count. To compare those, sort by Fewest calories.</p>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="prepbox view" id="household" hidden></div>
+      <p class="footnote" id="sync-status" role="status"></p>
+      <div class="prepbox view" id="backup"><h3>💾 Keep your saves safe</h3><p class="footnote">Favorites, lists, notes, photos and your pantry are saved on this phone. Back them up now and then, or use a backup to move them to another phone.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="act primary" id="bk-save">Back up</button><button class="act" id="bk-load">Restore</button></div><p class="footnote" id="bk-msg" role="status" hidden></p><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
+      <p class="footnote">Want to add a recipe? Ask your AI helper to add it to the recipe box project.</p>
+    </div>
+  </div>
+
+  <div id="listview" class="view" hidden>
+    <div class="head">
+      <h2>Shopping list</h2>
+      <p id="l-sub"></p>
+    </div>
+    <div id="l-body" class="view"></div>
+  </div>
+
+  <div id="planview" class="view" hidden>
+    <div class="head">
+      <h2>This week</h2>
+      <p>Plan meals for the next 7 days. Tap a meal to open it, or send the whole week to the shopping list.</p>
+    </div>
+    <div id="w-goal"></div>
+    <div id="w-body" class="view" style="gap:12px"></div>
+    <div class="actions">
+      <button class="act primary" id="w-shop">🛒 Add this week to the shopping list</button>
+      <button class="act" id="w-clear">Clear the week</button>
+    </div>
+  </div>
+
+  <div id="pantryview" class="view" hidden>
+    <button class="back" id="p-back">← Recipes</button>
+    <div class="head">
+      <h2>What can I make?</h2>
+      <p>Tick what you have at home. Recipes you can make right now come first, and the rest show what's missing.</p>
+    </div>
+    <div class="psum" id="p-sum"></div>
+    <div class="actions">
+      <button class="act" id="p-basics">+ Add the basics</button>
+      <button class="act" id="p-clear">Clear all</button>
+    </div>
+    <p class="footnote" id="p-bnote">The basics are the everyday things on our staples list, from salt and garlic to rice and soy sauce.</p>
+    <input class="search" id="p-q" type="search" placeholder="Find an ingredient, like chicken or lemons" aria-label="Find an ingredient" autocomplete="off" enterkeyhint="done">
+    <p class="footnote" id="p-qnone" role="status" hidden>No ingredients match that. Try a shorter word, like “chick”.</p>
+    <div id="p-chips" class="view" style="gap:16px"></div>
+    <section id="p-results-sec">
+      <h3>Recipes</h3>
+      <div id="p-results" class="list"></div>
+    </section>
+  </div>
+
+  <div id="tgview" class="view" hidden>
+    <button class="back" data-v="recipes" data-keep="1">← Recipes</button>
+    <div class="head">
+      <h2 id="hp-title">Holiday planner</h2>
+      <p id="hp-when"></p>
+    </div>
+    <div id="hp-body" class="view"></div>
+  </div>
+
+  <div id="checklistview" class="view" hidden>
+    <button class="back" data-v="recipes" data-keep="1">← Recipes</button>
+    <div class="head">
+      <h2>Cooking checklist</h2>
+      <p>Every recipe in the box. Tick one off once you've made it. Tapping ✓ We made this today on a recipe ticks it here too.</p>
+    </div>
+    <section class="goalcard" id="ck-prog"></section>
+    <div class="toggles" role="group" aria-label="Show recipes"><button class="filter" data-ckf="all" aria-pressed="true">All</button><button class="filter" data-ckf="todo" aria-pressed="false">Still to try</button><button class="filter" data-ckf="done" aria-pressed="false">Cooked</button></div>
+    <div id="ck-body" class="view" style="gap:16px"></div>
+    <p class="footnote">Ticking a recipe here counts it as made today. Tap › to open a recipe.</p>
+  </div>
+
+  <div id="staplesview" class="view" hidden>
+    <button class="back" id="st-back">← Shopping list</button>
+    <div class="head">
+      <h2>Our staples</h2>
+      <p>What we keep on hand, grouped by where it lives. When something runs low, tap 🛒 Add and it goes on the shopping list.</p>
+    </div>
+    <div class="psum" id="st-sum"></div>
+    <div id="st-body" class="view" style="gap:20px"></div>
+    <p class="footnote">Anything marked <span class="sttag">Basic</span> gets ticked when you tap + Add the basics in What can I make? Brands you save in <button class="linkbtn" id="st-brands">Our safe brands</button> show up here, so you know which one to grab.</p>
+  </div>
+
+  <div id="toolsview" class="view" hidden>
+    <button class="back" id="to-back">← Tips</button>
+    <div class="head">
+      <h2>Kitchen tools</h2>
+      <p>Every pot, pan and gadget the recipes in our box call for. Tick what you already have, and each recipe shows what you'd still need.</p>
+    </div>
+    <div class="psum" id="to-sum"></div>
+    <div id="to-body" class="view" style="gap:20px"></div>
+    <p class="footnote">🔒 Ticks are saved on this device. The list updates on its own when recipes are added.</p>
+  </div>
+
+  <div id="tipsview" class="view" hidden>
+    <div class="head">
+      <h2>Tips &amp; techniques</h2>
+      <p>The skills behind these recipes, plus how to keep her food safe. Tap a tip to open it.</p>
+    </div>
+    <button class="cando" data-v="tools"><span class="cando-ico" aria-hidden="true">🍳</span><span><b>Kitchen tools</b><span>Every pot, pan and gadget our recipes use, and what we still need</span></span></button>
+    <div id="tips-body" class="view"></div>
+  </div>
+
+  <div id="guide" class="view" hidden>
+    <div class="head">
+      <h2>Allergy guide</h2>
+      <p>Where her allergens hide in everyday food, and what we use instead. Tap an allergen to open it.</p>
+    </div>
+    <div class="lookup">
+      <input class="search" id="g-q" type="search" placeholder="Look up a food or ingredient" aria-label="Look up a food or ingredient in our allergy notes" autocomplete="off" enterkeyhint="search">
+      <div id="g-res" role="status" hidden></div>
+    </div>
+    <button class="cando" data-v="chef"><span class="cando-ico" aria-hidden="true">🪪</span><span><b>Chef card</b><span>Big-text allergy list to show restaurant staff, plus tips for ordering out.</span></span></button>
+    <div id="g-top" class="view"></div>
+    <button class="cando" data-v="swaps"><span class="cando-ico" aria-hidden="true">🥗</span><span><b>Lighter, and still safe</b><span>Diet foods she can't have, safe swaps and snacks, and how the calorie numbers work.</span></span></button>
+    <div class="prepbox view" id="brandbox">
+      <h3>Our safe brands</h3>
+      <p class="footnote">Products we've read the label on and trust. Tap 🛒 to put one on the shopping list. Recheck labels every few months, since recipes change.</p>
+      <form class="bform" id="b-form" autocomplete="off">
+        <input id="b-item" class="search" placeholder="Product" aria-label="Product" maxlength="60" required>
+        <input id="b-brand" class="search" placeholder="Brand" aria-label="Brand" maxlength="60" required>
+        <button class="act primary" type="submit">Add</button>
+      </form>
+      <ul class="blist" id="b-list"></ul>
+      <details class="bsug" id="b-sug"></details>
+    </div>
+    <div id="g-body" class="view"></div>
+  </div>
+
+  <div id="chefview" class="view" hidden>
+    <button class="back" data-v="guide" data-keep="1">← Allergies</button>
+    <div class="chefcard" id="chefcard">
+      <p class="cc-kicker">⚠️ Food allergy</p>
+      <h2>Please make sure my food does not contain, or touch, any of these:</h2>
+      <ul>
+        <li>Eggs</li><li>Peas, including pea protein</li><li>Coconut, including coconut oil</li><li>Peanuts and all tree nuts</li><li>Sunflower: oil, seeds and lecithin</li><li>Sesame: oil and seeds</li><li>All fish, including fish sauce and anchovies</li><li>Berries of any kind</li><li>Shellfish</li><li>Raw apples, pears, peaches and cherries (cooked is fine)</li>
+      </ul>
+      <p>Please also tell me if a dish has <b>mustard</b> in it.</p>
+      <p>Please check sauces, dressings, breading, the frying oil, and shared fryers and grills.</p>
+      <p class="cc-thanks">Thank you so much!</p>
+    </div>
+    <details class="gd"><summary>Tips for ordering out</summary><div class="gdb"><ul>
+      <li>Call ahead or go at a quiet time, so the kitchen has time to be careful.</li>
+      <li>Show this card to the server and ask them to share it with the chef, not just pass on the order.</li>
+      <li>Ask what oil the fryer uses (peanut and "vegetable" blends with sunflower are common) and whether fish or shellfish are fried in it too.</li>
+      <li>Breaded and battered foods usually use egg. Mayo, aioli, ranch and Caesar contain egg, pesto has nuts, and many dressings, marinades and burger sauces contain mustard.</li>
+      <li>Buns are often brushed with egg or topped with sesame.</li>
+      <li>Asian restaurants often use sesame oil, peanuts, fish sauce and shellfish in shared woks.</li>
+      <li>Desserts are the riskiest part of the menu: eggs, nuts and berries are everywhere.</li>
+      <li>When the food arrives, confirm it's the allergy order before she eats.</li>
+      <li>Always bring her emergency medicine if her doctor prescribed it.</li>
+    </ul></div></details>
+  </div>
+
+  <div id="swapsview" class="view" hidden>
+    <button class="back" id="s-back">← Back</button>
+    <div class="head">
+      <h2>Lighter, and still safe</h2>
+      <p>A lot of standard diet food is built on things she can't have. Here's what to skip, what works instead, and how the calorie numbers in this box are worked out.</p>
+    </div>
+    <div class="gnote"><h3>Diet staples that aren't safe for her</h3><ul>
+      <li><b>Egg whites, egg bites and hard-boiled eggs.</b></li>
+      <li><b>Tuna, salmon, shrimp</b> and other fish and shellfish.</li>
+      <li><b>Almonds, nut butters and trail mix:</b> peanuts and tree nuts.</li>
+      <li><b>Berries,</b> including berry yogurts, smoothie packs and açaí bowls.</li>
+      <li><b>Raw apple slices:</b> birch pollen.</li>
+      <li><b>Hummus:</b> tahini is sesame, and chickpeas need a check with her.</li>
+      <li><b>Pickles:</b> many have mustard seed, so check the label.</li>
+      <li><b>Salad and slaw kits:</b> the dressings often have egg or mustard, and the toppings can have nuts or seeds. Plain bagged greens and coleslaw mix are fine.</li>
+      <li><b>Protein bars and many protein powders:</b> pea protein, nuts, coconut and sunflower lecithin are common.</li>
+      <li><b>Veggie burgers and plant-based meats:</b> usually pea protein, often egg.</li>
+      <li><b>Cauliflower pizza crusts, keto breads and low-carb baking:</b> egg, almond flour or coconut flour.</li>
+      <li><b>Light mayo and many light dressings:</b> egg and mustard.</li>
+      <li><b>Coconut aminos and MCT oil,</b> common in paleo and keto recipes: coconut.</li>
+      <li><b>Pea pastas, and chickpea or lentil pastas,</b> which often add pea protein. Chickpeas and lentils themselves need a check with her.</li>
+      <li><b>Frozen mixed vegetables</b> with peas.</li>
+    </ul></div>
+    <div id="s-lite"></div>
+    <details class="gd" open><summary>Lean proteins that work</summary><div class="gdb"><p>Buy them plain. Marinated, pre-seasoned and "enhanced" meats with an added solution can hide mustard or sesame.</p><ul class="swl">
+      <li><b>Chicken breast,</b> 4 oz cooked: about 185 cal, 35 g protein.</li>
+      <li><b>Turkey breast without skin,</b> 4 oz cooked: about 160 cal, 34 g protein.</li>
+      <li><b>Pork tenderloin,</b> 4 oz cooked: about 165 cal, 29 g protein.</li>
+      <li><b>Sirloin or flank steak,</b> 4 oz cooked: about 210 cal, 33 g protein.</li>
+      <li><b>93% lean ground beef or turkey,</b> 4 oz raw: about 170 cal, 23 g protein.</li>
+      <li><b>Plain nonfat Greek yogurt,</b> ¾ cup: about 100 cal, 17 g protein. Pick plain, with no fruit or added protein.</li>
+      <li><b>Low-fat cottage cheese,</b> ½ cup: about 90 cal, 12 g protein.</li>
+      <li><b>Black or pinto beans,</b> ½ cup: about 110 cal, 7 g protein. Beans are fine for her.</li>
+      <li><b>Deli turkey,</b> 2 oz: about 60 cal, 10 g protein.</li>
+    </ul></div></details>
+    <details class="gd"><summary>Snacks that fit</summary><div class="gdb"><ul class="swl">
+      <li><b>Cucumber slices</b> with lime and salt, 1 cup: about 15 cal.</li>
+      <li><b>Cherry tomatoes,</b> 1 cup: about 25 cal.</li>
+      <li><b>Carrot and celery sticks</b> with 2 tbsp of our ranch: about 100 cal.</li>
+      <li><b>Bell pepper strips,</b> 1 pepper: about 30 cal.</li>
+      <li><b>An orange:</b> about 60 cal.</li>
+      <li><b>Pineapple,</b> 1 cup: about 80 cal.</li>
+      <li><b>String cheese,</b> 1 stick: about 80 cal, 7 g protein.</li>
+      <li><b>Air-popped popcorn,</b> 3 cups: about 95 cal. Pop plain kernels at home, since bagged popcorn often uses sunflower or coconut oil.</li>
+      <li><b>A banana:</b> about 105 cal.</li>
+      <li><b>¾ cup plain nonfat Greek yogurt with ½ banana and cinnamon:</b> about 150 cal, 17 g protein.</li>
+    </ul></div></details>
+    <details class="gd"><summary>Swaps for our recipes</summary><div class="gdb"><ul class="swl">
+      <li><b>Oil and butter:</b> each tablespoon you skip saves 100–120 calories. In a nonstick pan, 1–2 teaspoons is enough to sear. Grease pans with a canola or olive oil spray, and check it for sunflower lecithin.</li>
+      <li><b>Rice and pasta:</b> serve half as much, with broccoli. Swapping ½ cup of cooked rice for a cup of steamed broccoli saves about 50 calories.</li>
+      <li><b>Sour cream:</b> plain nonfat Greek yogurt saves about 40 calories per 2 tablespoons in our dips, ranch and burrito bowls.</li>
+      <li><b>Ground beef:</b> 93% lean instead of 85% saves about 70 calories per 4 oz in our tacos, sloppy joes and meatballs.</li>
+      <li><b>Cheese:</b> sharp cheddar has more flavor, so half as much still tastes cheesy. Each ¼ cup you skip saves about 110 calories.</li>
+      <li><b>Milk:</b> fat-free instead of 2% saves about 40 calories a cup in our sauces, gravies and pancakes, and about 65 instead of whole.</li>
+      <li><b>Frying:</b> baking breaded chicken on a rack, like our Crispy Chicken Tenders, uses a few tablespoons of oil for the whole batch instead of a pan full, so much less oil ends up on the food.</li>
+      <li><b>Tortillas:</b> an 8-inch flour tortilla instead of a 10-inch saves about 70 calories.</li>
+      <li><b>Drinks:</b> club soda instead of ginger beer or grapefruit soda saves 50–80 calories a cocktail. A vodka soda with fresh lime is about 100 calories.</li>
+    </ul><p class="footnote" id="s-ask" hidden>On any recipe, ✨ Ask Claude to make it lighter suggests swaps for that dish that fit her allergies.</p></div></details>
+    <details class="gd"><summary>Protein bars and shakes</summary><div class="gdb">
+      <p>Most protein bars contain nuts, pea protein, coconut or sunflower lecithin, so read every label.</p>
+      <p>For shakes, plain whey protein, which is made from milk, is the likeliest fit. Still check it for egg white protein, pea protein, coconut or MCT oil, sunflower lecithin, berry flavors, and nut warnings.</p>
+      <p>Soy protein can bother some people with a birch pollen allergy, so ask her allergist before trying soy-based shakes or bars.</p>
+    </div></details>
+    <details class="gd" id="sw-how"><summary>How the calorie numbers work</summary><div class="gdb">
+      <p>Each recipe's calories and protein are estimates for one serving, worked out from standard USDA nutrition values for every ingredient.</p>
+      <p>They count milk as 2% and ground beef as 85% lean unless the recipe says otherwise, and only the frying oil and coating that end up on the food. Optional ingredients aren't counted.</p>
+      <p>The serving is listed under the numbers, so you can log a recipe in a tracking app. Brands and portions vary, so treat the numbers as close estimates.</p>
+      <p>Day totals on the Week tab add up one serving of each meal planned for that day.</p>
+      <p>🪶 Lighter picks are meals of about 550 calories or less with at least 20 g of protein, breakfasts of 400 or less with at least 15 g, and sides of 150 or less. Protein keeps you full longer, so low-calorie food without it doesn't count. Fried food, treats, drinks and sauces never count either.</p>
+    </div></details>
+    <p class="footnote">This is a kitchen guide, not medical advice. A doctor or registered dietitian can help pick a calorie goal. With this many allergies, a dietitian who works with food allergies can also make sure she still gets enough protein and nutrients.</p>
+  </div>
+
+  <div id="detail" hidden>
+    <div class="wrap dwrap" style="padding:0">
+      <div class="dtop">
+        <button class="back" id="back">← Back</button>
+        <div class="dquick" role="group" aria-label="Save this recipe">
+          <button class="tool" id="d-fav" aria-pressed="false"><span class="tool-ico" aria-hidden="true">☆</span><span class="tool-lbl">Favorite</span></button>
+          <button class="tool" id="d-plan" aria-pressed="false"><span class="tool-ico" aria-hidden="true">🛒</span><span class="tool-lbl">Add to list</span></button>
+        </div>
+        <div class="dmore">
+          <button class="chipbtn" id="d-more" aria-expanded="false" aria-controls="d-menu" aria-label="More options for this recipe">⋯</button>
+          <div class="dmenu" id="d-menu" hidden>
+            <label class="act menurow" id="d-planday-lbl">🗓️ Plan a day<select id="d-planday" aria-label="Plan this recipe for a day this week"></select></label>
+            <button class="act" id="d-share">📤 Share</button>
+            <button class="act" id="d-asktool" hidden>✨ Ask Claude</button>
+            <button class="act" id="d-photo-pick">📷 Add a photo</button>
+            <button class="act" id="d-hide">🗑 Remove recipe</button>
+          </div>
+        </div>
+      </div>
+      <img class="dphoto" id="d-photo" alt="" hidden>
+      <p class="planned" id="d-photo-msg" role="status" hidden></p>
+      <div class="head rcard">
+        <span class="kind" id="d-kind"></span>
+        <h2 id="d-title"></h2>
+        <p class="facts" id="d-facts"></p>
+        <p class="mine" id="d-mine" hidden></p>
+      </div>
+      <div class="dtabs" role="group" aria-label="Recipe sections">
+        <button class="dtab" data-dtab="cook" aria-pressed="true">🍳 Cook</button>
+        <button class="dtab" data-dtab="about" aria-pressed="false">📖 About</button>
+      </div>
+      <div class="dpane" id="d-cookpane">
+        <div class="notes alerts" id="d-alerts" hidden>
+          <h3>Before you cook</h3>
+          <details class="labels" id="d-checks" hidden></details>
+          <details class="labels" id="d-labels" hidden></details>
+          <details class="labels" id="d-noterow" hidden></details>
+        </div>
+        <div class="dact">
+          <div class="cookbar"><button class="act primary cookbtn" id="d-cook">🧑‍🍳 Cooking mode</button></div>
+          <p class="planned" id="d-planned" hidden></p>
+          <p class="planned" id="d-share-msg" role="status" hidden></p>
+          <textarea class="mynote" id="d-share-fb" hidden aria-label="Recipe text to copy"></textarea>
+        </div>
+        <div class="dcols">
+          <div class="dleft">
+            <section class="ingsec">
+              <div class="inghead">
+                <h3>Ingredients</h3>
+                <div class="servctl">
+                  <span class="servlbl" id="d-servlbl">Servings</span>
+                  <div class="stepper" role="group" aria-labelledby="d-servlbl">
+                    <button id="minus" aria-label="Fewer servings">−</button>
+                    <output id="d-serv" class="num">3</output>
+                    <button id="plus" aria-label="More servings">+</button>
+                  </div>
+                </div>
+              </div>
+              <p class="ingyield" id="d-yield"></p>
+              <div class="pans" id="d-pans" role="group" aria-label="Pan size" hidden></div>
+              <div class="havebar" id="d-have" hidden></div>
+              <ul class="ings" id="d-ings"></ul>
+              <div id="d-tools"></div>
+            </section>
+          </div>
+          <div class="dright">
+            <section>
+              <div class="sechead"><h3>Steps</h3><button class="chipbtn" id="d-awake" aria-pressed="false">🔆 Keep screen on</button></div>
+              <p class="awake-msg" id="d-awake-msg" role="status" hidden></p>
+              <p class="footnote" id="d-steps-hint" hidden></p>
+              <ol class="steps" id="d-steps"></ol>
+              <p class="footnote progress" id="d-progress" hidden></p>
+              <div class="madebox">
+                <div class="actions">
+                  <button class="act" id="d-made" aria-pressed="false">✓ We made this today</button>
+                  <span class="made-info" id="d-made-info"></span>
+                </div>
+                <div class="howgo" id="d-howgo" hidden></div>
+              </div>
+            </section>
+            <section class="pairs" id="d-pairs" hidden></section>
+            <details class="gd ask" id="d-ask" hidden><summary>💬 Ask about this recipe</summary><div class="gdb">
+              <form class="askform" id="ask-form"><textarea class="mynote" id="ask-q" rows="2" maxlength="500" placeholder="Can I use Greek yogurt instead of sour cream?" aria-label="Your question about this recipe"></textarea><button class="act primary" type="submit">Ask</button></form>
+              <p class="askout" id="ask-out" role="status" aria-live="polite" hidden></p>
+              <p class="footnote">Claude knows her allergy list. Still check labels on anything store-bought.</p>
+            </div></details>
+          </div>
+        </div>
+      </div>
+      <div class="dpane" id="d-aboutpane" hidden>
+        <p class="about-desc" id="d-desc"></p>
+        <section class="nutri" id="d-nutri" aria-label="Calories and protein" hidden></section>
+        <div class="notes" id="d-notes-box">
+          <h3>Notes</h3>
+          <ul id="d-notes"></ul>
+        </div>
+        <section id="d-tips-sec" hidden>
+          <h3>Techniques in this recipe</h3>
+          <div id="d-tips" class="gdlist"></div>
+        </section>
+        <section class="prepbox" id="d-prep"></section>
+        <section class="ours">
+          <h3>Our notes</h3>
+          <textarea class="mynote" id="d-mynote" rows="3" placeholder="She loved it, more garlic next time, doubled the sauce…" aria-label="Our notes for this recipe"></textarea>
+          <div class="actions quiet">
+            <div class="photo-pair"><label class="act" id="d-photo-lbl" for="d-photo-in">📷 Add photo</label><button class="act" id="d-photo-del" aria-label="Remove photo" hidden>✕</button></div>
+            <input type="file" accept="image/*" id="d-photo-in" hidden>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="cookview" class="view cook" hidden>
+    <div class="cookhead">
+      <button class="act" id="c-exit">✕ Exit</button>
+      <span class="cookttl" id="c-title"></span>
+    </div>
+    <div class="cookprog" aria-hidden="true"><span id="c-bar"></span></div>
+    <p class="kind" id="c-count"></p>
+    <h2 class="cookstep" id="c-step" aria-live="polite"></h2>
+    <p class="cooktext" id="c-text"></p>
+    <div id="c-box"></div>
+    <p class="cooknext" id="c-upnext" hidden></p>
+    <p class="awake-msg" id="c-awake" role="status" hidden></p>
+    <details class="gd" id="c-ings-box"><summary>Ingredients</summary><div class="gdb"><ul class="ings" id="c-ings"></ul></div></details>
+    <div class="cooknav"><div class="cooknav-in"><button class="act" id="c-prev">← Back</button><button class="act primary" id="c-next">Next →</button></div></div>
+  </div>
+</div>
+<div id="tbar" class="tbar" role="region" aria-label="Running timers" hidden></div>
+
+<div class="sr-only" id="sr-alert" aria-live="assertive" aria-atomic="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button class="toast-act" id="toast-act" hidden></button></div>
+<button class="totop" id="totop" hidden><span aria-hidden="true">↑</span> Back to top</button>
+<div class="sheet-bg" id="uu-bg" hidden></div>
+<section class="sheet" id="usedup" role="dialog" aria-modal="true" aria-labelledby="uu-title" hidden>
+  <h2 id="uu-title">Use anything up?</h2>
+  <p class="footnote" id="uu-sub"></p>
+  <div class="pchips" id="uu-chips"></div>
+  <div class="actions"><button class="act primary" id="uu-done">Done</button><button class="act" id="uu-skip">Nothing ran out</button></div>
+</section>
+<div class="sheet-bg" id="mp-bg" hidden></div>
+<section class="sheet mpick" id="mealpick" role="dialog" aria-modal="true" aria-labelledby="mp-title" aria-describedby="mp-sub" tabindex="-1" hidden>
+  <div class="mp-head"><h2 id="mp-title">Add a meal</h2><button class="mini" id="mp-close" aria-label="Close">✕</button></div>
+  <p class="footnote" id="mp-sub"></p>
+  <input class="search" id="mp-q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" autocomplete="off" aria-controls="mp-body">
+  <p class="sr-only" id="mp-n" role="status"></p>
+  <div id="mp-body"></div>
+</section>
+<script>window.RB_MISSING=[];addEventListener("error",function(e){var s=e.target,ours=function(x){return /(^|\/)(data|app)\/[^\/]+\.js/.test(x.getAttribute("src")||"")};if(s&&s.tagName==="SCRIPT"){if(ours(s))RB_MISSING.push(s.getAttribute("src"));}else if(s===window&&e.filename&&[].some.call(document.scripts,function(x){return ours(x)&&x.src===e.filename}))RB_MISSING.push(e.filename);},true);</script>
+<script src="data/recipes-1.js"></script>
+<script src="data/recipes-2.js"></script>
+<script src="data/recipes-3.js"></script>
+<script src="data/recipes-4.js"></script>
+<script src="data/recipes-5.js"></script>
+<script src="data/recipes-6.js"></script>
+<script src="data/recipes-7.js"></script>
+<script src="data/recipes-8.js"></script>
+<script src="data/lighter.js"></script>
+<script src="data/recipe-info.js"></script>
+<script src="data/safety.js"></script>
+<script src="data/shopping.js"></script>
+<script src="data/pantry.js"></script>
+<script src="data/prep.js"></script>
+<script src="data/kitchen.js"></script>
+<script src="data/additions.js"></script>
+<script src="data/thanksgiving.js"></script>
+<script src="data/staples.js"></script>
+<script src="data/holidays.js"></script>
+<script src="data/seed.js"></script>
+<script src="app/core.js"></script>
+<script src="app/sync.js"></script>
+<script src="app/standalone.js"></script>
+<script src="app/browse.js"></script>
+<script src="app/shopping.js"></script>
+<script src="app/pantry.js"></script>
+<script src="app/plan.js"></script>
+<script src="app/detail.js"></script>
+<script src="app/holidays.js"></script>
+<script src="app/main.js"></script>
+<script>
+// a file that didn't arrive must stop the app: running without it could hide recipes or allergy checks
+if(RB_MISSING.length||typeof boot!=="function"){
+  var rbFail=document.createElement("div");
+  rbFail.setAttribute("role","alert");
+  rbFail.style.cssText="position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:24px;text-align:center;background:var(--ground,#fff);color:var(--ink,#222);font:1rem/1.5 system-ui,sans-serif";
+  rbFail.innerHTML='<div style="max-width:22rem"><h2 style="margin:0 0 8px">The recipe box didn\u2019t finish loading</h2><p style="margin:0 0 16px">Your recipes, lists and notes are safe. A weak connection is the usual cause.</p><button class="act primary" style="min-height:44px;padding:0 20px;font:inherit">Try again</button></div>';
+  rbFail.querySelector("button").onclick=function(){location.reload();};
+  document.body.appendChild(rbFail);
+}
+</script>
+
+</body></html>

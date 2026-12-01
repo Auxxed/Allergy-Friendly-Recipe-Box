@@ -1,0 +1,259 @@
+/* ask Claude about the open recipe; it always knows her allergy list */
+let sampler=null, askCtl=null;
+async function ask(){
+  const qEl=document.getElementById("ask-q"), out=document.getElementById("ask-out"), q=qEl.value.trim();
+  if(!q||!sampler||!cur) return;
+  if(askCtl) askCtl.abort();
+  const ctl=askCtl=new AbortController();
+  out.hidden=false; out.textContent="Thinking…";
+  try{
+    const n=nut(cur), est=n?"\n\nESTIMATE PER SERVING\nAbout "+n[0]+" calories and "+n[1]+" g protein"+(SERV[cur.id]?" ("+SERV[cur.id]+")":"")+".":"";
+    const res=await sampler(ASK_RULES+"\n\nRECIPE\n"+recipeText(cur,amounts(cur))+est+"\n\nQUESTION\n"+q,{signal:ctl.signal,onText:({text})=>{ if(ctl===askCtl) out.textContent=text; }});
+    if(ctl===askCtl) out.textContent=res.text;
+  }catch(e){
+    if(ctl!==askCtl||!e||e.code==="cancelled") return;
+    if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e.code)){ out.textContent="Asking Claude isn't available here."; document.getElementById("d-ask").hidden=true; sampler=null; }
+    else out.textContent=e.code==="rate_limited"?"That's a lot of questions in a row. Wait a minute, then ask again.":"Couldn't get an answer right now. Try again in a moment.";
+  }
+}
+function cooked(){ cookAt=Date.now(); save(); }
+const inPlan=id=>plan.some(p=>p.id===id);
+function toggleFav(id){ fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id]; save(); }
+function toggleCart(id,sv){
+  if(inPlan(id)) plan=plan.filter(p=>p.id!==id);
+  else plan.push({id,serv:sv||RECIPES.find(r=>r.id===id).base,at:Date.now()});
+  save();
+}
+// the number on the Shopping tab: what's still to buy, so it counts down in the store and clears when you put things away
+function leftToBuy(){ let n=extras.filter(x=>!got["x:"+x.id]).length; if(plan.length) for(const [,ls] of shopGroups()) for(const l of ls) if(!l.home&&(!got[l.id]||moreNeeded(l))) n++; return n; }
+function badge(){ const el=document.getElementById("list-count"), n=leftToBuy(); el.hidden=!n; el.textContent=n>99?"99+":n; }
+// the 🛒 on a recipe row: one tap puts the recipe on the shopping list, another takes it off
+const cartLabel=(id,on)=>(on?"Take "+titleOf(id)+" off the shopping list":"Add "+titleOf(id)+" to the shopping list");
+const cartBtn=r=>{ const c=inPlan(r.id); return `<button class="mini cart${c?" on":""}" data-cart="${r.id}" aria-pressed="${c}" aria-label="${esc(cartLabel(r.id,c))}">🛒</button>`; };
+// after the list changes, every 🛒 on screen catches up without redrawing the page (so nothing jumps)
+function syncCarts(){
+  if(view==="list") renderShop(); else if(view==="detail"&&cur) renderDetail(); else if(view==="staples") renderStaples();
+  document.querySelectorAll(".mini.cart[data-cart]").forEach(x=>{ const on=inPlan(x.dataset.cart); x.classList.toggle("on",on); x.setAttribute("aria-pressed",String(on)); x.setAttribute("aria-label",cartLabel(x.dataset.cart,on)); });
+  badge();
+}
+
+function minutes(r){ let m=0; for(const x of r.time.matchAll(/(\d+)\s*days?/g)) m+=1440*x[1]; if(/overnight/i.test(r.time)) m+=480; for(const x of r.time.matchAll(/(\d+)\s*hr/g)) m+=60*x[1]; for(const x of r.time.matchAll(/(\d+)\s*min/g)) m+=+x[1]; return m||999; }
+const DATEF=[new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"}),new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric"})];
+function shortDate(ts){ const d=new Date(ts); return DATEF[d.getFullYear()===new Date().getFullYear()?0:1].format(d); }
+// search matches titles, cuisines, sections and ingredients, ignores accents (jalapeno finds jalapeño),
+// and lets a plural find the singular (potatoes finds potato)
+const fold=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const HAY={};
+const hay=r=>HAY[r.id]||(HAY[r.id]=fold([r.title,r.cuisine||"",MEAL_LABEL[r.kind]||"",...(r.also||[]).map(a=>MEAL_LABEL[a]||""),...MEALS.filter(([k])=>inSec(r,k)).map(m=>m[1]),SUB[r.id]||"",r.lite||isLight(r)?"lighter healthy":"",...r.ings.map(i=>i[3])].join(" ")));
+const hit=(h,w)=>h.includes(w)||(w.length>4&&w.endsWith("es")&&h.includes(w.slice(0,-2)))||(w.length>3&&w.endsWith("s")&&h.includes(w.slice(0,-1)));
+/* search: a word counts if it's in the name, the ingredients and sections, or what the description and our notes say.
+   Filler words are dropped, and a word nothing contains is read as the closest word in the box, so "parmesean" finds parmesan */
+const NOISE=new Set("a an and the of with for that this thing things recipe recipes some my our".split(" "));
+const DESC={}, more=r=>(DESC[r.id]||(DESC[r.id]=fold(r.desc||"")))+" "+(notes[r.id]?fold(notes[r.id]):"");
+let VOCAB=null;
+function vocab(){
+  if(!VOCAB){ VOCAB=new Map(); for(const r of RECIPES) for(const w of (hay(r)+" "+fold(r.desc||"")).split(/[^a-z]+/)) if(w.length>3) VOCAB.set(w,(VOCAB.get(w)||0)+1); }
+  return VOCAB;
+}
+// how many edits apart two words are (swapping two letters counts as one), or 9 when it's more than max
+function edits(a,b,max){
+  if(Math.abs(a.length-b.length)>max) return 9;
+  let p2=null, p=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){
+    const c=[i]; let low=i;
+    for(let j=1;j<=b.length;j++){
+      let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
+      if(p2&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,p2[j-2]+1);
+      c[j]=v; if(v<low) low=v;
+    }
+    if(low>max) return 9;
+    p2=p; p=c;
+  }
+  return p[b.length];
+}
+function closest(w){
+  const max=w.length>7?2:1; let best=null, bd=max+1, bn=0;
+  // a typo keeps its first letter: without that "dairy" turns into "airy" and "wheat" into "heat"
+  for(const [v,n] of vocab()){ if(v[0]!==w[0]) continue; const d=edits(w,v,max); if(d>max) continue; if(d<bd||(d===bd&&n>bn)){ best=v; bd=d; bn=n; } }
+  return best;
+}
+/* other names people type for things in the box, swapped in before typo-fixing */
+const Q_ALIAS=[[/\bgriyo\b/g,"griot"],[/\bmac[\s-]*(?:n|and|'n'?|n')?[\s-]*cheese\b/g,"mac cheese"],[/\bpumpkin soup\b/g,"joumou"],[/\bpatty\b/g,"patties"],
+  [/\begg ?nog\b/g,"nog"],[/\b(?:appetizers?|starters?|finger foods?|apps|super ?bowl|superbowl)\b/g,"game day"],[/\bhealthy\b|\blow[- ]?cal(?:orie)?s?\b/g,"lighter"],
+  [/\b(?:4th of july|fourth of july|july 4(?:th)?|independence day|memorial day|labor day)\b/g,"cookout"],[/\bhot cocoa\b/g,"cocoa"],[/\btostones\b/g,"plantains"],[/\bfried plantains?\b/g,"plantains"]];
+const aliased=s=>Q_ALIAS.reduce((t,[re,to])=>t.replace(re,to),fold(s));
+function searchWords(s){
+  const raw=aliased(s).split(/[\s&+\/,]+/).map(w=>w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"")).filter(Boolean), kept=raw.filter(w=>!NOISE.has(w)), asked=kept.length?kept:raw;
+  const inAny=w=>RECIPES.some(r=>hit(hay(r),w)||hit(more(r),w));
+  const words=asked.map(w=>w.length<4||inAny(w)?w:(closest(w)||w));
+  return {words,changed:words.some((w,i)=>w!==asked[i])};
+}
+// when a typed word was swapped for the closest one, say so
+const fixedNote=(S,typed)=>S.changed?`<p class="footnote">No exact match for “${esc(typed)}”, so this shows “${esc(S.words.join(" "))}”.</p>`:"";
+// a short word only counts at the start of a word, so "ham" finds ham but not graham crackers
+const found=(h,w)=>w.length>3?hit(h,w):(" "+h.replace(/[^a-z0-9]+/g," ")).includes(" "+w);
+// 0: in the name, 1: in the ingredients or sections, 2: only the description or our notes, -1: no match
+const wordTier=(r,w)=>found(fold(r.title),w)?0:found(hay(r),w)?1:found(more(r),w)?2:-1;
+function matchTier(r,words){ let t=0; for(const w of words){ const v=wordTier(r,w); if(v<0) return -1; if(v>t) t=v; } return t; }
+function narrowPool(){
+  const words=searchWords(q).words;
+  let pool=RECIPES.filter(shown);
+  if(favOnly) pool=pool.filter(r=>fav.includes(r.id));
+  if(quick) pool=pool.filter(r=>minutes(r)<=30);
+  if(prepOnly) pool=pool.filter(r=>PREP[r.id]&&PREP[r.id][0]);
+  if(lite) pool=pool.filter(isLight);
+  if(words.length) pool=pool.filter(r=>matchTier(r,words)>=0);
+  return pool;
+}
+function surprise(){
+  const msg=document.getElementById("surprise-msg");
+  let pool=narrowPool();
+  pool=filter==="all"?pool.filter(r=>["dinner","world","takeout","lunch"].includes(r.kind)):pool.filter(r=>inSec(r,filter));
+  if(pool.length>1) pool=pool.filter(r=>r.id!==lastPick);
+  if(!pool.length){ msg.hidden=false; msg.textContent="Nothing matches these filters, so there's nothing to pick from."; return; }
+  msg.hidden=true;
+  const r=pool[Math.floor(Math.random()*pool.length)]; lastPick=r.id; open(r.id);
+}
+/* what the Recipes tab is showing: the home page, one section, or a sorted list */
+const inSection=()=>filter!=="all"||!!sortBy;
+const tuckedHome=()=>inSection()||!!q;
+const plainHome=()=>filter==="all"&&!q&&!sortBy;
+function setList(f,s){
+  filter=f; sortBy=s||"";
+  document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f===filter)));
+  const sel=document.getElementById("sort"); sel.value=sortBy; sel.classList.toggle("on",!!sortBy);
+}
+function renderSecBar(n){
+  const bar=document.getElementById("secbar"), on=inSection(); bar.hidden=!on;
+  if(on){
+    const sec=MEALS.find(m=>m[0]===filter), sel=document.getElementById("sort"), how=sortBy&&sortBy!=="all"?" · "+sel.selectedOptions[0].textContent.replace("Sort: ",""):"";
+    document.getElementById("sec-name").textContent=sec?sec[1]:"All recipes";
+    document.getElementById("sec-count").textContent=n+(n===1?" recipe":" recipes")+how;
+  }
+  const t=tuckedHome(); document.getElementById("top").classList.toggle("tucked",t); document.body.classList.toggle("inlist",view==="recipes"&&t);
+  if(t&&!document.getElementById("looks").hidden) showLooks(false);
+}
+function leaveSection(){ q=""; document.getElementById("q").value=""; setList("all",""); renderList(); window.scrollTo(0,0); navRecord(); }
+function renderList(){
+  const list=document.getElementById("list");
+  const item=r=>{
+    const f=fav.includes(r.id), n=nut(r), meta=lovedTag(r)+(isLight(r)?"🪶 ":"")+(me.show&&n?kcal(n[0])+" cal · ":"")+esc(r.time);
+    return `<div class="item"><button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${meta}</span></span></button>`+cartBtn(r)+
+      `<button class="mini star${f?" on":""}" data-fav="${r.id}" aria-pressed="${f}" aria-label="${f?"Remove from favorites":"Add to favorites"}: ${esc(r.title)}">${f?"★":"☆"}</button></div>`;
+  };
+  const S=searchWords(q), words=S.words;
+  const all=filter==="all", narrowed=words.length||favOnly||quick||prepOnly||lite;
+  const pool=narrowPool(), count=pool.filter(r=>all||inSec(r,filter)).length;
+  renderSecBar(count); list.classList.remove("nolazy");
+  if(sortBy&&sortBy!=="all"){
+    const last=r=>{ const m=made[r.id]; return m&&m.length?m[m.length-1]:0; }, az=(a,b)=>a.title.localeCompare(b.title);
+    const rank=r=>({love:2,good:1,no:-1})[ratings[r.id]]||0; // Loved, then Good, then not rated yet, and Not again last
+    const rs=pool.filter(r=>all||inSec(r,filter)).sort(
+      sortBy==="cal"?(a,b)=>(nut(a)?nut(a)[0]:1e9)-(nut(b)?nut(b)[0]:1e9)||az(a,b):sortBy==="pro"?(a,b)=>(nut(b)?nut(b)[1]:-1)-(nut(a)?nut(a)[1]:-1)||az(a,b):sortBy==="quick"?(a,b)=>minutes(a)-minutes(b)||az(a,b):sortBy==="recent"?(a,b)=>last(b)-last(a)||az(a,b):sortBy==="new"?(a,b)=>(last(a)?1:0)-(last(b)?1:0)||az(a,b):sortBy==="loved"?(a,b)=>rank(b)-rank(a)||az(a,b):az);
+    const none=sortBy==="loved"&&!rs.some(r=>ratings[r.id]==="love")?`<p class="footnote">Nothing here is marked Loved yet. After you cook, tap “We made this today” and pick Loved it ♥.</p>`:"";
+    list.innerHTML=rs.length?fixedNote(S,q)+`<div class="group">${none}${rs.map(item).join("")}</div>`:`<p class="footnote">Nothing here matches these filters yet.</p>`;
+    sizeGuess(list); badge(); renderToday(); return;
+  }
+  let html;
+  const jumps=[], jumpId=l=>{ const id="j"+jumps.length; jumps.push([id,l]); return ` id="${id}"`; };
+  // "eggs", "peanut butter": say why there's none instead of showing near misses. A title with those exact words still shows ("egg roll")
+  const qf=fold(q).trim(), phraseHit=qf&&RECIPES.some(r=>shown(r)&&new RegExp("\\b"+qf.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b").test(fold(r.title)));
+  const onlyAllergen=words.length&&!/free/.test(qf)&&!phraseHit&&allergyNote(q)&&qf.split(/\s+/).length<=2;
+  if(onlyAllergen) html=allergyNote(q);
+  else if(words.length){
+    // one list without repeats: recipes named for it first, then ones that use it; your favorites and loved ones lead each group
+    const said=words.join(" "), starts=r=>{ const t=" "+fold(r.title).replace(/[^a-z0-9]+/g," "); return words.every(w=>t.includes(" "+w))?1:0; };
+    const pull=r=>(fav.includes(r.id)?2:0)+(({love:2,good:1,no:-1})[ratings[r.id]]||0);
+    const ranked=pool.filter(r=>all||inSec(r,filter)).map(r=>({r,t:matchTier(r,words),s:starts(r),p:pull(r)})).sort((a,b)=>a.t-b.t||b.s-a.s||b.p-a.p);
+    const named=ranked.filter(x=>x.t===0).map(x=>x.r), other=ranked.filter(x=>x.t>0).map(x=>x.r);
+    html=(named.length||other.length?fixedNote(S,q):"")+hpHit(q);
+    if(named.length) html+=`<div class="group"><h3 class="tabh" aria-level="2"><span>Called “${esc(said)}”</span></h3>${named.map(item).join("")}</div>`;
+    if(other.length) html+=`<div class="group"><h3 class="tabh" aria-level="2"><span>${named.length?"Other recipes with it":"Recipes with “"+esc(said)+"”"}</span></h3>${other.map(item).join("")}</div>`;
+  }
+  else if(all&&!narrowed&&sortBy!=="all"){
+    const cnt=k=>pool.filter(r=>inSec(r,k)).length;
+    html=DIR.map(([h,keys])=>`<div class="group"><h3 class="tabh" aria-level="2"><span>${esc(h)}</span></h3><div class="secgrid">${keys.map(k=>{ const m=MEALS.find(x=>x[0]===k); return `<button class="secard" data-f="${k}"><span class="secico" aria-hidden="true">${m[3]}</span><b>${esc(m[1])}</b><span>${cnt(k)} recipes</span></button>`; }).join("")}</div></div>`).join("")+
+      `<div class="dirfoot"><button class="act showall" id="show-all">Show all ${pool.length} recipes</button><button class="cando" data-v="checklist"><span class="cando-ico" aria-hidden="true">✅</span><span><b>Cooking checklist</b><span id="ck-sub">Tick off recipes as you try them</span></span></button></div>`;
+  } else html=MEALS.filter(([k])=>all||filter===k).map(([k,label])=>{
+    const rs=pool.filter(r=>inSec(r,k)), subh=l=>`<h4 class="sub"${all?"":jumpId(l)}>${esc(l)}</h4>`;
+    if(!rs.length) return (all||narrowed)?"":`<p class="footnote">No ${label.toLowerCase()} recipes yet.</p>`;
+    let body=rs.map(item).join("");
+    if(k==="dinner"){
+      const parts=SUBS.map(s=>[s,rs.filter(r=>SUB[r.id]===s)]).filter(x=>x[1].length), rest=rs.filter(r=>!SUB[r.id]);
+      body=parts.map(([s,l])=>`${subh(s)}${l.map(item).join("")}`).join("")+(rest.length&&parts.length?subh("More dinners"):"")+rest.map(item).join("");
+    }
+    if(k==="world") body=[...new Set(rs.map(r=>r.cuisine))].map(c=>`${subh(c)}${rs.filter(r=>r.cuisine===c).map(item).join("")}`).join("");
+    if(k==="cocktail"&&!narrowed) body=BAR+body;
+    if(SUBG[k]) body=(k==="holiday"&&!narrowed?HP_LINK:"")+SUBG[k].map(([l,fn])=>{ const g=rs.filter(fn); return g.length?`${subh(l)}${l.includes("Thanksgiving")&&!narrowed?THANKS:""}${g.map(item).join("")}`:""; }).join("");
+    return `<div class="group">${all?`<h3 class="tabh" aria-level="2"${sortBy==="all"?jumpId(label):""}><span>${esc(label)}</span></h3>`:""}${body}</div>`;
+  }).join("");
+  if(!html){
+    if(words.length) html=hpHit(q)+(allergyNote(q)||`<p class="footnote">No recipes match “${esc(q)}”${favOnly||quick||prepOnly||lite?" with these filters on":""}. Try an ingredient, like chicken or potato.</p>`);
+    else if(favOnly&&!fav.length) html=`<p class="footnote">No favorites yet. Tap the ☆ on any recipe to save it here.</p>`;
+    else if(lite&&filter!=="all"&&!RECIPES.some(r=>inSec(r,filter)&&isLight(r))) html=`<p class="footnote">Treats, drinks, snacks and sauces don't get the 🪶. To find the lightest ones, turn off Lighter and sort by Fewest calories.</p>`;
+    else html=`<p class="footnote">Nothing here matches these filters yet.</p>`;
+  }
+  if(hidden.length&&filter==="all"&&!narrowed) html+=`<details class="gd"><summary>Removed recipes (${hidden.length})</summary><div class="gdb view" style="gap:8px">${hidden.map(id=>RECIPES.find(r=>r.id===id)).map(r=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b><span>Removed</span></span></button><button class="mini" data-restore="${r.id}" aria-label="Put back ${esc(r.title)}">↩</button></div>`).join("")}</div></details>`;
+  const showJumps=inSection()&&!words.length&&jumps.length>=3&&count>=15;
+  if(showJumps){
+    html=`<nav class="filters jumps" aria-label="Jump to part of this list">${jumps.map(([id,l])=>`<button class="filter" data-jump="${id}">${esc(l)}</button>`).join("")}</nav>`+html;
+  }
+  list.innerHTML=html; sizeGuess(list);
+  badge(); renderToday();
+}
+/* speed: sections off screen aren't laid out until you scroll near them (content-visibility in styles.css).
+   Until then the page holds their place with a guess from how many rows they have, so the scrollbar and the
+   jump links are close; once a section has been drawn the browser remembers its real height. */
+function sizeGuess(root){
+  root.querySelectorAll(".group,.aisle").forEach(g=>{
+    const rows=g.querySelectorAll(".item,li").length, chips=g.querySelectorAll(".pchip").length, subs=g.querySelectorAll("h4.sub").length;
+    const h=g.classList.contains("group")?70*rows+40*subs+50:chips?25*chips+60:57*rows+50;
+    g.style.containIntrinsicSize="auto "+Math.max(120,h)+"px";
+  });
+}
+
+
+/* recently opened, kept on this phone: the last few recipes you looked at, so yesterday's is one tap away.
+   These buttons use data-recent, not data-id: Back finds your place in a list by its data-id rows, and a
+   second copy of a recipe above the list would send it to the wrong one. */
+const RECENT="recipebox.recent";
+let recent=[];
+try{ const a=JSON.parse(localStorage.getItem(RECENT)||"[]"); if(Array.isArray(a)) recent=a.filter(x=>typeof x==="string"&&okId(x)).slice(0,8); }catch(e){}
+function noteRecent(id){ recent=[id,...recent.filter(x=>x!==id)].slice(0,8); try{ localStorage.setItem(RECENT,JSON.stringify(recent)); }catch(e){} }
+const stepsDone=r=>r.steps.reduce((n,_,i)=>n+(checked[r.id+"s"+i]?1:0),0);
+// the recipe you're partway through: some steps ticked but not all, or one of its timers started. Ticks only last 12 hours.
+function cookingNow(){
+  if(Date.now()-cookAt>12*HOUR) return null;
+  const busy=r=>{ const n=stepsDone(r); return (n>0&&n<r.steps.length)||Object.values(timers).some(T=>T.rid===r.id&&(T.running||T.ringing||T.left!==T.total)); };
+  const seen=recent.map(id=>RECIPES.find(r=>r.id===id)).filter(r=>r&&shown(r));
+  return seen.find(busy)||RECIPES.find(r=>shown(r)&&!recent.includes(r.id)&&busy(r))||null;
+}
+function renderRecent(){
+  const kc=document.getElementById("keepcook"), rc=document.getElementById("recents"); if(!kc||!rc) return;
+  const home=plainHome(), r=home?cookingNow():null;
+  kc.hidden=!r;
+  if(r){ const n=stepsDone(r), T=Object.values(timers).find(t=>t.rid===r.id&&(t.running||t.ringing));
+    kc.dataset.recent=r.id;
+    kc.innerHTML=`<span class="cando-ico" aria-hidden="true">${ICONS[r.id]||"🍳"}</span><span><b>Keep cooking: ${esc(r.title)}</b><span>${n?`${n} of ${r.steps.length} steps done`:"Timer started"}${T?(T.ringing?" · timer done":" · timer running"):""} · tap to resume</span></span>`; }
+  const ids=home?recent.filter(id=>(!r||id!==r.id)&&RECIPES.some(x=>x.id===id&&shown(x))).slice(0,6):[];
+  rc.hidden=!ids.length;
+  rc.innerHTML=ids.length?`<span class="rc-lbl">Recent</span>`+ids.map(id=>`<button class="filter" data-recent="${id}"><span aria-hidden="true">${ICONS[id]||"🍽️"}</span> ${esc(titleOf(id))}</button>`).join(""):"";
+}
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-recent]"); if(b&&okId(b.dataset.recent)) open(b.dataset.recent); });
+
+/* a search for a holiday also offers that holiday's planner (data/holidays.js) */
+const HP_WORDS=[["reveyon",/r[eé]veyon|christmas eve/],["christmas",/christmas|xmas/],["newyear",/new year|joumou/],["superbowl",/super ?bowl|game day/],["valentines",/valentine/],
+  ["easter",/easter/],["cookout",/cookout|4th of july|fourth of july|july 4|independence day|memorial day|labor day/],["halloween",/halloween/],["thanksgiving",/thanksgiving|friendsgiving|turkey day/]];
+function hpHit(q){
+  const t=aliased(q), hit=HP_WORDS.find(([,re])=>re.test(t)), P=hit&&HOLIDAY_PLANS.find(x=>x.id===hit[0]); if(!P) return "";
+  return `<button class="cando hp-hit" data-v="holiday" data-hp="${P.id}"><span class="cando-ico" aria-hidden="true">${P.ico}</span><span><b>${P.id==="cookout"?"Cookout":esc(hpName(P,hpNext(P)))} planner</b><span>${P.id==="cookout"?"Memorial Day, the Fourth and Labor Day: menu, shopping and timing":"The menu, shopping list and when to cook each dish"}</span></span></button>`;
+}
+/* nothing found for something on her allergy list: say why, instead of a plain "no recipes" */
+const ALLERGY_Q=[[/shrimp|crab|lobster|shellfish|scallop|clam|mussel|oyster|crawfish|prawn|lanbi|conch/,"shellfish"],[/\bfish|salmon|tuna|\bcod\b|tilapia|\bbass\b|anchov|sardine|halibut|snapper|herring|aransò/,"fish"],
+  [/peanut|\bnuts?\b|almond|cashew|pecan|walnut|pistachio|hazelnut|macadamia/,"peanuts and tree nuts"],[/coconut/,"coconut"],[/sesame|tahini/,"sesame"],[/sunflower/,"sunflower"],
+  [/\bpeas?\b|pea protein|split pea/,"peas"],[/berr(?:y|ies)/,"berries"],[/\beggs?\b|omelet|frittata|quiche|meringue|deviled/,"eggs"]];
+function allergyNote(q){
+  const t=fold(q), hit=ALLERGY_Q.find(([re])=>re.test(t)); if(!hit) return "";
+  const what=hit[1], plural=/s$/.test(what)&&what!=="sesame";
+  return `<p class="footnote allergy-miss">🛡️ ${what[0].toUpperCase()+what.slice(1)} ${plural?"are":"is"} on her allergy list, so there's nothing with ${what==="eggs"?"egg":what} in the box${what==="eggs"?". Every recipe here is egg-free":""}. <button class="linkbtn" data-v="guide">See the full list</button></p>`;
+}

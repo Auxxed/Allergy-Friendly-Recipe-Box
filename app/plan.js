@@ -1,0 +1,264 @@
+for(const r of RECIPES) if(r.lite){ if(!PREP[r.id]&&PREP[r.lite]) PREP[r.id]=PREP[r.lite]; if(!ICONS[r.id]&&ICONS[r.lite]) ICONS[r.id]=ICONS[r.lite]; if(!SUB[r.id]&&SUB[r.lite]) SUB[r.id]=SUB[r.lite]; }
+function prepHTML(r){
+  const p=PREP[r.id]; if(!p) return "";
+  const [good,fridge,freezer,tip,counter]=p, rows=[];
+  if(counter) rows.push(["Counter or pantry",counter]);
+  if(fridge) rows.push(["Fridge",fridge]);
+  if(freezer||fridge) rows.push(["Freezer",freezer||"Not recommended"]);
+  const safe=fridge&&!["dessert","basic","snack","celebrate","drink","cocktail"].includes(r.kind);
+  return `<h3>🍱 Meal prep and storage</h3><p class="prep-verdict ${good?"ok":"no"}">${good?"Good for meal prep":"Best eaten fresh"}</p>`+
+    (rows.length?`<dl class="prep-dl">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`:"")+
+    `<p>${esc(tip)}</p>`+(safe?`<p class="footnote">Cool leftovers within 2 hours, keep them in shallow containers, and reheat until steaming hot (165°F).</p>`:"");
+}
+
+/* week planner */
+function dkey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function weekDays(){ const out=[], d=new Date(); d.setHours(12,0,0,0); for(let i=0;i<7;i++){ out.push(new Date(d)); d.setDate(d.getDate()+1); } return out; }
+function dayLabel(d,i){ const wd=d.toLocaleDateString(undefined,{weekday:"long"}); return i===0?"Today · "+wd:i===1?"Tomorrow · "+wd:wd+" · "+d.toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
+const titleOf=id=>{ const r=RECIPES.find(x=>x.id===id); return r?r.title:""; };
+/* the meal picker for a day of the week: search, then quick picks (favorites, recently made, ready from what's at home), then every section */
+let mp=null; // the open picker: {k: the day}
+// focus goes back to the day's "add" button, found fresh because adding a meal redraws the day
+const pickBtn=k=>[...document.querySelectorAll("[data-pick]")].find(x=>x.dataset.pick===k);
+const mpPool=()=>RECIPES.filter(r=>r.kind!==undefined&&shown(r)&&MEALS.some(([k])=>SEC[k].includes(r.kind)));
+function mpRow(r){
+  const n=nut(r), on=(week[mp.k]||[]).includes(r.id);
+  return `<div class="item"><button class="row" data-mp="${r.id}"${on?' aria-disabled="true"':""}>${badgeHTML(r)}<span><b>${esc(r.title)}</b>${loved(r)}<span class="meta">${on?"Already on this day · ":""}${me.show&&n?kcal(n[0])+" cal · ":""}${esc(r.time)}</span></span></button></div>`;
+}
+function renderPick(){
+  if(!mp) return;
+  const body=document.getElementById("mp-body"), n=document.getElementById("mp-n"), typed=document.getElementById("mp-q").value, S=searchWords(typed), words=S.words, pool=mpPool();
+  // recipes whose name matches come before ones that only match an ingredient
+  if(words.length){ const rs=pool.map(r=>({r,t:matchTier(r,words)})).filter(x=>x.t>=0).sort((a,b)=>a.t-b.t).map(x=>x.r), c=rs.length?rs.length+(rs.length>1?" recipes":" recipe"):"No recipes match";
+    n.textContent=c; body.innerHTML=`<h3 class="sub">${c}</h3>`+(rs.length?fixedNote(S,typed)+rs.map(mpRow).join(""):`<p class="footnote">Try an ingredient, like chicken or potato.</p>`); return; }
+  n.textContent="";
+  // a recipe shows in the first quick group it fits, so the three never repeat each other
+  const last=r=>{ const m=made[r.id]; return m&&m.length?m[m.length-1]:0; }, seen=new Set(), take=(rs,max)=>rs.filter(r=>!seen.has(r.id)).slice(0,max).filter(r=>seen.add(r.id));
+  const quick=[["★ Favorites",take(pool.filter(r=>fav.includes(r.id)),12)],["Recently made",take(pool.filter(last).sort((a,b)=>last(b)-last(a)),5)],
+    ["Ready from what's at home",haveInit?take(pool.filter(r=>!missingIn(r).need.length),5):[]]];
+  body.innerHTML=quick.filter(([,rs])=>rs.length).map(([h,rs])=>`<h3 class="sub">${h}</h3>${rs.map(mpRow).join("")}`).join("")+
+    `<h3 class="sub">Every recipe</h3>`+MEALS.map(([k,label,,ico])=>{ const rs=pool.filter(r=>SEC[k].includes(r.kind)); return rs.length?`<details class="gd"><summary><span><span aria-hidden="true">${ico}</span> ${esc(label)} <span class="footnote">${rs.length}</span></span></summary><div class="gdb">${rs.map(mpRow).join("")}</div></details>`:""; }).join("");
+}
+function openPick(k){
+  const i=weekDays().findIndex(d=>dkey(d)===k); if(i<0) return;
+  mp={k};
+  const left=me.show&&me.goal?me.goal-dayTotals(week[k]||[]).k:null;
+  document.getElementById("mp-sub").textContent="For "+dayLabel(weekDays()[i],i)+(left===null?"":left<0?` · ${kcal(-left)} cal over your goal`:` · ${kcal(left)} cal left`);
+  document.getElementById("mp-q").value=""; renderPick();
+  document.getElementById("mp-bg").hidden=false; const s=document.getElementById("mealpick"); s.hidden=false; document.getElementById("mp-body").scrollTop=0;
+  // with a mouse and keyboard, start in the search; on a phone, don't pop the keyboard over the quick picks
+  const fine=window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  try{ (fine?document.getElementById("mp-q"):s).focus({preventScroll:true}); }catch(e){}
+}
+function closePick(){
+  if(!mp) return; const ret=pickBtn(mp.k); mp=null;
+  document.getElementById("mealpick").hidden=true; document.getElementById("mp-bg").hidden=true;
+  if(ret) try{ ret.focus({preventScroll:true}); }catch(e){}
+}
+function pickMeal(id){
+  if(!mp||!okId(id)) return; const k=mp.k;
+  if((week[k]||[]).includes(id)){ toast("Already planned for that day"); return; }
+  (week[k]=week[k]||[]).push(id); save(); renderWeek(); closePick();
+  const i=weekDays().findIndex(d=>dkey(d)===k); toast("Planned "+titleOf(id)+" for "+dayWord(weekDays()[i],i));
+}
+// Tab stays inside an open sheet, wrapping at either end
+function trapTab(e,box){
+  const f=[...box.querySelectorAll("button,input,summary")].filter(x=>!x.disabled&&x.getClientRects().length&&(x.tagName==="SUMMARY"||!x.closest("details:not([open])"))); if(!f.length) return;
+  const a=f[0], z=f[f.length-1], at=document.activeElement;
+  if(!box.contains(at)||at===box){ e.preventDefault(); (e.shiftKey?z:a).focus(); }
+  else if(e.shiftKey&&at===a){ e.preventDefault(); z.focus(); }
+  else if(!e.shiftKey&&at===z){ e.preventDefault(); a.focus(); }
+}
+function dayTotals(ids){ let k=0, p=0, known=0; for(const id of ids){ const n=nut(RECIPES.find(x=>x.id===id)); if(n){ const m=por(id); k+=n[0]*m; p+=Math.round(n[1]*m); known++; } } return {k,p,known}; }
+function renderGoal(){
+  const el=document.getElementById("w-goal"); if(!el) return;
+  const where=meRef?"🔒 Only you see this. It's saved to your own Claude account, not the shared kitchen.":"🔒 Saved on this device only.";
+  if(goalEdit){
+    el.innerHTML=`<form class="goalcard g-form" id="g-form" autocomplete="off"><h3>🎯 Your daily goal</h3>`+
+      `<label for="g-cal">Calories a day<input type="number" id="g-cal" inputmode="numeric" min="800" max="6000" step="1" placeholder="1500" value="${me.goal||""}"></label>`+
+      `<label for="g-pro">Protein a day in grams (optional)<input type="number" id="g-pro" inputmode="numeric" min="0" max="400" step="1" placeholder="100" value="${me.pgoal||""}"></label>`+
+      `<label class="g-check"><input type="checkbox" id="g-show" ${me.show?"checked":""}>Show calories on recipes</label>`+
+      `<p class="footnote">${where}</p>`+
+      `<div class="actions"><button class="act primary" type="submit">Save</button><button class="act" type="button" id="g-cancel">Cancel</button>${me.goal?`<button class="act" type="button" id="g-clear">Remove goal</button>`:""}</div></form>`;
+    return;
+  }
+  if(!me.goal&&!goalMsg){ el.innerHTML=`<section class="goalcard slim"><div class="g-top"><h3>🎯 Daily calorie goal</h3><button class="linkbtn" id="g-edit">Set a goal</button></div></section>`; return; }
+  el.innerHTML=`<section class="goalcard"><div class="g-top"><h3>🎯 Your daily goal</h3><button class="linkbtn" id="g-edit">${me.goal?"Edit":"Set a goal"}</button></div>`+
+    (me.goal?`<p class="g-val"><b>${kcal(me.goal)}</b> cal a day${me.pgoal?` · <b>${me.pgoal}</b> g protein`:""}</p>`:`<p>Set a daily calorie goal to see how each planned day adds up and what's left.</p>`)+
+    (goalMsg?`<p class="status" role="status">${esc(goalMsg)}</p>`:"")+
+    `<p class="footnote">${where}</p><button class="g-swaps" data-v="swaps"><span>🥗 Lighter swaps and snacks</span><span aria-hidden="true">→</span></button></section>`;
+}
+/* Fill the week: one dinner for each empty day. Favorites and recipes we loved come first and ones made in the last
+   10 days wait their turn; weeknights get an hour or less with no marinating; the main ingredient changes
+   from one day to the next; holiday roasts, deep-frying and "Not again" recipes are left out. Undo puts it all back. */
+const proteinOf=r=>{ const n=r.ings.map(i=>i[3]).join(" ").toLowerCase().replace(/(chicken|beef) (broth|stock|bouillon)/g,"");
+  return /chicken|wings/.test(n)?"chicken":/turkey/.test(n)?"turkey":/beef|steak|chuck|brisket/.test(n)?"beef":/pork|\bham\b|chorizo|sausage/.test(n)?"pork":/lamb/.test(n)?"lamb":"veg"; };
+const totalMins=t=>{ t=t.replace(/½/g,".5"); let m=0; const h=t.match(/(\d+(?:\.\d+)?)\s*hr/), mm=t.match(/(\d+)\s*min/); if(h) m+=h[1]*60; if(mm) m+=+mm[1]; return m||60; };
+function fillScore(r){
+  let s=Math.random()*3;
+  if(fav.includes(r.id)) s+=3;
+  if(ratings[r.id]==="love") s+=3; else if(ratings[r.id]==="good") s+=1;
+  const last=(made[r.id]||[]).slice(-1)[0]; if(last&&Date.now()-last<10*864e5) s-=4;
+  if(isLight(r)) s+=.4; if((r.also||[]).includes("veggie")) s+=.3; if(r.kind==="lunch") s-=1;
+  return s;
+}
+// a holiday with a planner on this day (Halloween's is a candy guide, so dinner still happens as usual)
+const holidayOn=d=>{ const k=dkey(d); return (typeof HOLIDAY_PLANS==="undefined"?[]:HOLIDAY_PLANS).find(P=>{ const n=hpNext(P); return n&&dkey(n)===k; }); };
+let lastFill=null; // the last fill, in memory: what the week was before and what it picked, so "Different dinners" can roll again
+function fillWeek(avoid){
+  const days=weekDays(), empty=days.filter(d=>!(week[dkey(d)]||[]).length), bigDay=d=>{ const h=holidayOn(d); return h&&h.id!=="halloween"; };
+  if(!empty.length){ toast("Every day already has a meal"); return; }
+  const used=new Set(Object.values(week).flat()), base=r=>r.lite||r.id;
+  for(const id of [...used]){ const r=RECIPES.find(x=>x.id===id); if(r) used.add(base(r)); }
+  let pool=RECIPES.filter(r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="main"&&shown(r)&&ratings[r.id]!=="no"&&!["holiday","seasonal"].includes(r.kind)&&!isFried(r)&&!/day|overnight/.test(r.time)&&!used.has(r.id)&&!used.has(base(r))&&!(avoid&&avoid.has(r.id)))
+    .map(r=>({r,s:fillScore(r),p:proteinOf(r),m:totalMins(r.time),wait:/\+/.test(r.time)})).sort((a,b)=>b.s-a.s);
+  const prev=clone(week), protOn=d=>{ const ids=week[dkey(d)]||[]; return ids.map(id=>proteinOf(RECIPES.find(x=>x.id===id)||{ings:[]})); }, count={};
+  Object.values(week).flat().forEach(id=>{ const r=RECIPES.find(x=>x.id===id); if(r){ const p=proteinOf(r); count[p]=(count[p]||0)+1; } });
+  let n=0; const picks={};
+  for(const d of empty){
+    if(bigDay(d)) continue; // the holiday planner has that day's menu
+    const yd=new Date(d); yd.setDate(yd.getDate()-1); const H0=holidayOn(yd), soup="leftover-turkey-soup";
+    if(H0&&H0.id==="thanksgiving"&&hpSettings(H0).menu.includes(soup)&&!hidden.includes(soup)&&!used.has(soup)&&!Object.values(picks).includes(soup)){ week[dkey(d)]=[soup]; picks[dkey(d)]=soup; n++; continue; } // the day after: the leftovers soup from the planner
+    const tm=new Date(d); tm.setDate(tm.getDate()+1); const eve=bigDay(tm); // the day before a holiday is for prep, so dinner stays at 30 minutes
+    const wk=d.getDay()>=1&&d.getDay()<=5, near=[-1,1].flatMap(o=>{ const x=new Date(d); x.setDate(x.getDate()+o); return protOn(x); });
+    const ok=c=>(!wk||(c.m<=60&&!c.wait))&&c.m<=150&&(!eve||c.m<=30);
+    const soupy=t=>/soup|stew|chili|bouyon/i.test(t), nearSoup=[-1,1].some(o=>{ const x=new Date(d); x.setDate(x.getDate()+o); return (week[dkey(x)]||[]).some(id=>soupy(titleOf(id))); });
+    const pick=pool.find(c=>ok(c)&&!near.includes(c.p)&&(count[c.p]||0)<3&&!(nearSoup&&soupy(c.r.title)))||pool.find(c=>ok(c)&&!near.includes(c.p))||pool.find(ok);
+    if(!pick) continue;
+    week[dkey(d)]=[pick.r.id]; picks[dkey(d)]=pick.r.id; count[pick.p]=(count[pick.p]||0)+1; n++;
+    pool=pool.filter(c=>c!==pick&&base(c.r)!==base(pick.r));
+  }
+  if(!n){ toast("No more recipes fit those days"); return; }
+  const seen=new Set([...(avoid||[]),...Object.values(picks)]);
+  lastFill={prev,picks,avoid:seen.size>40?new Set(Object.values(picks)):seen};
+  save(); renderWeek();
+  toast(`Planned ${n} dinner${n>1?"s":""}`,"Undo",()=>{ week=prev; lastFill=null; save(); if(view==="plan") renderWeek(); });
+}
+// roll the last fill again with dinners it hasn't offered yet; only while those picks are still untouched
+const freshFill=()=>!!lastFill&&Object.entries(lastFill.picks).every(([k,id])=>(week[k]||[]).length===1&&week[k][0]===id);
+function refillWeek(){ if(!freshFill()) return; week=clone(lastFill.prev); fillWeek(lastFill.avoid); }
+function renderWeek(){
+  renderGoal();
+  const bigs=weekDays().map(d=>[d,holidayOn(d)]).filter(([d,H])=>H&&H.id!=="halloween"&&!(week[dkey(d)]||[]).length).map(([d,H])=>hpName(H,d));
+  const free=weekDays().filter(d=>!(week[dkey(d)]||[]).length&&!(holidayOn(d)&&holidayOn(d).id!=="halloween")).length, nf=freshFill()?Object.keys(lastFill.picks).length:0;
+  document.getElementById("w-body").innerHTML=(nf&&!free?`<button class="cando" id="w-refill"><span class="cando-ico" aria-hidden="true">🔀</span><span><b>Different dinners</b><span>Swap ${nf===1?"the new pick":"all "+nf+" new picks"} for ones it hasn't suggested yet</span></span></button>`:"")+(free?`<button class="cando" id="w-fill"><span class="cando-ico" aria-hidden="true">✨</span><span><b>Fill ${free===7?"the week":free+" empty "+(free>1?"days":"day")} with dinners</b><span>Our favorites first, quick ones on weeknights, a different main every day${bigs.length?`. ${esc(bigs.join(" and "))} ${bigs.length>1?"stay":"stays"} with ${bigs.length>1?"their planners":"its planner"}`:""}</span></span></button>`:"")+weekDays().map((d,i)=>{
+    const k=dkey(d), ids=week[k]||[], label=dayLabel(d,i), t=dayTotals(ids), H=holidayOn(d);
+    const hday=H?`<button class="hpday" data-v="holiday" data-hp="${H.id}"><span aria-hidden="true">${H.ico}</span> ${esc(hpName(H,d))} · open the planner</button>`:"";
+    const meals=ids.map((id,j)=>{ const n=nut(RECIPES.find(x=>x.id===id)), to=weekDays().map((d2,i2)=>[dkey(d2),dayLabel(d2,i2)]).filter(([k2])=>k2!==k&&!(week[k2]||[]).includes(id)); return `<div class="dmeal"><button class="plname" data-id="${id}">${ICONS[id]||""} ${esc(titleOf(id))}</button>${me.show&&n?`<span class="mcal">${por(id)!==1?"×"+fmt(por(id))+" · ":""}${kcal(n[0]*por(id))} cal</span>`:"<span></span>"}<label class="mini movebtn"><span aria-hidden="true">⇄</span><select data-move="${k}|${id}" aria-label="Move ${esc(titleOf(id))} to another day"><option value="">Move to…</option>${to.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("")}</select></label><button class="mini" data-unplan="${k}|${j}" aria-label="Remove ${esc(titleOf(id))} from ${esc(label)}">✕</button></div>`; }).join("");
+    let tot="", meter="";
+    if(me.show&&t.known){
+      tot=`<span class="daytot"><b>${kcal(t.k)}</b> cal</span>`;
+      if(me.goal){
+        const left=me.goal-t.k, over=left<0;
+        meter=`<div class="meter${over?" over":""}" role="img" aria-label="${kcal(t.k)} of ${kcal(me.goal)} calories planned"><span style="width:${Math.min(100,Math.round(t.k/me.goal*100))}%"></span></div>`+
+          `<p class="daynote${over?" over":""}">${over?`${kcal(-left)} cal over your goal`:`${kcal(left)} cal left`} · ${t.p} g protein${me.pgoal?` of ${me.pgoal}`:""}</p>`;
+      }
+    }
+    if(!ids.length) return `<div class="day free"><div class="dayhead"><h3>${esc(label)}</h3><button class="addchip" data-pick="${k}" aria-haspopup="dialog" aria-label="Add a meal to ${esc(label)}">+ Add a meal</button></div>${hday}</div>`;
+    return `<div class="day"><div class="dayhead"><h3>${esc(label)}</h3>${tot}</div>${hday}${meter}<div class="dmeals">${meals}</div><button class="daypick" data-pick="${k}" aria-haspopup="dialog" aria-label="Add another meal to ${esc(label)}">+ Add another meal…</button></div>`;
+  }).join("")+(me.show?`<p class="footnote">Day totals count how much you usually eat of each recipe: 1 serving, unless you change it under the calories on the recipe page.</p>`:"");
+}
+function weekToList(){
+  const count={};
+  for(const d of weekDays()) for(const id of (week[dkey(d)]||[])) count[id]=(count[id]||0)+1;
+  let n=0;
+  for(const id in count){
+    const r=RECIPES.find(x=>x.id===id), target=Math.min(planMax(r),r.base*count[id]), p=plan.find(x=>x.id===id);
+    if(p){ if(p.serv<target) p.serv=target; } else plan.push({id,serv:target,at:Date.now()+n});
+    n++;
+  }
+  save(); badge();
+  if(n) toast(`Added ${n} recipe${n>1?"s":""} to the shopping list`,"View list",()=>show("list"));
+  else toast("Nothing is planned this week yet");
+}
+function renderToday(){
+  const el=document.getElementById("today"), ids=week[dkey(new Date())]||[];
+  el.hidden=!ids.length||!plainHome();
+  if(ids.length){ const t=dayTotals(ids), one=ids.length===1;
+    if(one){ el.dataset.id=ids[0]; delete el.dataset.v; } else { el.dataset.v="plan"; delete el.dataset.id; }
+    el.innerHTML=`<span class="cando-ico" aria-hidden="true">🗓️</span><span><b>Today: ${esc(ids.map(titleOf).join(" + "))}</b><span>${me.show&&t.known?`${kcal(t.k)} cal planned${me.goal?` of ${kcal(me.goal)}`:""} · ${one?"tap to open it":"tap to see the week"}`:one?"Tap to open it.":"Tap to see the rest of the week."}</span></span>`; }
+  const cs=document.getElementById("ck-sub"); if(cs){ const rs=RECIPES.filter(shown), n=rs.filter(madeIt).length; cs.textContent=n?`${n} of ${rs.length} cooked`:"Tick off recipes as you try them"; }
+  renderTonight(); renderSeason(); renderRecent();
+  { const d=document.getElementById("duo"); if(d) d.classList.toggle("away",!plainHome()||!document.getElementById("tonight").hidden); } // Make tonight has its own link to the pantry
+}
+/* coming up: the next holiday with a planner (data/holidays.js), from 4 weeks out (3 for cookouts) through the day itself.
+   Tapping the card opens that holiday's planner. */
+function nextHoliday(){
+  const up=HOLIDAY_PLANS.map(P=>({P,days:hpDays(P)})).filter(h=>h.days>=0&&h.days<=(h.P.lead||28)).sort((a,b)=>a.days-b.days);
+  return up[0]||null;
+}
+function renderSeason(){
+  const el=document.getElementById("season"), h=plainHome()?nextHoliday():null; // like Make tonight: only on the plain home list
+  el.hidden=!h; if(!h) return;
+  const d=hpNext(h.P), when=h.days===0?"Today":h.days===1?"Tomorrow":`In ${h.days} days · ${d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}`;
+  el.dataset.season=h.P.id;
+  el.innerHTML=`<span class="cando-ico" aria-hidden="true">${h.P.ico}</span><span><b>Coming up: ${esc(hpName(h.P,d))}</b><span>${when} · ${hpCardLine(h.P)}</span></span>`;
+}
+function seasonGo(id){ hpUse(id); show("holiday"); }
+/* cooking checklist: every recipe, ticked once we've made it (the same record as "We made this today") */
+let ckFilter="all";
+const madeIt=r=>(made[r.id]||[]).length>0;
+function renderChecklist(){ renderChecklistInner(); sizeGuess(document.getElementById("ck-body")); }
+function renderChecklistInner(){
+  const rs=RECIPES.filter(shown), n=rs.filter(madeIt).length, pct=rs.length?Math.round(n/rs.length*100):0;
+  document.getElementById("ck-prog").innerHTML=`<div class="g-top"><h3>🍳 Our progress</h3><span class="ck-pct">${pct}%</span></div><p class="g-val"><b>${n}</b> of ${rs.length} recipes cooked</p><div class="meter" style="align-self:stretch"><span style="width:${pct}%"></span></div><p class="footnote">${n===rs.length?"You've made every recipe in the box! 🎉":n?`${rs.length-n} left to try.`:"Nothing ticked yet. Start with the ones you've already made."}</p>`;
+  document.querySelectorAll("[data-ckf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ckf===ckFilter)));
+  const row=r=>{ const ts=made[r.id]||[], last=ts[ts.length-1];
+    return `<li class="xi"><label><input type="checkbox" data-ck="${r.id}" ${last?"checked":""}><span>${ICONS[r.id]||"🍽️"} ${esc(r.title)}${last?`<small>Made ${ts.length===1?"once":ts.length+" times"} · last on ${shortDate(last)}</small>`:""}</span></label><button class="mini" data-id="${r.id}" aria-label="Open ${esc(r.title)}">›</button></li>`; };
+  const html=MEALS.map(([,label,kinds,ico])=>{
+    const g=rs.filter(r=>kinds.includes(r.kind)); if(!g.length) return "";
+    const d=g.filter(madeIt).length, pick=g.filter(r=>ckFilter==="all"||(ckFilter==="done")===madeIt(r)).sort((a,b)=>a.title.localeCompare(b.title));
+    return pick.length?`<div class="aisle"><h3>${ico} ${esc(label)} · ${d} of ${g.length}</h3><ul class="ings ck">${pick.map(row).join("")}</ul></div>`:"";
+  }).join("");
+  document.getElementById("ck-body").innerHTML=html||`<p class="footnote">${ckFilter==="todo"?"Nothing left to try. You've made everything!":"Nothing ticked yet. Tick a recipe once you've made it."}</p>`;
+}
+const dayWord=(d,i)=>i===0?"today":i===1?"tomorrow":d.toLocaleDateString(undefined,{weekday:"long"});
+function renderPlanned(){
+  const el=document.getElementById("d-planned"), days=weekDays().map((d,i)=>[d,i]).filter(([d])=>(week[dkey(d)]||[]).includes(cur.id));
+  el.hidden=!days.length;
+  el.textContent=days.length?"🗓️ Planned for "+days.map(([d,i])=>dayWord(d,i)).join(", "):"";
+}
+
+/* "How did it go?": after "We made this today", a rating and one line that joins our notes. Only in memory, and dismissible */
+let howgo=null; // {id, line: the line it added to the notes, so typing more replaces it instead of piling up}
+const howgoHTML=(r,pre)=>`<div class="hg-head"><b id="${pre}-hg-h">How did it go?</b><button class="linkbtn" data-hgx>${ratings[r.id]?"Done":"Not now"}</button></div>`+
+  `<div class="pchips" role="group" aria-labelledby="${pre}-hg-h">${RATES.map(([k,l])=>`<button class="pchip" data-rate="${k}" aria-pressed="${ratings[r.id]===k}">${l}</button>`).join("")}</div>`+
+  `<input class="search" data-hgnote id="${pre}-hg-note" maxlength="120" value="${esc(howgo.line)}" placeholder="A line for next time (optional)" aria-label="A line for next time, added to our notes" autocomplete="off" enterkeyhint="done">`;
+function rateIt(k){
+  const id=cur.id; if(ratings[id]===k) delete ratings[id]; else ratings[id]=k; save();
+  // redrawn in place, so the tapped button keeps focus
+  document.querySelectorAll(".howgo [data-rate]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.rate===ratings[id])));
+  document.querySelectorAll(".howgo [data-hgx]").forEach(x=>{ x.textContent=ratings[id]?"Done":"Not now"; });
+  renderMine();
+}
+function hgNote(v){
+  if(!howgo||howgo.id!==cur.id) return;
+  const id=cur.id, was=notes[id]||"", old=howgo.line, line=v.trim();
+  // take back what this box added last time (if the note still ends with it), then add the new line under the rest
+  const base=old&&was.endsWith(old)?was.slice(0,-old.length).replace(/\s+$/,""):was;
+  const n=base.trim()&&line?base.replace(/\s+$/,"")+"\n"+line:base.trim()?base:line;
+  howgo.line=line; if(n.trim()) notes[id]=n; else delete notes[id]; save();
+  const ta=document.getElementById("d-mynote"); if(ta.dataset.rid===id) ta.value=notes[id]||"";
+  renderMine();
+  // the box is drawn twice (cooking mode and the recipe page): keep the other copy in step, or typing there would replace this line with an old one
+  document.querySelectorAll(".howgo [data-hgnote]").forEach(x=>{ if(x.value!==v) x.value=v; });
+}
+function closeHowgo(){
+  if(!howgo) return; howgo=null; const inCook=view==="cook";
+  if(inCook) renderCook(); else renderMine();
+  const b=document.getElementById(inCook?"c-made":"d-made"); if(b) try{ b.focus({preventScroll:true}); }catch(e){}
+}
+/* our notes and the last time we made it */
+function renderMine(){
+  const r=cur, list=made[r.id]||[], last=list[list.length-1], today=!!last&&new Date(last).toDateString()===new Date().toDateString();
+  const bm=document.getElementById("d-made"), mine=document.getElementById("d-mine"), note=notes[r.id];
+  document.getElementById("d-made-info").textContent=last?`Made ${list.length===1?"once":list.length+" times"} · last on ${shortDate(last)}`:"Not made yet";
+  bm.textContent=today?"✓ Made today (tap to undo)":"✓ We made this today"; bm.className="act"+(today?" on":""); bm.setAttribute("aria-pressed",String(today));
+  const rt=rateTxt(r.id), when=[last?"Last made "+shortDate(last):"",rt].filter(Boolean).join(" · ");
+  mine.hidden=!note&&!when;
+  mine.textContent=(note?"📝 "+note.trim():"")+(note&&when?"\n":"")+when;
+  if(howgo&&howgo.id!==r.id) howgo=null; // it belongs to the recipe it was opened on
+  const hg=document.getElementById("d-howgo"); hg.hidden=!howgo;
+  if(!howgo) hg.innerHTML=""; else if(!hg.innerHTML) hg.innerHTML=howgoHTML(r,"d");
+}
+

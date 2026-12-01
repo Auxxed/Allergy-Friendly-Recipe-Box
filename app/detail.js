@@ -1,0 +1,434 @@
+const tipHTML=t=>`<details class="gd" id="tip-${t.id}"><summary>${esc(t.t)}</summary><div class="gdb"><p>${esc(t.b)}</p></div></details>`;
+function renderTips(){
+  const groups=[...new Set(TIPS.map(t=>t.g))];
+  document.getElementById("tips-body").innerHTML=groups.map(g=>`<section><h3>${esc(g)}</h3><div class="gdlist">${TIPS.filter(t=>t.g===g).map(tipHTML).join("")}</div></section>`).join("")+
+    `<p class="footnote">Want a technique explained? Ask Claude to add it to the tips.</p>`;
+}
+const TOOL_BASIC=new Set(["knife","measure","bowls","spoon"]);
+const TOOLS_OPT={slow:/slow cooker|crock ?pot/,pressure:/pressure cooker|instant pot/,airfryer:/air fryer/,stick:/stick blender|immersion blender/};
+const toolCache={};
+function toolsOf(r){
+  if(toolCache[r.id]) return toolCache[r.id];
+  const steps=r.steps.map(x=>x[0]+". "+x[1]).join(" ").toLowerCase(), names=r.ings.map(i=>i[3].toLowerCase()).join(" | "),
+    units=r.ings.map(i=>i[2]).join(" "), notes=r.notes.join(" ").toLowerCase();
+  const need=[], opt=[];
+  for(const t of TOOLS){
+    if(t.k&&!t.k.test(r.kind)) continue;
+    const tx=t.s==="units"?units:t.s==="steps"?steps:steps+" | "+names;
+    if(t.re.test(tx)&&!(t.x&&t.x.test(tx))) need.push(t.id);
+    else if(TOOLS_OPT[t.id]&&TOOLS_OPT[t.id].test(notes)) opt.push(t.id);
+  }
+  return toolCache[r.id]={need,opt};
+}
+const TOOL_BY=Object.fromEntries(TOOLS.map(t=>[t.id,t]));
+const TSTORE="recipebox.tools";
+let toolHave=new Set(), toolsMissingOnly=false, toolsBack="tips";
+try{ const a=JSON.parse(localStorage.getItem(TSTORE)||"[]"); if(Array.isArray(a)) toolHave=new Set(a.filter(x=>typeof x==="string")); }catch(e){}
+function saveTools(){ try{ localStorage.setItem(TSTORE,JSON.stringify([...toolHave])); }catch(e){} }
+function toolsLine(r){
+  const {need,opt}=toolsOf(r), main=need.filter(id=>!TOOL_BASIC.has(id)), miss=main.filter(id=>toolHave.size&&!toolHave.has(id));
+  if(!main.length&&!opt.length) return "";
+  const nm=id=>esc(TOOL_BY[id].n), got=main.filter(id=>!miss.includes(id));
+  return `<p class="toolline"><b>🍳 You'll need</b> ${main.length?main.map(nm).join(", "):"just the basics"}`+
+    (miss.length?`<span class="tlmiss">Still need to get: ${miss.map(nm).join(", ")}</span>`:"")+
+    (opt.length?`<span class="tlopt">Also works with: ${opt.map(id=>esc(TOOL_BY[id].n)).join(", ")}</span>`:"")+
+    ` <button class="linkbtn" data-v="tools">All our tools →</button></p>`;
+}
+function renderTools(){
+  const shown=RECIPES.filter(r=>!hidden.includes(r.id)), uses={}, opts={};
+  for(const r of shown){ const t=toolsOf(r); t.need.forEach(id=>(uses[id]=uses[id]||[]).push(r)); t.opt.forEach(id=>(opts[id]=opts[id]||[]).push(r)); }
+  const list=TOOLS.filter(t=>uses[t.id]||opts[t.id]), groups=[...new Set(list.map(t=>t.g))];
+  const total=list.length, have=list.filter(t=>toolHave.has(t.id)).length;
+  document.getElementById("to-sum").innerHTML=`<span><b>${have}</b> of <b>${total}</b> tools on hand</span>`+
+    `<button class="pchip" id="to-miss" aria-pressed="${toolsMissingOnly}">Only what we still need</button>`;
+  const row=t=>{
+    const rs=(uses[t.id]||[]).slice().sort((a,b)=>a.title.localeCompare(b.title)), os=(opts[t.id]||[]), on=toolHave.has(t.id);
+    const cnt=rs.length?(TOOL_BASIC.has(t.id)?`Used in almost every recipe`:`Used in ${rs.length} recipe${rs.length>1?"s":""}`):`Optional in ${os.length} recipe${os.length>1?"s":""}`;
+    const links=(rs.length&&!TOOL_BASIC.has(t.id)?rs:os).map(r=>`<li><button class="linkbtn" data-id="${r.id}">${esc(r.title)}</button></li>`).join("");
+    return `<li class="toolrow${on?" have":""}"><label class="toolck"><input type="checkbox" data-tool="${t.id}" ${on?"checked":""}><span class="tool-ico" aria-hidden="true">${t.ico}</span><span><b>${esc(t.n)}</b><small>${cnt}</small></span></label>`+
+      ((links||t.tip)?`<details class="tooldet"><summary>${links?(t.tip?"Tip and recipes":"Recipes"):"Tip"}</summary>${t.tip?`<p>${esc(t.tip)}</p>`:""}${links?`<ul>${links}</ul>`:""}</details>`:"")+`</li>`;
+  };
+  const body=groups.map(g=>{
+    const ts=list.filter(t=>t.g===g&&(!toolsMissingOnly||!toolHave.has(t.id)));
+    if(!ts.length) return "";
+    const h=list.filter(t=>t.g===g&&toolHave.has(t.id)).length, n=list.filter(t=>t.g===g).length;
+    return `<section><h3>${esc(g)} <span class="tcount">${h} of ${n}</span></h3><ul class="toollist">${ts.map(row).join("")}</ul></section>`;
+  }).join("");
+  document.getElementById("to-body").innerHTML=body||`<div class="empty"><p>🎉 We have everything the recipes call for.</p></div>`;
+}
+function tipsFor(r){
+  const x=(r.steps.map(s=>s[0]+" "+s[1]).join(" ")+" "+r.ings.map(i=>i[3]).join(" ")+" "+r.notes.join(" "));
+  return TIPS.filter(t=>t.m&&(typeof t.m==="function"?t.m(r,x):t.m.test(x))).slice(0,5);
+}
+
+/* pan sizes: a recipe with `pans` gets a button per pan. Choosing one sets the servings to match (base × k),
+   and can swap in its own yield, time, step text/timers, fixed ingredient amounts and ingredient names. */
+function activePan(r){ return r&&r.pans?(r.pans.find(p=>Math.round(r.base*p.k)===serv)||null):null; }
+function syncPan(r){
+  if(!r||!r.pans) return;
+  if(!r._o) r._o={steps:r.steps};
+  const p=activePan(r), ov=p&&p.steps;
+  r.steps=ov?r._o.steps.map((s,i)=>ov[i]?[s[0],ov[i][0],ov[i][1]]:s):r._o.steps;
+}
+function amounts(r,s){
+  const k=(s||serv)/r.base, m={}, p=(s&&s!==serv)?{}:activePan(r)||{};
+  r.ings.forEach(g=>{
+    const [id,a,u,n,o]=g, fixed=p.fixed&&p.fixed[id]!=null, x=fixed?p.fixed[id]:qtyFor(g,k), same=fixed||Math.abs(x-a)<1e-9;
+    let amt=same?(fmt(x)+" "+unitLabel(u,x)).trim():scaledAmt(x,u,n), name=(p.names&&p.names[id])||(o&&o.pl&&x>a+1e-9?o.pl:n);
+    // bitters: past a few dashes, measure with a spoon (a dash is about 1/8 tsp)
+    if(!u&&!same&&/^dash(es)?\s/i.test(n)){ if(x>=8){ amt=scaledAmt(x/8,"tsp",n); name=n.replace(/^dash(es)?\s+/i,""); } else if(x>1.0001) name=n.replace(/^dash\s/i,"dashes "); }
+    m[id]={amt,name};
+  });
+  return m;
+}
+// single cocktails scaled up: the list shows the whole batch, the steps still build one glass
+const perGlass=r=>r.kind==="cocktail"&&r.base===1&&serv>1;
+const stepAmts=(r,A)=>perGlass(r)?amounts(r,r.base):A;
+// a scaled amount in the unit a cook would reach for: 48 tbsp is 3 cups, 1/24 cup is 2 tsp, 8 pinches is 1/2 tsp
+function scaledAmt(x,u,n){
+  const S=(v,un)=>(fmt(v)+" "+unitLabel(un,Math.round(v*8)/8)).trim();
+  // spirits and mixers: fl oz for a few drinks, cups once it's a pitcher (8 fl oz = 1 cup)
+  if(u==="fl oz") return x<8-1e-9?S(x,"fl oz"):S(x/8,"cup");
+  if(u in VOL){
+    const t=x*VOL[u];
+    if(t<.1) return "a pinch";
+    // under a cup, ⅜ or ⅝ cup isn't on a measuring cup, so say it in tablespoons
+    if(t>=12) return t<46&&/[⅛⅜⅝⅞]/.test(fmt(t/48))?S(t/3,"tbsp"):S(t/48,"cup");
+    if(t>=3){ const tb=t/3, w=Math.floor(tb+1e-9), r=t-3*w; return Math.abs(tb*2-Math.round(tb*2))<.09?S(tb,"tbsp"):w+" tbsp + "+S(r,"tsp"); }
+    return S(t,"tsp");
+  }
+  if(u==="oz"&&x>=16&&!/canned|\bcans?\b/i.test(n)) return S(x/16,"lb");
+  if(u==="lb"&&x<.75) return S(Math.max(.5,Math.round(x*16*2)/2),"oz");
+  return S(x,u);
+}
+
+function setHidden(id,on){
+  hidden=hidden.filter(x=>x!==id);
+  if(on){ hidden.push(id); plan=plan.filter(p=>p.id!==id); for(const k in week){ week[k]=week[k].filter(x=>x!==id); if(!week[k].length) delete week[k]; } }
+  save(); badge();
+}
+const shown=r=>!hidden.includes(r.id);
+// the recipe page's toolbar: an icon over a short label, pressed when it's on
+function setTool(el,ico,lbl,on){
+  el.querySelector(".tool-ico").textContent=ico; el.querySelector(".tool-lbl").textContent=lbl;
+  el.classList.toggle("on",!!on); if(el.tagName==="BUTTON") el.setAttribute("aria-pressed",String(!!on));
+}
+// the allergy rows under "Before you cook": the same words on the recipe page and in cooking mode
+const alertHTML=(ico,head,items,extra)=>`<summary><span aria-hidden="true">${ico}</span><span><b>${head}:</b> ${items.map(([n])=>esc(n)).join(" · ")}</span></summary><ul>${items.map(([n,,why])=>`<li><b>${esc(cap(n))}.</b> ${esc(why)}${extra?extra(n):""}</li>`).join("")}</ul>`;
+// a label we've already read on a brand we buy goes last and says so, so the ones nobody has checked lead the row
+const vettedFor=n=>{ const ss=Object.values(ST_KEY).filter(s=>s.lab===n); return ss.length?brands.filter(b=>ss.includes(stapleOf(b.i))):[]; };
+// butter and oil are on almost every recipe, and the rule never changes (real butter; olive or canola oil), so they get a
+// calm "Our staples" line instead of the warning color. A warning on every recipe stops being read, and the real ones matter.
+const QUIET={butter:"real butter",oil:"olive or canola oil"};
+// on the page, the label checks also cover whatever is standing in for a missing ingredient right now
+const pageLabels=r=>[...labelsFor(r),...swapLabels(r)];
+const labelRows=r=>pageLabels(r).filter(l=>!QUIET[l[0]]).map(l=>[l,vettedFor(l[0]).length?1:0]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+function labelBox(r){
+  const L=labelRows(r), Q=pageLabels(r).filter(l=>QUIET[l[0]]), SW=swapLabels(r);
+  if(!L.length&&!Q.length) return "";
+  const li=l=>`<li><b>${esc(cap(l[0]))}.</b> ${esc(l[2])}${SW.includes(l)?' <small class="st-lab">For the swap you\'re making.</small>':""}${labelExtra(l[0])}</li>`;
+  const sum=L.length?`<summary><span aria-hidden="true">🏷️</span><span><b>Check labels:</b> ${L.map(([n])=>esc(n)).join(" · ")}</span></summary>`
+    :`<summary><span aria-hidden="true">🧈</span><span><b>Our staples:</b> ${Q.map(([n])=>esc(QUIET[n])).join(" · ")}</span></summary>`;
+  return sum+`<ul>${L.map(li).join("")}${Q.map(li).join("")}</ul>`;
+}
+const labelExtra=n=>{ const v=vettedFor(n), old=Date.now()-182*864e5; return v.length?` <small class="st-ok">✓ We use ${esc(v.map(b=>b.b).join(" or "))}.${v.some(b=>b.t<old)?' <span class="stale">Time to recheck the label.</span>':""}</small>`:""; };
+// a recipe's notes, word for word: some carry cautions that the label checks don't cover
+const noteRowHTML=r=>`<summary><span aria-hidden="true">📝</span><span><b>Notes:</b> ${r.notes.length} to read</span></summary><ul>${r.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`;
+function renderDetail(){
+  { const bh=document.getElementById("d-hide"), h=hidden.includes(cur.id); bh.textContent=h?"↩ Put back in our box":"🗑 Remove recipe"; }
+  const r=cur, A=amounts(r), pan=activePan(r); syncPan(r);
+  { const pe=document.getElementById("d-pans"); pe.hidden=!r.pans;
+    pe.innerHTML=r.pans?`<span class="plbl">Pan size</span>`+r.pans.map((p,i)=>`<button class="pchip" data-pan="${i}" aria-pressed="${pan===p}">${esc(p.n)} pan</button>`).join(""):""; }
+  { const im=document.getElementById("d-photo"), p=photos[r.id]; im.hidden=!p; if(p) im.src=p; else im.removeAttribute("src");
+    document.getElementById("d-photo-lbl").textContent=p?"📷 Change photo":"📷 Add photo"; document.getElementById("d-photo-del").hidden=!p;
+    // no photo yet: no big box above the title (it pushed the ingredients off a phone screen); adding one is in ⋯ and under Our notes
+    document.getElementById("d-photo-pick").textContent=p?"📷 Change photo":"📷 Add a photo"; }
+  document.getElementById("d-kind").textContent=(r.cuisine?r.cuisine+" · "+(r.kind==="world"?"Dinner":MEAL_LABEL[r.kind]):MEAL_LABEL[r.kind])+(r.lite?" · Lighter version":"");
+  document.getElementById("d-title").textContent=r.title;
+  { const nn=nut(r); document.getElementById("d-facts").textContent="⏱ "+((pan&&pan.time)||r.time)+" · "+(r.kind==="basic"?r.yield:"Serves "+(pan?serv:r.base))+(me.show&&nn?" · "+kcal(nn[0])+" cal":""); }
+  document.getElementById("d-asktool").hidden=!sampler;
+  document.getElementById("d-desc").textContent=r.desc;
+  document.getElementById("d-tools").innerHTML=toolsLine(r);
+  renderPairs(r);
+  renderNutri();
+  const f=fav.includes(r.id), c=inPlan(r.id), ba=document.getElementById("d-awake"), am=document.getElementById("d-awake-msg");
+  setTool(document.getElementById("d-fav"),f?"★":"☆","Favorite",f);
+  setTool(document.getElementById("d-plan"),"🛒",c?"On the list":"Add to list",c);
+  ba.textContent=stayAwake?"✓ Screen stays on":"🔆 Keep screen on"; ba.className="chipbtn"+(stayAwake?" on":""); ba.setAttribute("aria-pressed",String(stayAwake));
+  am.hidden=!awakeMsg; am.textContent=awakeMsg;
+  const ta=document.getElementById("d-mynote");
+  const fresh=ta.dataset.shown!==r.id; ta.dataset.shown=r.id; // a change from another phone redraws these, but must not fold or unfold anything
+  if(ta.dataset.rid!==r.id){
+    ta.value=notes[r.id]||""; ta.dataset.rid=r.id;
+    const tips=tipsFor(r), ts=document.getElementById("d-tips-sec");
+    ts.hidden=!tips.length; document.getElementById("d-tips").innerHTML=tips.map(tipHTML).join("");
+    document.getElementById("d-prep").innerHTML=prepHTML(r);
+    document.getElementById("d-notes").hidden=!r.notes.length;
+    const K=checksFor(r), kb=document.getElementById("d-checks");
+    kb.hidden=!K.length; if(fresh) kb.open=true;
+    kb.innerHTML=K.length?alertHTML("⚠️","Check with her",K):"";
+    const NR=document.getElementById("d-noterow");
+    NR.hidden=!r.notes.length; if(fresh) NR.open=false; NR.innerHTML=r.notes.length?noteRowHTML(r):"";
+    document.getElementById("d-alerts").hidden=!labelsFor(r).length&&!K.length&&!r.notes.length;
+    document.getElementById("d-notes-box").hidden=!r.notes.length;
+    document.getElementById("d-planday").innerHTML=`<option value="">🗓️ Plan for a day…</option>`+weekDays().map((d,i)=>`<option value="${dkey(d)}">${esc(dayLabel(d,i))}</option>`).join("");
+  }
+  { const h=labelBox(r), lb=document.getElementById("d-labels"); // drawn every time: which brands we use can change while the recipe stays open
+    lb.hidden=!h; if(fresh) lb.open=false; lb.classList.toggle("quiet",!labelRows(r).length);
+    lb.innerHTML=h;
+    // a swap can bring a label check to a recipe that had none, and take it away again
+    document.getElementById("d-alerts").hidden=!h&&!checksFor(r).length&&!r.notes.length; }
+  renderMine(); renderPlanned();
+  document.getElementById("d-serv").textContent=serv;
+  document.getElementById("minus").disabled=serv<=1; document.getElementById("plus").disabled=serv>=maxServ(r);
+  document.getElementById("d-yield").textContent=serv===r.base?r.yield:(pan&&pan.yield)||(r.kind==="cocktail"?"Makes "+serv+" drinks · scaled from "+r.base:"Scaled from "+r.base+" · pan size and times may change");
+  { const h=document.getElementById("d-steps-hint"), on=perGlass(r); h.hidden=!on; h.textContent=on?"Steps show one drink. The ingredients above are for all "+serv+"; to mix a pitcher, see Party batch in the notes.":""; }
+  const SA=stepAmts(r,A);
+  document.getElementById("d-ings").innerHTML=ingsHTML(r,A,"i");
+  renderHave(r);
+  document.getElementById("d-steps").innerHTML=r.steps.map(([t,c,sec],i)=>{
+    const key=r.id+"s"+i;
+    const text=fillStep(c,SA);
+    let tm="";
+    if(sec){ const T=timers[key]||(timers[key]={left:sec,total:sec,running:false,ringing:false,rid:r.id,step:i});
+      if(T.total!==sec&&!T.running&&!T.ringing){ T.total=T.left=sec; }
+      const note=T.running?(sec>=900?"Long timer: set your phone's timer too":(wake?"The screen is staying on while this runs":"Keep the screen on to hear the alarm")):"";
+      tm=`<div class="timer${T.ringing?" ringing":""}" id="t-${key}"><span class="clock">${clock(T.left)}</span><button class="tstart" data-t="${key}">${T.ringing?"Stop alarm":T.running?"Pause":T.left!==T.total?"Resume":"Start timer"}</button>${T.running||T.ringing?`<button class="treset tplus" data-tplus="${key}" aria-label="Add one minute">+1 min</button>`:""}${!T.running&&!T.ringing&&T.left!==T.total?`<button class="treset" data-r="${key}">Reset</button>`:""}${note?`<span class="tnote">${note}</span>`:""}</div>`; }
+    return `<li class="step${checked[key]?" done":""}"><span class="t">${esc(t)}</span><span class="c">${text}</span>${tm}<button class="stepdone" data-d="${key}">${checked[key]?"Mark not done":"Mark done"}</button></li>`;}).join("");
+  document.getElementById("d-notes").innerHTML=r.notes.map(n=>`<li>${esc(n)}</li>`).join("");
+  renderProgress();
+}
+// under the steps: how far along you are, and a way to clear the ticks and cook it again from the top
+function renderProgress(){
+  const el=document.getElementById("d-progress"), r=cur; if(!el||!r) return;
+  const n=stepsDone(r), ing=r.ings.filter(g=>checked[r.id+g[0]]).length;
+  el.hidden=!n&&!ing;
+  el.innerHTML=el.hidden?"":`${n?`${n} of ${r.steps.length} ${r.steps.length===1?"step":"steps"} done`:`${ing} of ${r.ings.length} ingredients ticked`} · <button class="linkbtn" id="d-restart">Start over</button>`;
+}
+
+function renderNutri(){
+  const el=document.getElementById("d-nutri"), r=cur; if(!el||!r) return;
+  const n=nut(r), lr=LITE_OF[r.id]&&RECIPES.find(x=>x.id===LITE_OF[r.id]&&shown(x)), orig=r.lite&&RECIPES.find(x=>x.id===r.lite), parts=[];
+  if(n&&me.show){
+    parts.push(`<div class="n-row"><span class="n-big"><b>${kcal(n[0])}</b> cal</span><span class="n-big"><b>${n[1]} g</b> protein</span>${isLight(r)?`<span class="n-tag">🪶 Lighter pick</span>`:""}</div>`);
+    parts.push(`<p class="n-sub">Per serving${SERV[r.id]?": "+esc(SERV[r.id]):""}</p>`);
+    const m=por(r.id);
+    parts.push(`<div class="n-por"><span>I usually eat</span><div class="stepper"><button data-por="-0.5" aria-label="Eat less of this"${m<=.5?" disabled":""}>−</button><output class="num" aria-live="polite">${esc(porTxt(m))}</output><button data-por="0.5" aria-label="Eat more of this"${m>=4?" disabled":""}>+</button></div></div>`);
+    if(m!==1) parts.push(`<p class="n-mine">My portion: ${kcal(n[0]*m)} cal · ${Math.round(n[1]*m)} g protein</p>`);
+    if(me.goal) parts.push(`<p class="n-goal">About ${Math.round(n[0]*m/me.goal*100)}% of your ${kcal(me.goal)}-calorie day</p>`);
+  } else if(isLight(r)) parts.push(`<div class="n-row"><span class="n-tag">🪶 Lighter pick</span></div>`);
+  if(lr){ const ln=nut(lr); parts.push(`<button class="n-link" data-id="${lr.id}">🪶 Try the lighter version<span>${me.show&&ln?kcal(ln[0])+" cal ":""}→</span></button>`); }
+  if(orig){ const on=nut(orig); parts.push(`<button class="n-link" data-id="${orig.id}">A lighter take on ${esc(orig.title)}<span>${me.show&&on?kcal(on[0])+" cal ":""}→</span></button>`); }
+  if(sampler) parts.push(`<button class="act" id="d-lighten">✨ Ask Claude to make it lighter</button>`);
+  if(n&&me.show) parts.push(`<p class="n-note">Estimated from standard nutrition data. <button class="linkbtn" data-v="swaps" data-open="how">How we count</button></p>`);
+  el.hidden=!parts.length; el.innerHTML=parts.join("");
+}
+function renderSwaps(){
+  const L=RECIPES.filter(r=>r.lite&&shown(r));
+  document.getElementById("s-lite").innerHTML=L.length?`<section><h3>Lighter versions of our favorites</h3><div class="list">${L.map(r=>{ const n=nut(r), o=nut(RECIPES.find(x=>x.id===r.lite));
+    return `<button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span>${me.show&&n?`${kcal(n[0])} cal · ${n[1]} g protein${o?` · ${kcal(o[0]-n[0])} fewer than the original`:""}`:esc(r.time)}</span></span></button>`; }).join("")}</div></section>`:"";
+  document.getElementById("s-ask").hidden=!sampler;
+}
+function recipeText(r,A){
+  const SA=stepAmts(r,A), plain=c=>c.replace(/\*\*(.+?)\*\*/g,"$1").replace(/\{(\d{4})\}/g,(_,id)=>SA[id].amt+" "+SA[id].name.replace(/\s*\([^)]*\)\s*$/,""));
+  const n=nut(r);
+  const pn=activePan(r);
+  return [r.title, serv===r.base?r.yield+" · "+r.time:pn&&pn.yield?pn.yield+" · "+(pn.time||r.time):"Makes "+serv+(r.kind==="cocktail"?" drinks":" servings")+" (scaled from "+r.base+")"+(perGlass(r)?" · steps are for one drink":""), ...(n&&me.show?["About "+kcal(n[0])+" cal and "+n[1]+" g protein per serving"+(SERV[r.id]?" ("+SERV[r.id]+")":"")]:[]), "",
+    "No eggs, peas, coconut, peanuts, tree nuts, sunflower, sesame, bass, berries or shellfish.", "",
+    "INGREDIENTS", ...r.ings.map(([id])=>"• "+(A[id].amt?A[id].amt+" ":"")+A[id].name), "",
+    "STEPS", ...r.steps.map(([t,c],i)=>(i+1)+". "+t+": "+plain(c)),
+    ...(checksFor(r).length?["", "CHECK WITH HER", ...checksFor(r).map(([n,,why])=>"• "+cap(n)+": "+why)]:[]),
+    ...(labelsFor(r).length?["", "CHECK LABELS", ...labelsFor(r).map(([n,,why])=>"• "+cap(n)+": "+why)]:[]),
+    ...(r.notes.length?["", "NOTES", ...r.notes.map(n=>"• "+n)]:[])].join("\n");
+}
+function shareRecipe(){
+  const r=cur, text=recipeText(r,amounts(r)), st=document.getElementById("d-share-msg"), fb=document.getElementById("d-share-fb");
+  const say=t=>{ st.hidden=false; st.textContent=t; };
+  const manual=()=>{ fb.hidden=false; fb.value=text; fb.focus(); fb.select(); say("Sharing isn't allowed here. The recipe is below and selected, so you can copy it yourself."); };
+  const copy=()=>{ try{ navigator.clipboard.writeText(text).then(()=>{ fb.hidden=true; say("Copied the recipe. Paste it into a text or email."); },manual); }catch(e){ manual(); } };
+  if(navigator.share) navigator.share({title:r.title,text}).then(()=>{ st.hidden=true; },e=>{ if(e&&e.name!=="AbortError") copy(); });
+  else copy();
+}
+function addPhoto(file){
+  const st=document.getElementById("d-photo-msg"), id=cur.id;
+  if(!file||!/^image\//.test(file.type)) return;
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{
+    let data="";
+    for(const [px,q] of [[900,.72],[720,.6],[560,.5]]){
+      const k=Math.min(1,px/Math.max(img.width,img.height)), c=document.createElement("canvas");
+      c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      data=c.toDataURL("image/jpeg",q); if(data.length<230000) break;
+    }
+    URL.revokeObjectURL(url);
+    const prev=photos[id]; photos[id]=data;
+    if(!savePhotos()&&!cloud){ if(prev) photos[id]=prev; else delete photos[id]; st.hidden=false; st.textContent="There's no more room for photos on this phone. Remove a photo from another recipe to add this one."; }
+    else { st.hidden=true; pushPhoto(id); }
+    if(view==="detail"&&cur.id===id) renderDetail();
+  };
+  img.onerror=()=>{ URL.revokeObjectURL(url); st.hidden=false; st.textContent="That photo couldn't be opened. Try a different one."; };
+  img.src=url;
+}
+function fillStep(c,A){
+  return esc(c).replace(/\*\*(.+?)\*\*/g,'<b class="flag">$1</b>').replace(/\{(\d{4})\}/g,(_,id)=>`<b>${esc(A[id].amt)}</b> ${esc(A[id].name.replace(/\s*\([^)]*\)\s*$/,""))}`);
+}
+function ingsHTML(r,A,pre){
+  const H=haveSet();
+  return r.ings.map(([id,,,n])=>{ const key=r.id+id, hk=homeKey(n), f=hk&&filledBy(hk,H), miss=hk&&!f, o=miss&&isOpt(n);
+    // the pill carries the item to tick: for a "this or that" line, its first choice
+    const pill=miss?`<button class="needpill${o?" opt":""}" data-gotit="${esc(itemOf(hk))}" aria-label="Missing: ${esc(nice(hk))}${o?" (optional)":""}. Tap to mark it as at home">Missing</button>`:"";
+    // not at home, but something that is can stand in: say what to use, and how when it isn't one for one
+    const swap=f&&f.swap?`<small class="swapnote">↔ Swap: use ${esc(listOf(f.by))}${f.tip?". "+esc(f.tip):""}</small>`:"";
+    return `<li${miss?' class="need"':""}><label><input type="checkbox" id="${pre}-${key}" data-k="${key}" ${checked[key]?"checked":""}><span class="amt">${esc(A[id].amt)}</span><span>${esc(A[id].name)}${swap}</span></label>${pill}</li>`; }).join("");
+}
+
+/* cooking mode: one step at a time, big text */
+let cookStep=-1, prevAwake=false;
+function startCook(){
+  const n=cur.steps.length; let i=0;
+  while(i<n&&checked[cur.id+"s"+i]) i++;
+  cookStep=(i===0||i>=n)?-1:i;
+  prevAwake=stayAwake; stayAwake=true; awakeMsg="";
+  show("cook");
+  keepAwake().then(ok=>{ if(!ok&&view==="cook") toast("Your phone won't let the page keep the screen on. Turning off Auto-Lock while you cook works too.","OK",()=>{}); });
+}
+function exitCook(){
+  stayAwake=prevAwake; awakeMsg="";
+  if(!stayAwake&&!activeTimers()) releaseWake();
+  show("detail");
+}
+function cookGo(d){
+  const n=cur.steps.length;
+  if(d>0&&cookStep>=0&&cookStep<n){ checked[cur.id+"s"+cookStep]=true; cooked(); }
+  cookStep=Math.max(-1,Math.min(n,cookStep+d));
+  renderCook(); window.scrollTo(0,0);
+}
+function renderCook(){
+  const r=cur, A=amounts(r); syncPan(r); const n=r.steps.length, i=cookStep;
+  document.getElementById("c-title").textContent=r.title;
+  document.getElementById("c-bar").style.width=(i<0?0:Math.round(Math.min(i,n)/n*100))+"%";
+  document.getElementById("c-count").textContent=i<0?"Before you start":i>=n?"Finished":`Step ${i+1} of ${n}`;
+  const stepEl=document.getElementById("c-step"), textEl=document.getElementById("c-text"), box=document.getElementById("c-box");
+  document.getElementById("c-ings-box").hidden=i<0||i>=n;
+  if(i<0){
+    stepEl.textContent="Get ready";
+    textEl.textContent="Set out and measure everything before you turn on the heat.";
+    const K=checksFor(r), LB=labelBox(r), checks=K.length||LB||r.notes.length?`<div class="notes alerts"><h3>Before you cook</h3>${K.length?`<details class="labels" open>${alertHTML("⚠️","Check with her",K)}</details>`:""}${LB?`<details class="labels${labelRows(r).length?"":" quiet"}">${LB}</details>`:""}${r.notes.length?`<details class="labels">${noteRowHTML(r)}</details>`:""}</div>`:"";
+    box.innerHTML=checks+`<details class="gd cookprep" open><summary>🧺 ${r.ings.length} ingredients · tick them off as you set them out</summary><div class="gdb"><ul class="ings big" id="c-prepings">${ingsHTML(r,A,"cr")}</ul></div></details>`;
+  } else if(i>=n){
+    const list=made[r.id]||[], last=list[list.length-1], today=!!last&&new Date(last).toDateString()===new Date().toDateString();
+    stepEl.textContent="All done!";
+    textEl.textContent="Nice work. Enjoy it!";
+    box.innerHTML=`<div class="actions"><button class="act${today?" on":" primary"}" id="c-made">${today?"✓ Made today":"✓ We made this today"}</button><button class="act" id="c-exit2">Back to the recipe</button></div>`+
+      (howgo&&howgo.id===r.id?`<div class="howgo">${howgoHTML(r,"c")}</div>`:"");
+  } else {
+    const [t,c,sec]=r.steps[i], key=r.id+"s"+i;
+    stepEl.textContent=t; textEl.innerHTML=fillStep(c,stepAmts(r,A));
+    if(sec){ const T=timers[key]||(timers[key]={left:sec,total:sec,running:false,ringing:false,rid:r.id,step:i});
+      if(T.total!==sec&&!T.running&&!T.ringing){ T.total=T.left=sec; }
+      box.innerHTML=`<div class="timer big${T.ringing?" ringing":""}" id="ck-${key}"><span class="clock">${clock(T.left)}</span><button class="tstart" data-t="${key}">${T.ringing?"Stop alarm":T.running?"Pause":T.left!==T.total?"Resume":"Start timer"}</button>${T.running||T.ringing?`<button class="treset tplus" data-tplus="${key}" aria-label="Add one minute">+1 min</button>`:""}${!T.running&&!T.ringing&&T.left!==T.total?`<button class="treset" data-r="${key}">Reset</button>`:""}${T.running&&sec>=900?`<span class="tnote">Long timer: set your phone's timer too</span>`:""}</div>`;
+    } else box.innerHTML="";
+    document.getElementById("c-ings").innerHTML=ingsHTML(r,A,"ci");
+  }
+  document.getElementById("c-prev").disabled=i<0;
+  const nx=document.getElementById("c-next"); nx.hidden=i>=n; nx.textContent=i<0?"Start cooking →":i===n-1?"Finish ✓":"Next →";
+  const up=document.getElementById("c-upnext"), nxt=i<n-1?r.steps[i+1]:null;
+  up.hidden=!nxt; up.textContent=nxt?(i<0?"First up: ":"Up next: ")+nxt[0]:"";
+  const aw=document.getElementById("c-awake"); aw.hidden=!awakeMsg; aw.textContent=awakeMsg;
+  renderTbar();
+}
+
+
+/* Goes well with: sides this recipe names in its own steps or notes come first, then sides that suit its cuisine
+   or style. A side built on the same starch as the main (rice with a rice bowl, potatoes with potatoes) is skipped. */
+const PAIR_SETS={
+  haitian:["diri-ak-pwa","bannann-peze","pikliz","salade-russe","makawoni-o-gratin"],
+  caribbean:["diri-ak-pwa","bannann-peze","creamy-coleslaw","garlic-butter-rice"],
+  latin:["habichuelas-guisadas","bannann-peze","garlic-butter-rice","cucumber-tomato-salad"],
+  mexican:["calabacitas","grilled-corn","habichuelas-guisadas","cucumber-tomato-salad"],
+  indian:["garlic-naan","cheese-naan","garlic-butter-rice","cucumber-tomato-salad"],
+  mideast:["cucumber-tomato-salad","garlic-naan","garlic-butter-rice","garlic-parm-cauliflower"],
+  asian:["garlic-butter-rice","roasted-broccoli","garlic-green-beans","garlic-spinach","cucumber-tomato-salad"],
+  pizza:["garlic-parmesan-wings","buffalo-wings","cucumber-tomato-salad","roasted-broccoli"],
+  salad:["egg-free-cornbread","garlic-bread","garlic-breadsticks"],
+  hawaiian:["macaroni-salad","garlic-butter-rice","grilled-corn"],
+  italian:["garlic-bread","garlic-breadsticks","roasted-broccoli","garlic-spinach","parmesan-zucchini-coins"],
+  cookout:["baked-beans","creamy-coleslaw","grilled-corn","macaroni-salad","classic-potato-salad","egg-free-cornbread"],
+  burger:["animal-fries","onion-rings","creamy-coleslaw","classic-potato-salad"],
+  fried:["creamy-coleslaw","baked-mac-and-cheese","egg-free-cornbread","garlic-mashed-potatoes","collard-greens"],
+  soup:["egg-free-cornbread","garlic-bread","dinner-rolls","cucumber-tomato-salad"],
+  roast:["garlic-mashed-potatoes","garlic-green-beans","roasted-broccoli","dinner-rolls","roasted-asparagus","honey-cumin-carrots"],
+  everyday:["garlic-mashed-potatoes","roasted-broccoli","garlic-green-beans","sazon-roasted-veggies","garlic-butter-rice","honey-cumin-carrots"]
+};
+function pairStyle(r){
+  const c=(r.cuisine||"").toLowerCase(), t=r.title.toLowerCase();
+  if(c==="haitian") return "haitian";
+  if(c==="jamaican") return "caribbean";
+  if(/puerto rican|dominican|cuban/.test(c)) return "latin";
+  if(c==="mexican") return "mexican";
+  if(c==="indian") return "indian";
+  if(/middle eastern|greek/.test(c)) return "mideast";
+  if(c==="hawaiian") return "hawaiian";
+  if(/chinese|japanese|korean|filipino/.test(c)) return "asian";
+  if(/burger|slider|hot dog|sandwich|\bsub\b|\bwraps?\b|club|cheesesteak|sloppy joe/.test(t)) return "burger";
+  if(/pizza/.test(t)&&!/boat|stuffed/.test(t)) return "pizza";
+  if(/fried chicken|tenders|wings|nugget|crispy chicken|cutlet/.test(t)) return "fried";
+  if(/soup|stew|chili|chowder/.test(t)) return "soup";
+  if(/salad/.test(t)) return "salad";
+  if(/taco|burrito|enchilada|quesadilla|fajita|nacho|carnitas|birria|tamale|crunchwrap/.test(t)) return "mexican";
+  if(/stir.?fry|teriyaki|lo mein|fried rice/.test(t)) return "asian";
+  if(/greek|shawarma|gyro|kebab|souvlaki/.test(t)) return "mideast";
+  if(c==="italian"||/pasta|spaghetti|lasagna|alfredo|parm|ziti|meatball|penne|orzo|stroganoff|bolognese|cacio|carbonara|gnocchi|rigatoni/.test(t)) return "italian";
+  if(/bbq|barbecue|ribs|pulled|brisket|grilled/.test(t)) return "cookout";
+  if(/roast|steak|t-bone|rib-eye|ribeye|chop|meatloaf|turkey|ham\b|prime rib|lamb/.test(t)) return "roast";
+  return "everyday";
+}
+const starchOf=r=>{ const n=r.ings.map(i=>i[3].toLowerCase()).join(" | ").replace(/rice vinegar|rice wine|sweet potato\w*|cornstarch|potato starch|breadcrumbs?|bread crumbs?/g,"");
+  return {rice:/\brice\b/.test(n), potato:/potato|fries/.test(n), pasta:/pasta|spaghetti|noodle|macaroni|penne|orzo|ziti|fettuccine|linguine/.test(n), bread:/\bbuns?\b|tortilla|pita|\bbread\b|rolls?\b|naan|biscuit|puff pastry/.test(n)}; };
+let PAIR_IDX=null;
+function pairIndex(){
+  if(PAIR_IDX) return PAIR_IDX;
+  PAIR_IDX=[];
+  for(const x of RECIPES){ const co=COURSE_ID[x.id]||KIND_COURSE[x.kind]; if(!["side","sauce"].includes(co)) continue;
+    const base=x.title.replace(/\s*\(.*\)\s*$/,"").toLowerCase(); if(base.length<5) continue;
+    PAIR_IDX.push([x.id,new RegExp("\\b"+base.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i")]); }
+  return PAIR_IDX;
+}
+const PAIR_PLAIN=/\b(garlic|roasted|butter|buttermilk|creamy|baked|grilled|honey|cumin|parm|parmesan|coins|glazed|brown|sugar|classic|salad|fresh|egg-free|and|with|the|mash|mashed)\b/g;
+function pairsFor(r){
+  if((COURSE_ID[r.id]||KIND_COURSE[r.kind])!=="main") return [];
+  const txt=[...r.steps.map(s=>s[1]),...(r.notes||[])].join(" "), ingTxt=r.ings.map(i=>i[3]).join(" | ");
+  const usesAsIng=id=>r.ings.some(i=>MAKE_ID[ingKey?ingKey(i[3]):i[3]]===id);
+  // only sentences that are about serving count: "Use our Homemade Taco Seasoning" names a part of the dish, not a side
+  const serveTxt=txt.split(/(?<=[.!?])\s+/).filter(x=>/\bserv(e|ed|ing)\b|alongside|on the side|(goes|pairs|great) (well )?with/i.test(x)).join(" ");
+  const named=pairIndex().map(([id,re])=>{ const m=serveTxt.match(re); return m&&!re.test(ingTxt)&&!usesAsIng(id)?[id,m.index]:null; }).filter(Boolean).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const st=starchOf(r), t=r.title.replace(/\s*\(.*\)\s*$/,"").toLowerCase(), seen=new Set([r.id]), out=[];
+  for(const id of [...named,...PAIR_SETS[pairStyle(r)]]){
+    if(out.length>=4||seen.has(id)||hidden.includes(id)) continue; seen.add(id);
+    const x=RECIPES.find(y=>y.id===id); if(!x) continue;
+    if(!named.includes(id)){
+      const s2=starchOf(x); if(Object.keys(s2).some(k=>s2[k]&&st[k])) continue;
+      const key=x.title.replace(/\s*\(.*\)\s*$/,"").toLowerCase().replace(PAIR_PLAIN,"").split(/[\s&-]+/).filter(w=>w.length>3);
+      if(key.some(w=>new RegExp("\\b"+w.replace(/s$/,"")+"s?\\b").test(t))) continue; // Roasted Broccoli next to Beef and Broccoli
+    }
+    out.push(x);
+  }
+  out.named=named;
+  return out;
+}
+/* the other way round, for a side or a sauce: the mains that list it, the ones that name it in their own steps first */
+let PAIR_REV=null, PAIR_REV_KEY="";
+function mainsFor(r){
+  const key=hidden.join(",");
+  if(!PAIR_REV||PAIR_REV_KEY!==key){ PAIR_REV={}; PAIR_REV_KEY=key;
+    for(const m of RECIPES){ if((COURSE_ID[m.id]||KIND_COURSE[m.kind])!=="main"||hidden.includes(m.id)) continue;
+      const P=pairsFor(m); P.forEach((x,i)=>(PAIR_REV[x.id]=PAIR_REV[x.id]||[]).push([m,P.named.includes(x.id)?i-10:i])); } }
+  const pull=m=>(fav.includes(m.id)?2:0)+(ratings[m.id]==="love"?2:ratings[m.id]==="no"?-3:0);
+  return (PAIR_REV[r.id]||[]).slice().sort((a,b)=>a[1]-b[1]||pull(b[0])-pull(a[0])).slice(0,4).map(x=>x[0]);
+}
+function renderPairs(r){
+  const el=document.getElementById("d-pairs"); if(!el) return;
+  const co=COURSE_ID[r.id]||KIND_COURSE[r.kind], P=co==="main"?pairsFor(r):["side","sauce"].includes(co)?mainsFor(r):[]; el.hidden=!P.length;
+  el.innerHTML=P.length?`<h3>${co==="main"?"Goes well with":"Serve it with"}</h3><div class="list">${P.map(x=>`<div class="item"><button class="row" data-id="${x.id}">${badgeHTML(x)}<span><b>${esc(x.title)}</b><span class="meta">${esc(x.time)}</span></span></button>${cartBtn(x)}</div>`).join("")}</div>`:"";
+}
