@@ -100,14 +100,29 @@ function deleteCustomRecipe(id) {
   toast("Deleted " + rec.title);
 }
 
+const WELCOMED_STORE = "recipebox.welcomed";
+function renderWelcomeStrip() {
+  const el = document.getElementById("welcome-strip");
+  if (!el) return;
+  let seen = false;
+  try { seen = !!localStorage.getItem(WELCOMED_STORE); } catch (e) {}
+  const show = !seen && typeof plainHome === "function" && plainHome() && typeof isDefaultAllergyProfile === "function" && isDefaultAllergyProfile();
+  el.hidden = !show;
+}
+function dismissWelcome() {
+  try { localStorage.setItem(WELCOMED_STORE, "1"); } catch (e) {}
+  const el = document.getElementById("welcome-strip");
+  if (el) el.hidden = true;
+}
+
 function updateHomeEyebrow() {
   const eb = document.getElementById("home-eyebrow");
   if (!eb || typeof RECIPES === "undefined" || typeof shown !== "function") return;
   const vis = RECIPES.filter(shown).length;
   const cnt = (typeof activeAllergens === "function" ? activeAllergens().length : 0) + (typeof customAllergens === "function" ? customAllergens().length : 0);
-  const label = !cnt ? `${vis} recipes · customize allergies`
-    : (typeof isDefaultAllergyProfile === "function" && isDefaultAllergyProfile()) ? `${vis} allergy-safe recipes · customize`
-    : `${vis} safe recipes · ${cnt} allergen${cnt === 1 ? "" : "s"} active`;
+  const label = !cnt ? `${vis} recipes · add allergies →`
+    : (typeof isDefaultAllergyProfile === "function" && isDefaultAllergyProfile()) ? `${vis} safe recipes · allergies →`
+    : `${vis} safe · ${cnt} allergen${cnt === 1 ? "" : "s"} →`;
   eb.innerHTML = `<span class="eyebrow-dot" aria-hidden="true"></span>${esc(label)}`;
 }
 
@@ -559,6 +574,7 @@ document.addEventListener("click", (e) => {
   else if (b.id === "d-apwarn-ai") openAIChat("How can I swap the allergens in this recipe to fit my allergy profile?");
   else if (b.id === "d-apwarn-adapt") adaptCurrentRecipe();
   else if (b.id === "d-apwarn-swaps") { showAllergySwaps = !showAllergySwaps; renderDetail(); }
+  else if (b.id === "wstrip-close") dismissWelcome();
   else if (b.id === "ai-close") closeAIChat();
   else if (b.id === "ai-clear") { aiChat = []; renderAIChat(); }
   else if (b.id === "ai-key-toggle") { const bx = document.getElementById("ai-key-box"); bx.hidden = !bx.hidden; if (!bx.hidden) document.getElementById("ai-key-in").focus(); }

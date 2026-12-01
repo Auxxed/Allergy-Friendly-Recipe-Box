@@ -228,8 +228,7 @@ function renderPantryZones(){
 }
 function renderPantry(){
   if(!haveInit){ startHave(); save(); }
-  document.getElementById("p-bnote").innerHTML=`The basics are the ${BASICS.length} everyday things marked Basic on <button class="linkbtn" data-v="staples">our staples list</button>, from salt and garlic to rice and soy sauce.`+
-    `<br>Each thing is listed once, however a recipe words it (any salt is salt). Close stand-ins count too: flour tortillas cover a recipe that asks for corn, and the recipe names the swap. <b>≈</b> means a stand-in has it covered.`;
+  document.getElementById("p-bnote").innerHTML=`${BASICS.length} everyday basics from <button class="linkbtn" data-v="staples">pantry staples</button> · <b>≈</b> means a close stand-in works.`;
   // one button per thing at home: a "this or that" line shows as its choices, never as a button of its own
   const keys=[...new Set([...Object.values(NEEDS).flat().flatMap(k=>EITHER[k]||[k]),...have])];
   document.getElementById("p-chips").innerHTML=CAT.map(([c])=>[c,keys.filter(k=>catOf(k)===c).sort((a,b)=>nice(a).localeCompare(nice(b)))]).filter(g=>g[1].length)

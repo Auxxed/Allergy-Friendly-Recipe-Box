@@ -50,16 +50,17 @@
         <button class="hpill" id="home-decide" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span>Decide</span></button>
         <button class="hpill" id="home-add" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add recipe</span></button>
       </div>
+      <div class="wstrip" id="welcome-strip" hidden>
+        <button class="wstrip-go" type="button" data-v="guide"><span aria-hidden="true">🛡️</span><span><b>Built for 12 default allergies</b> — customize for yours</span><span class="wstrip-cta">Edit →</span></button>
+        <button class="wstrip-x" id="wstrip-close" type="button" aria-label="Dismiss welcome banner">✕</button>
+      </div>
       <section class="spotlight" id="spotlight" aria-label="Tonight's spotlight" hidden></section>
       <button class="cando keepcook" id="keepcook" hidden></button>
       <nav class="recents" id="recents" aria-label="Recently opened recipes" hidden></nav>
       <button class="cando today-card" id="today" data-v="plan" hidden></button>
-      <div class="duo" id="duo">
-        <button class="cando" data-v="pantry"><span class="cando-ico" aria-hidden="true">🧺</span><span><b>What can I make?</b><span>Match recipes to what's at home</span></span></button>
-      </div>
-      <button class="cando" id="season" hidden></button>
       <section class="tonight" id="tonight" aria-labelledby="tn-title" hidden></section>
       <section class="colwrap" id="collections" aria-label="Curated collections" hidden></section>
+      <button class="cando" id="season" hidden></button>
       <div class="filters" role="group" aria-label="Sections and filters">
           <button class="filter toggle" id="t-fav" aria-pressed="false">★ Favorites</button>
           <button class="filter toggle" id="t-lite" aria-pressed="false">🪶 Lighter</button>

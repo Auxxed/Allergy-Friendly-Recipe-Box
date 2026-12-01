@@ -121,7 +121,7 @@ function renderShop(){
   const body=document.getElementById("l-body"), sub=document.getElementById("l-sub");
   if(!haveInit){ startHave(); save(); }
   const addForm=`<form class="bform" id="x-form" autocomplete="off"><input id="x-item" class="search" maxlength="80" placeholder="Add an item, like paper towels" aria-label="Add your own item to the list"><button class="act primary" type="submit">Add</button></form>`,
-    staplesLink=`<button class="n-link" data-v="staples">🧂 Running low on a staple?<span>Our staples →</span></button>`;
+    staplesLink=`<button class="n-link" data-v="staples">🧂 Running low on a staple?<span>Pantry staples →</span></button>`;
   const plsWasOpen=!!(document.querySelector("#l-body .plsbox")||{}).open;
   // our staples on the list show the brand we've checked, or what to check on the label
   const xNote=x=>{ const s=stapleOf(x.txt); return s&&!s.id?stapleStoreNote(s):""; };

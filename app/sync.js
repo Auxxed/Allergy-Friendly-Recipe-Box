@@ -209,6 +209,7 @@ function setAllergyProfile(patch){
   me={...me,allergy:normAllergy({...(me.allergy||defaultAllergy()),...patch})};
   clearAllergenCache();
   saveMe();
+  if(typeof dismissWelcome==="function") dismissWelcome();
   if(typeof updateHomeEyebrow==="function") updateHomeEyebrow();
 }
 function setMe(d){

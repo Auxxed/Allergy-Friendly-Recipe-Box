@@ -239,6 +239,7 @@ function renderList(){
   const pool=col?basePool.filter(col.fn):basePool;
   const count=pool.filter(r=>all||!!col||inSec(r,filter)).length;
   renderSecBar(count); list.classList.remove("nolazy");
+  if(typeof renderWelcomeStrip==="function") renderWelcomeStrip();
   renderSpotlight(); renderCollections();
   if(sortBy&&sortBy!=="all"){
     const last=r=>{ const m=made[r.id]; return m&&m.length?m[m.length-1]:0; }, az=(a,b)=>a.title.localeCompare(b.title);

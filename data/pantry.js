@@ -31,7 +31,7 @@ const SAME={
  "white onion":"onion","yellow or sweet onions":"onion",
  "roma tomatoes":"tomato",
  "English cucumber":"cucumber",
- "Pink Lady apple":"apples",
+ "apple":"apples","Pink Lady apple":"apples",
  "ears corn":"ears of corn",
  "shredded carrots":"carrot",
  "parsley or cilantro":"parsley", // no recipe uses cilantro now (it tastes like soap to her); an old tick on this line is parsley

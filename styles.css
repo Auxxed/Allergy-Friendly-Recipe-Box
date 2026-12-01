@@ -1462,8 +1462,16 @@ body.cooking .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .add-foot .act{width:100%;min-height:46px}
 
 /* Clickable home eyebrow button */
-button.eyebrow{background:none;border:none;padding:0;text-align:left;width:fit-content;max-width:100%}
+button.eyebrow{background:none;border:none;padding:0;text-align:left;width:fit-content;max-width:100%;white-space:nowrap}
 button.eyebrow:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* First-visit allergy customization welcome strip */
+.wstrip{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;background:color-mix(in srgb,var(--accent-soft) 72%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line));border-radius:14px;padding:6px 8px 6px 12px}
+.wstrip-go{display:flex;align-items:center;gap:8px;background:none;border:none;padding:4px 0;text-align:left;font-size:.84rem;line-height:1.35;color:var(--ink);min-width:0}
+.wstrip-go b{font-weight:700}
+.wstrip-cta{margin-left:auto;font-weight:700;color:var(--accent);white-space:nowrap;padding-left:6px}
+.wstrip-x{background:none;border:none;width:28px;height:28px;border-radius:999px;display:grid;place-items:center;color:var(--muted);font-size:.82rem}
+.wstrip-x:hover{background:var(--surface);color:var(--ink)}
 
 /* Universal My Allergy Profile card */
 .ap-box{display:flex;flex-direction:column;gap:12px}
@@ -1499,7 +1507,7 @@ button.eyebrow:hover{text-decoration:underline;text-underline-offset:3px}
 
 @media print{
   body{background:#fff!important;color:#000!important;padding:0!important}
-  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop,.ap-box{display:none!important}
+  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.wstrip,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop,.ap-box{display:none!important}
   #detail .dleft{position:static!important;max-height:none!important;overflow:visible!important}
   .wrap,.dwrap{max-width:none!important}
   .rcard,.ings,.step,.notes,.chefcard{box-shadow:none!important;background:#fff!important;color:#000!important;border-color:#999!important}
