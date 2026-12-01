@@ -1,0 +1,305 @@
+/* Vercel Serverless Function for Our Recipe Box:
+   - GET  /api/gemini  -> { configured: boolean, model: string }
+   - POST /api/gemini  -> action: "chat" (kitchen Q&A) | "import" (fetch URL / adapt pasted recipe safely)
+   Zero npm dependencies: uses Node 20/22 global fetch().
+   Set GEMINI_API_KEY in Vercel Project Settings -> Environment Variables for free zero-setup AI for visitors. */
+
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const FALLBACK_MODEL = "gemini-2.0-flash";
+const RATE = new Map(); // ip -> { n, reset }
+
+const SAFETY_PROMPT = `You are the Kitchen Assistant for "Our Recipe Box", an allergy-safe home cookbook.
+
+ABSOLUTE FOOD SAFETY RULES (NEVER VIOLATE THESE):
+She has severe food allergies and MUST NEVER have:
+1. EGGS (no whole eggs, egg whites, yolks, mayonnaise, aioli, meringue, egg wash, egg noodles, brioche/challah). Safe swaps: egg-free mayo, buttermilk/yogurt, applesauce (cooked), cornstarch/baking powder in baking, oil/milk wash.
+2. PEAS (no green peas, split peas, snow/snap peas, pea protein, pea starch). Note: regular beans (black, kidney, pinto, navy) ARE safe.
+3. COCONUT (no coconut oil, coconut milk/cream, coconut aminos, shredded coconut, MCT oil). Safe swaps: heavy cream, evaporated milk, butter, olive/canola oil.
+4. PEANUTS & ALL TREE NUTS (no peanut butter, almond/cashew/walnut/pecan/pistachio/hazelnut/macadamia/pine nuts, pesto with pine nuts, Nutella, almond milk/flour).
+5. SUNFLOWER (no sunflower oil, sunflower seeds, sunflower butter, sunflower lecithin). Use olive oil, canola oil, or real butter.
+6. SESAME (no sesame oil, sesame seeds, tahini, halva, furikake, hummus). Always specify "soy sauce, sesame-free" when using soy sauce.
+7. ALL FISH (no salmon, tuna, cod, bass, anchovies, fish sauce, traditional Worcestershire with anchovies). Use vegan/anchovy-free Worcestershire or sesame-free soy sauce + cider vinegar.
+8. BERRIES OF ANY KIND (no strawberries, blueberries, raspberries, blackberries, cranberries, acai). Use citrus, mango, pineapple, banana, or cooked peeled apples instead.
+9. SHELLFISH (no shrimp, crab, lobster, clams, mussels, oysters, scallops, squid).
+10. RAW APPLES, PEARS, PEACHES & CHERRIES (birch pollen cross-reaction): ONLY safe when peeled and thoroughly cooked/baked/canned. Never raw!
+11. NO FRESH CILANTRO EVER (soap gene — not even as garnish). Use fresh parsley, green onions, or omit. Ground coriander, adobo, and sazon ARE fine.
+
+CHECK-WITH-HER ITEMS (flag clearly if used and offer a safe alternative):
+- Mustard / Dijon / mustard seed, allspice, lentils, chickpeas, raisins.
+
+STORE-BOUGHT LABEL WARNINGS:
+- Always name the safe version for risky store-bought items: "egg-free mayo", "soy sauce, sesame-free", "egg-free pasta", "plain breadcrumbs (check label)", "olive or canola oil", "real butter".`;
+
+function isPrivateHost(host) {
+  const h = String(host || "").toLowerCase().replace(/^\[|\]$/g, "");
+  if (!h || h === "localhost" || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return true;
+  if (h === "::1" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80")) return true;
+  return false;
+}
+
+function checkRate(ip) {
+  const now = Date.now(), slot = RATE.get(ip);
+  if (!slot || now > slot.reset) {
+    RATE.set(ip, { n: 1, reset: now + 10 * 60 * 1000 });
+    return true;
+  }
+  if (slot.n >= 30) return false;
+  slot.n++;
+  return true;
+}
+
+async function readBody(req) {
+  if (req.body && typeof req.body === "object") return req.body;
+  if (typeof req.body === "string") return JSON.parse(req.body || "{}");
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const raw = Buffer.concat(chunks).toString("utf8");
+  return raw ? JSON.parse(raw) : {};
+}
+
+function extractRecipeFromHTML(html) {
+  // 1. Prefer structured JSON-LD Recipe schema (used by most recipe sites)
+  const scripts = [...html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  const findRecipe = (node) => {
+    if (!node || typeof node !== "object") return null;
+    if (Array.isArray(node)) {
+      for (const item of node) { const hit = findRecipe(item); if (hit) return hit; }
+      return null;
+    }
+    const t = node["@type"];
+    const isRec = Array.isArray(t) ? t.some((x) => /recipe/i.test(String(x))) : /recipe/i.test(String(t || ""));
+    if (isRec && (node.recipeIngredient || node.recipeInstructions)) return node;
+    if (node["@graph"]) return findRecipe(node["@graph"]);
+    return null;
+  };
+  for (const m of scripts) {
+    try {
+      const json = JSON.parse(m[1].trim());
+      const rec = findRecipe(json);
+      if (rec) {
+        const steps = Array.isArray(rec.recipeInstructions)
+          ? rec.recipeInstructions.flatMap((s) => typeof s === "string" ? [s] : Array.isArray(s.itemListElement) ? s.itemListElement.map((x) => x.text || x.name || "") : [s.text || s.name || ""]).filter(Boolean)
+          : typeof rec.recipeInstructions === "string" ? [rec.recipeInstructions] : [];
+        return {
+          title: rec.name || "",
+          text: [
+            `Title: ${rec.name || ""}`,
+            rec.description ? `Description: ${rec.description}` : "",
+            rec.recipeYield ? `Yield: ${Array.isArray(rec.recipeYield) ? rec.recipeYield[0] : rec.recipeYield}` : "",
+            rec.totalTime ? `Total time: ${rec.totalTime}` : "",
+            rec.prepTime ? `Prep time: ${rec.prepTime}` : "",
+            rec.cookTime ? `Cook time: ${rec.cookTime}` : "",
+            "Ingredients:",
+            ...(Array.isArray(rec.recipeIngredient) ? rec.recipeIngredient.map((x) => "- " + x) : []),
+            "Instructions:",
+            ...steps.map((s, i) => `${i + 1}. ${s}`)
+          ].filter(Boolean).join("\n")
+        };
+      }
+    } catch (e) {}
+  }
+  // 2. Fallback: strip scripts/styles/tags and take readable text
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : "";
+  const cleaned = html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<[^>]+>/g, "\n")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, 14000);
+  return { title, text: cleaned };
+}
+
+async function fetchRecipeURL(rawUrl) {
+  let u;
+  try { u = new URL(rawUrl); } catch (e) { throw new Error("Please enter a valid http:// or https:// link."); }
+  if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("Only http:// and https:// recipe links are supported.");
+  if (isPrivateHost(u.hostname)) throw new Error("That link cannot be fetched.");
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8500);
+  try {
+    const r = await fetch(u.toString(), {
+      signal: ctrl.signal,
+      redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9"
+      }
+    });
+    if (!r.ok) throw new Error(`That website blocked automatic reading (HTTP ${r.status}). Copy & paste the recipe text below instead!`);
+    const html = (await r.text()).slice(0, 500000);
+    const out = extractRecipeFromHTML(html);
+    if (!out.text || out.text.length < 80) throw new Error("Couldn't find recipe text on that page. Copy & paste the recipe text below instead!");
+    return out;
+  } catch (e) {
+    if (e.name === "AbortError") throw new Error("That website took too long to respond. Copy & paste the recipe text below instead!");
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callGemini(apiKey, payload, model = DEFAULT_MODEL) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const r = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (model === DEFAULT_MODEL && (r.status === 404 || /not found|not supported/i.test(data.error?.message || ""))) {
+      return callGemini(apiKey, payload, FALLBACK_MODEL);
+    }
+    const msg = data.error?.message || `Gemini request failed (HTTP ${r.status})`;
+    const err = new Error(msg);
+    err.status = r.status;
+    throw err;
+  }
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+  if (!text) throw new Error("Gemini returned an empty response. Please try again.");
+  return text;
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method === "GET") {
+    return res.status(200).json({ configured: !!process.env.GEMINI_API_KEY, model: DEFAULT_MODEL });
+  }
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  let body;
+  try { body = await readBody(req); } catch (e) { return res.status(400).json({ error: "Invalid JSON body" }); }
+
+  const serverKey = (process.env.GEMINI_API_KEY || "").trim();
+  const userKey = String(req.headers["x-gemini-key"] || "").trim();
+  const apiKey = serverKey || userKey;
+  if (!apiKey) {
+    return res.status(400).json({ error: "No Gemini API key configured yet. Add a free key in AI Settings.", needsKey: true });
+  }
+
+  if (serverKey && !userKey) {
+    const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+    if (!checkRate(ip)) {
+      return res.status(429).json({ error: "Too many AI requests right now. Please wait a few minutes or add your own free Gemini key in AI Settings." });
+    }
+  }
+
+  const action = body.action || "chat";
+
+  try {
+    if (action === "chat") {
+      const messages = Array.isArray(body.messages) ? body.messages.slice(-10) : [];
+      if (!messages.length) return res.status(400).json({ error: "Message required" });
+      const ctx = body.context && typeof body.context === "object" ? body.context : {};
+      let ctxBlock = "";
+      if (ctx.recipe) {
+        const r = ctx.recipe;
+        ctxBlock = `\n\nCURRENTLY OPEN RECIPE:\nTitle: ${r.title}\nCategory: ${r.kind || ""} | Time: ${r.time || ""} | Servings shown: ${r.serv || r.base || ""}\nDescription: ${r.desc || ""}\nIngredients:\n${(r.ings || []).map((x) => "- " + x).join("\n")}\nSteps:\n${(r.steps || []).map((x, i) => `${i + 1}. ${x}`).join("\n")}${r.notes?.length ? "\nNotes:\n" + r.notes.map((x) => "- " + x).join("\n") : ""}`;
+      }
+      if (ctx.pantryCount) {
+        ctxBlock += `\n\nUser's pantry on hand (${ctx.pantryCount} items): ${(ctx.pantrySample || []).join(", ")}`;
+      }
+      const sys = SAFETY_PROMPT + ctxBlock + `\n\nSTYLE:\n- Be warm, concise, practical, and kitchen-ready.\n- Use short bullet points for swaps or steps.\n- Never suggest any unsafe allergen or cilantro. If the user asks about an unsafe ingredient, warn clearly and suggest a safe swap immediately.\n- Remind them to check labels on store-bought sauces/breads/broths when relevant.`;
+
+      const contents = messages.map((m) => ({
+        role: m.role === "assistant" || m.role === "model" ? "model" : "user",
+        parts: [{ text: String(m.text || "").slice(0, 4000) }]
+      }));
+
+      const text = await callGemini(apiKey, {
+        systemInstruction: { parts: [{ text: sys }] },
+        contents,
+        generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
+      });
+      return res.status(200).json({ text });
+    }
+
+    if (action === "import") {
+      let sourceText = String(body.rawText || "").trim();
+      let sourceTitle = "";
+      if (body.url && String(body.url).trim()) {
+        try {
+          const fetched = await fetchRecipeURL(String(body.url).trim());
+          sourceTitle = fetched.title || "";
+          sourceText = sourceText ? fetched.text + "\n\nExtra user notes:\n" + sourceText : fetched.text;
+        } catch (e) {
+          if (!sourceText) return res.status(422).json({ error: e.message, needPaste: true });
+        }
+      }
+      if (!sourceText || sourceText.length < 25) {
+        return res.status(400).json({ error: "Please paste a recipe link or the recipe text." });
+      }
+
+      const importPrompt = `${SAFETY_PROMPT}
+
+TASK:
+Convert the input recipe below into a 100% ALLERGY-SAFE recipe for Our Recipe Box.
+- Automatically replace ANY unsafe ingredient (eggs, peas, coconut, peanuts/tree nuts, sunflower, sesame, fish, berries, shellfish, raw apples/pears/peaches/cherries, fresh cilantro) with delicious, realistic, safe culinary substitutes, and update the steps to match!
+- For risky store-bought items, name the safe version (e.g., "soy sauce, sesame-free", "egg-free mayo", "olive or canola oil", "real butter").
+- If a check-with-her item (mustard, allspice, lentils, chickpeas, raisins) is essential, keep it only if clearly noted with a safe swap in notes; otherwise omit or swap it.
+- Estimate realistic calories and protein (grams) per serving.
+- Return STRICT JSON ONLY matching this exact schema:
+{
+  "title": "Clean recipe title",
+  "kind": "one of: breakfast, lunch, dinner, side, snack, dessert, drink, cocktail, sauce, basic, takeout, world",
+  "time": "short time like '35 min' or '1 hr 10 min'",
+  "base": 4,
+  "yield": "e.g. '4 servings'",
+  "desc": "1-2 appetizing sentences describing the dish.",
+  "icon": "single fitting food emoji like 🍝 or 🍗",
+  "calories": 520,
+  "protein": 34,
+  "servNote": "short serving size description like '1 bowl' or '2 tacos'",
+  "ings": [
+    ["0001", 1, "lb", "boneless, skinless chicken breasts"],
+    ["0002", 2, "tbsp", "olive oil"]
+  ],
+  "steps": [
+    ["Step title", "Clear instruction referencing ingredients like {0001} and {0002}.", 0]
+  ],
+  "notes": ["Helpful kitchen tip or safe label reminder."],
+  "changes": ["Short bullet explaining each allergy swap made, or 'Already allergy-safe — no allergen swaps needed!' if none were required."]
+}
+
+RULES FOR ings & steps:
+- Every ingredient id MUST be 4-digit strings starting at "0001", "0002", etc.
+- Element 1 of each ing is a positive number (e.g. 1, 0.5, 2). Use 1 with unit "" for "to taste" items.
+- Element 2 is unit string ("tbsp", "tsp", "cup", "lb", "oz", "cloves", "" etc.).
+- Element 3 is clean ingredient name (NEVER containing any forbidden allergen or cilantro!).
+- Every {0001} placeholder in steps MUST match a real id in ings.
+- Element 2 of each step is timer duration in seconds (integer, 0 if no timer).
+
+INPUT RECIPE:
+${sourceText.slice(0, 14000)}`;
+
+      const raw = await callGemini(apiKey, {
+        contents: [{ role: "user", parts: [{ text: importPrompt }] }],
+        generationConfig: { temperature: 0.25, maxOutputTokens: 2500, responseMimeType: "application/json" }
+      });
+
+      let recipe;
+      try {
+        const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+        recipe = JSON.parse(cleaned);
+      } catch (e) {
+        return res.status(502).json({ error: "AI returned an unreadable recipe format. Please try again." });
+      }
+      return res.status(200).json({ recipe, sourceTitle });
+    }
+
+    return res.status(400).json({ error: "Unknown action" });
+  } catch (e) {
+    const code = e.status && e.status >= 400 && e.status < 600 ? e.status : 500;
+    return res.status(code).json({ error: e.message || "AI request failed" });
+  }
+};

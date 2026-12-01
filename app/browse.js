@@ -118,6 +118,7 @@ function renderSecBar(n){
     document.getElementById("sec-count").textContent=n+(n===1?" recipe":" recipes")+how;
   }
   const t=tuckedHome(); document.getElementById("top").classList.toggle("tucked",t); document.body.classList.toggle("inlist",view==="recipes"&&t);
+  const hp=document.getElementById("home-pills"); if(hp) hp.hidden=t;
   if(t&&!document.getElementById("looks").hidden) showLooks(false);
 }
 function leaveSection(){ q=""; document.getElementById("q").value=""; setList("all",""); renderList(); window.scrollTo(0,0); navRecord(); }
@@ -160,7 +161,9 @@ function renderList(){
   }
   else if(all&&!narrowed&&sortBy!=="all"){
     const cnt=k=>pool.filter(r=>inSec(r,k)).length;
-    html=DIR.map(([h,keys])=>`<div class="group"><h3 class="tabh" aria-level="2"><span>${esc(h)}</span></h3><div class="secgrid">${keys.map(k=>{ const m=MEALS.find(x=>x[0]===k); return `<button class="secard" data-f="${k}"><span class="secico" aria-hidden="true">${m[3]}</span><b>${esc(m[1])}</b><span>${cnt(k)} recipes</span></button>`; }).join("")}</div></div>`).join("")+
+    const mine=pool.filter(r=>r.custom);
+    html=(mine.length?`<div class="group"><h3 class="tabh" aria-level="2"><span>My added recipes</span></h3>${mine.map(item).join("")}</div>`:"")+
+      DIR.map(([h,keys])=>`<div class="group"><h3 class="tabh" aria-level="2"><span>${esc(h)}</span></h3><div class="secgrid">${keys.map(k=>{ const m=MEALS.find(x=>x[0]===k); return `<button class="secard" data-f="${k}"><span class="secico" aria-hidden="true">${m[3]}</span><b>${esc(m[1])}</b><span>${cnt(k)} recipes</span></button>`; }).join("")}</div></div>`).join("")+
       `<div class="dirfoot"><button class="act showall" id="show-all">Show all ${pool.length} recipes</button><button class="cando" data-v="checklist"><span class="cando-ico" aria-hidden="true">✅</span><span><b>Cooking checklist</b><span id="ck-sub">Tick off recipes as you try them</span></span></button></div>`;
   } else html=MEALS.filter(([k])=>all||filter===k).map(([k,label])=>{
     const rs=pool.filter(r=>inSec(r,k)), subh=l=>`<h4 class="sub"${all?"":jumpId(l)}>${esc(l)}</h4>`;

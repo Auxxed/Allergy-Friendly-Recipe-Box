@@ -48,7 +48,7 @@ function load(){
       const st=s.timers&&typeof s.timers==="object"?s.timers:{};
       for(const k in st){
         const T=st[k];
-        if(!T||!ok(T.rid)||typeof T.total!=="number") continue;
+        if(!T||(!T.custom&&!ok(T.rid))||typeof T.total!=="number") continue;
         if((T.running||T.ringing)&&T.end&&Date.now()-T.end>30*60e3) continue;
         timers[k]=T;
       }

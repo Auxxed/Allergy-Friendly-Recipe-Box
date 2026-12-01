@@ -134,7 +134,10 @@ const labelExtra=n=>{ const v=vettedFor(n), old=Date.now()-182*864e5; return v.l
 // a recipe's notes, word for word: some carry cautions that the label checks don't cover
 const noteRowHTML=r=>`<summary><span aria-hidden="true">📝</span><span><b>Notes:</b> ${r.notes.length} to read</span></summary><ul>${r.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`;
 function renderDetail(){
-  { const bh=document.getElementById("d-hide"), h=hidden.includes(cur.id); bh.textContent=h?"↩ Put back in our box":"🗑 Remove recipe"; }
+  { const bh=document.getElementById("d-hide"), h=hidden.includes(cur.id), isC=!!cur.custom;
+    bh.hidden=isC; bh.textContent=h?"↩ Put back in our box":"🗑 Remove recipe";
+    const be=document.getElementById("d-edit-custom"), bd=document.getElementById("d-del-custom");
+    if(be) be.hidden=!isC; if(bd) bd.hidden=!isC; }
   const r=cur, A=amounts(r), pan=activePan(r); syncPan(r);
   { const pe=document.getElementById("d-pans"); pe.hidden=!r.pans;
     pe.innerHTML=r.pans?`<span class="plbl">Pan size</span>`+r.pans.map((p,i)=>`<button class="pchip" data-pan="${i}" aria-pressed="${pan===p}">${esc(p.n)} pan</button>`).join(""):""; }

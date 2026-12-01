@@ -223,6 +223,9 @@ function renderTbar(){
     tbarSig=sig;
     bar.hidden=!list.length; document.body.classList.toggle("tbar-on",list.length>0);
     bar.innerHTML=list.map(([k,T])=>{
+      if(T.custom){
+        return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">⏱ ${esc(T.label||"Kitchen timer")}<small>Custom timer</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${T.ringing?`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1 min</button><button class="tb" data-t="${k}">Stop</button></span>`:`<span class="tbs"><button class="tb alt" data-t="${k}">Pause</button></span>`}</div>`;
+      }
       const r=RECIPES.find(x=>x.id===T.rid); if(!r) return "";
       const st=r.steps[T.step];
       return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">${ICONS[r.id]||""} ${esc(st?st[0]:"Timer")}<small>${esc(r.title)}</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${T.ringing?`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1 min</button><button class="tb" data-t="${k}">Stop</button></span>`:"<span></span>"}</div>`;
@@ -252,7 +255,7 @@ function tick(){
 }
 function announceDone(){
   const el=document.getElementById("sr-alert"); if(!el) return;
-  const names=Object.values(timers).filter(T=>T.ringing).map(T=>{ const r=RECIPES.find(x=>x.id===T.rid), st=r&&typeof T.step==="number"&&r.steps[T.step]; return st?st[0]:(typeof T.step==="string"?T.step:"a step"); });
+  const names=Object.values(timers).filter(T=>T.ringing).map(T=>{ if(T.custom) return T.label||"Kitchen timer"; const r=RECIPES.find(x=>x.id===T.rid), st=r&&typeof T.step==="number"&&r.steps[T.step]; return st?st[0]:(typeof T.step==="string"?T.step:"a step"); });
   el.textContent=""; setTimeout(()=>{ el.textContent="Timer done: "+(names.join(", ")||"a step"); },50);
 }
 document.addEventListener("change",e=>{
@@ -351,7 +354,7 @@ document.addEventListener("click",e=>{
     save(); if(b.id==="c-made"){ renderCook(); const c=document.getElementById("c-made"); if(c) try{ c.focus({preventScroll:true}); }catch(e){} } else { renderMine(); if(howgo) document.getElementById("d-howgo").scrollIntoView({block:"nearest",behavior:calm()?"auto":"smooth"}); }
     if(!undoing) offerUsedUp(cur);
   }
-  else if(b.dataset.tjump){ const T=timers[b.dataset.tjump]; if(!T) return; if(view==="cook"&&cur&&T.rid===cur.id){ cookStep=T.step; renderCook(); window.scrollTo(0,0); } else open(T.rid); }
+  else if(b.dataset.tjump){ const T=timers[b.dataset.tjump]; if(!T||T.custom) return; if(view==="cook"&&cur&&T.rid===cur.id){ cookStep=T.step; renderCook(); window.scrollTo(0,0); } else open(T.rid); }
   else if(b.dataset.unplan){ const [k,j]=b.dataset.unplan.split("|"); if(week[k]){ week[k].splice(+j,1); if(!week[k].length) delete week[k]; } save(); renderWeek(); }
   else if(b.id==="w-shop") weekToList();
   else if(b.id==="w-fill") fillWeek();

@@ -45,6 +45,10 @@
     <div class="wrap" style="padding:0">
       <div class="group secbar" id="secbar" hidden><h3 class="tabh"><button class="secback" id="sec-back" aria-label="Back to all recipes">←</button><span id="sec-name" tabindex="-1"></span><small class="seccount" id="sec-count"></small></h3></div>
       <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" autocomplete="off" enterkeyhint="search"><button class="s-clr" type="button" data-clear-search="q" aria-label="Clear search">✕</button></div>
+      <div class="home-pills" id="home-pills">
+        <button class="hpill" id="home-ai" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4M21 5h-4"/></svg><span>Kitchen AI</span></button>
+        <button class="hpill" id="home-add" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add recipe</span></button>
+      </div>
       <button class="cando keepcook" id="keepcook" hidden></button>
       <nav class="recents" id="recents" aria-label="Recently opened recipes" hidden></nav>
       <button class="cando today-card" id="today" data-v="plan" hidden></button>
@@ -191,6 +195,7 @@
     <div class="lookup">
       <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="g-q" type="search" placeholder="Look up a food or ingredient" aria-label="Look up a food or ingredient in our allergy notes" autocomplete="off" enterkeyhint="search"><button class="s-clr" type="button" data-clear-search="g-q" aria-label="Clear lookup">✕</button></div>
       <div id="g-res" role="status" hidden></div>
+      <button class="hpill g-ai-btn" id="g-ai" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4M21 5h-4"/></svg><span>Ask Kitchen AI about any food or label</span></button>
     </div>
     <button class="cando" data-v="chef"><span class="cando-ico" aria-hidden="true">🪪</span><span><b>Chef card</b><span>Big-text allergy list to show restaurant staff, plus tips for ordering out.</span></span></button>
     <div id="g-top" class="view"></div>
@@ -321,7 +326,8 @@
     <div class="wrap dwrap" style="padding:0">
       <div class="dtop">
         <button class="back" id="back">← Back</button>
-        <div class="dquick" role="group" aria-label="Save this recipe">
+        <div class="dquick" role="group" aria-label="Save and ask about this recipe">
+          <button class="tool" id="d-ai" aria-label="Ask Kitchen AI about this recipe"><span class="tool-ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4M21 5h-4"/></svg></span><span class="tool-lbl">Ask AI</span></button>
           <button class="tool" id="d-fav" aria-pressed="false"><span class="tool-ico" aria-hidden="true"></span><span class="tool-lbl">Favorite</span></button>
           <button class="tool" id="d-plan" aria-pressed="false"><span class="tool-ico" aria-hidden="true"></span><span class="tool-lbl">Add to list</span></button>
         </div>
@@ -333,6 +339,8 @@
             <button class="act" id="d-link">🔗 Copy link</button>
             <button class="act" id="d-print">🖨️ Print recipe</button>
             <button class="act" id="d-photo-pick">📷 Add a photo</button>
+            <button class="act" id="d-edit-custom" hidden>✏️ Edit my recipe</button>
+            <button class="act" id="d-del-custom" hidden>🗑 Delete my recipe</button>
             <button class="act" id="d-hide">🗑 Remove recipe</button>
           </div>
         </div>
@@ -430,6 +438,20 @@
     <div class="cookhead">
       <button class="act" id="c-exit">✕ Exit</button>
       <span class="cookttl" id="c-title"></span>
+      <button class="chipbtn" id="c-timer-btn" aria-expanded="false" aria-controls="c-timer-pop">+ Timer</button>
+    </div>
+    <div class="ctimer-pop" id="c-timer-pop" hidden>
+      <div class="ctimer-presets">
+        <button class="pchip" type="button" data-ctmin="2">2 min</button>
+        <button class="pchip" type="button" data-ctmin="5">5 min</button>
+        <button class="pchip" type="button" data-ctmin="10">10 min</button>
+        <button class="pchip" type="button" data-ctmin="15">15 min</button>
+      </div>
+      <div class="ctimer-custom">
+        <input class="search" id="c-ct-min" type="number" inputmode="decimal" min="0.5" max="240" step="0.5" placeholder="Min" aria-label="Custom timer minutes">
+        <input class="search" id="c-ct-lbl" type="text" maxlength="30" placeholder="Label (e.g. Rice, Oven)" aria-label="Optional timer label">
+        <button class="act primary" id="c-ct-go" type="button">Start</button>
+      </div>
     </div>
     <div class="cookprog" id="c-prog" aria-hidden="true"></div>
     <p class="kind" id="c-count"></p>
@@ -462,6 +484,71 @@
   <p class="sr-only" id="mp-n" role="status"></p>
   <div id="mp-body"></div>
 </section>
+<div class="sheet-bg" id="ai-bg" hidden></div>
+<section class="sheet mpick aisheet" id="ai-sheet" role="dialog" aria-modal="true" aria-labelledby="ai-title" tabindex="-1" hidden>
+  <div class="mp-head">
+    <h2 id="ai-title">Kitchen AI</h2>
+    <div class="ai-head-acts">
+      <button class="linkbtn" id="ai-clear" type="button" hidden>Clear</button>
+      <button class="mini" id="ai-key-toggle" type="button" aria-label="Gemini API key settings" title="Gemini API key settings">⚙️</button>
+      <button class="mini" id="ai-close" type="button" aria-label="Close">✕</button>
+    </div>
+  </div>
+  <p class="footnote" id="ai-sub"></p>
+  <div class="ai-key-box" id="ai-key-box" hidden>
+    <p class="ai-key-status"></p>
+    <p class="footnote">Get a free Gemini key in 30 seconds at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Saved only on this device (never included in backups).</p>
+    <div class="ai-key-row">
+      <input class="search" id="ai-key-in" type="password" placeholder="Paste Gemini API key (AIza…)" aria-label="Gemini API key" autocomplete="off">
+      <button class="act primary" id="ai-key-save" type="button">Save</button>
+      <button class="act" id="ai-key-clr" type="button" hidden>Clear</button>
+    </div>
+  </div>
+  <div class="pchips ai-sugs" id="ai-sugs"></div>
+  <div class="ai-log" id="ai-log" aria-live="polite"></div>
+  <form class="ai-form" id="ai-form" autocomplete="off">
+    <input class="search" id="ai-q" type="text" placeholder="Ask a cooking or allergy question…" aria-label="Ask Kitchen AI" maxlength="500">
+    <button class="act primary" id="ai-send" type="submit">Ask</button>
+  </form>
+</section>
+<div class="sheet-bg" id="add-bg" hidden></div>
+<section class="sheet mpick addsheet" id="add-sheet" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title" tabindex="-1" hidden>
+  <div class="mp-head"><h2 id="add-sheet-title">Add a recipe</h2><button class="mini" id="add-close" type="button" aria-label="Close">✕</button></div>
+  <div class="add-scroll">
+    <div class="add-import" id="add-import-wrap">
+      <h3>✨ Import &amp; auto-adapt with Gemini</h3>
+      <p class="footnote">Paste any online recipe link or copy-pasted recipe. Gemini automatically swaps out eggs, nuts, sesame, coconut, peas, fish, berries, shellfish &amp; cilantro.</p>
+      <input class="search" id="add-url" type="url" placeholder="https://… recipe link (optional)" aria-label="Recipe link">
+      <textarea class="mynote" id="add-raw" rows="3" placeholder="Or paste recipe text here…" aria-label="Paste recipe text"></textarea>
+      <div class="add-import-row">
+        <button class="act primary" id="add-import-btn" type="button">✨ Adapt safely with Gemini</button>
+      </div>
+      <p class="footnote" id="add-import-msg" role="status" hidden></p>
+    </div>
+    <div class="add-changes" id="add-changes" hidden></div>
+    <div class="add-safety" id="add-safety" role="status" hidden></div>
+    <div class="add-fields">
+      <label><span>Title</span><input class="search" id="add-title" type="text" placeholder="e.g. Honey Garlic Chicken" maxlength="90"></label>
+      <div class="add-row3">
+        <label><span>Section</span><select class="search" id="add-kind"><option value="dinner">Dinner</option><option value="lunch">Lunch</option><option value="breakfast">Breakfast</option><option value="side">Side</option><option value="snack">Snack</option><option value="dessert">Dessert</option><option value="drink">Drink</option><option value="cocktail">Cocktail</option><option value="sauce">Sauce</option><option value="basic">Basic</option><option value="takeout">Takeout</option><option value="world">World</option></select></label>
+        <label><span>Emoji</span><input class="search" id="add-ico" type="text" maxlength="4" value="🍽️"></label>
+        <label><span>Time</span><input class="search" id="add-time" type="text" placeholder="30 min" maxlength="30"></label>
+      </div>
+      <div class="add-row3">
+        <label><span>Servings</span><input class="search" id="add-base" type="number" min="1" max="24" value="4"></label>
+        <label><span>Cal / serv</span><input class="search" id="add-cal" type="number" min="0" max="3000" placeholder="opt"></label>
+        <label><span>Protein (g)</span><input class="search" id="add-pro" type="number" min="0" max="300" placeholder="opt"></label>
+      </div>
+      <label><span>Short description</span><input class="search" id="add-desc" type="text" placeholder="1–2 sentences about the dish" maxlength="220"></label>
+      <label><span>Ingredients <small>(one per line — checked automatically for allergens)</small></span><textarea class="mynote" id="add-ings" rows="5" placeholder="1 lb chicken breast&#10;2 tbsp olive oil&#10;3 cloves garlic, minced"></textarea></label>
+      <label><span>Steps <small>(one per line, optional “Title: instructions”)</small></span><textarea class="mynote" id="add-steps" rows="5" placeholder="Prep: Pat chicken dry and season with salt.&#10;Cook: Sear 5 minutes per side until cooked through."></textarea></label>
+      <label><span>Notes <small>(optional, one per line)</small></span><textarea class="mynote" id="add-notes" rows="2" placeholder="Safe brand reminders or storage tips…"></textarea></label>
+    </div>
+  </div>
+  <div class="actions add-foot">
+    <button class="act primary" id="add-save" type="button">Save to my Recipe Box</button>
+  </div>
+</section>
 <script>window.RB_MISSING=[];addEventListener("error",function(e){var s=e.target,ours=function(x){return /(^|\/)(data|app)\/[^\/]+\.js/.test(x.getAttribute("src")||"")};if(s&&s.tagName==="SCRIPT"){if(ours(s))RB_MISSING.push(s.getAttribute("src"));}else if(s===window&&e.filename&&[].some.call(document.scripts,function(x){return ours(x)&&x.src===e.filename}))RB_MISSING.push(e.filename);},true);</script>
 <script src="data/recipes-1.js"></script>
 <script src="data/recipes-2.js"></script>
@@ -491,6 +578,7 @@
 <script src="app/plan.js"></script>
 <script src="app/detail.js"></script>
 <script src="app/holidays.js"></script>
+<script src="app/ai.js"></script>
 <script src="app/main.js"></script>
 <script>
 // a file that didn't arrive must stop the app: running without it could hide recipes or allergy checks
