@@ -150,15 +150,16 @@ function renderCollections(){
 }
 
 /* 10-second Dinner Decider */
-const DC_VIBES=[["any","Any vibe"],["fast","⚡ ≤30 min"],["takeout","🥢 Takeout"],["world","🌍 Global"],["light","🪶 Lighter"],["cozy","🍲 Cozy"]];
+const DC_VIBES=[["any","Any vibe"],["useup","⏰ Use it up"],["fast","⚡ ≤30 min"],["takeout","🥢 Takeout"],["world","🌍 Global"],["light","🪶 Lighter"],["cozy","🍲 Cozy"]];
 const DC_MAINS=[["any","Anything"],["chicken","🍗 Chicken"],["beef","🥩 Beef"],["pork","🐖 Pork"],["turkey","🦃 Turkey"],["meatless","🥬 Meatless"]];
 let dcVibe="any", dcMain="any", dcOff=0, dcSeed=1;
 const dcHash=(id,s)=>{ let h=s^2166136261; for(let i=0;i<id.length;i++) h=Math.imul(h^id.charCodeAt(i),16777619); return h>>>0; };
-function dcMatches(){
+function dcMatches(activePer){
   const pool=RECIPES.filter(r=>shown(r)&&["dinner","lunch","world","takeout"].includes(r.kind));
   const ingTxt=r=>r.ings.map(i=>i[3].toLowerCase()).join(" ");
   const hasM=(r,re)=>re.test(r.title.toLowerCase()+" "+ingTxt(r));
   return pool.filter(r=>{
+    if(dcVibe==="useup"&&(!activePer.length||!activePer.some(x=>recipeUsesKey(r,x.k)))) return false;
     if(dcVibe==="fast"&&minutes(r)>30) return false;
     if(dcVibe==="takeout"&&!(r.kind==="takeout"||(r.also||[]).includes("takeout")||/Thai|Japanese|Korean|Chinese/i.test(r.cuisine||""))) return false;
     if(dcVibe==="world"&&!(r.kind==="world"||(r.also||[]).includes("world"))) return false;
@@ -173,24 +174,37 @@ function dcMatches(){
   });
 }
 function renderDecider(){
-  document.getElementById("dc-vibes").innerHTML=DC_VIBES.map(([k,l])=>`<button class="pchip" type="button" data-dcvibe="${k}" aria-pressed="${dcVibe===k}">${l}</button>`).join("");
+  const activePer=typeof activePerishables==="function"?activePerishables():[];
+  const urgPer=typeof urgentPerishables==="function"?urgentPerishables():[];
+  document.getElementById("dc-vibes").innerHTML=DC_VIBES.map(([k,l])=>`<button class="pchip" type="button" data-dcvibe="${k}" aria-pressed="${dcVibe===k}">${k==="useup"&&activePer.length?`${l} (${activePer.length})`:l}</button>`).join("");
   document.getElementById("dc-mains").innerHTML=DC_MAINS.map(([k,l])=>`<button class="pchip" type="button" data-dcmain="${k}" aria-pressed="${dcMain===k}">${l}</button>`).join("");
-  const list=dcMatches();
+  const deck=document.getElementById("dc-deck"), more=document.getElementById("dc-more");
+  if(dcVibe==="useup"&&!activePer.length){
+    deck.innerHTML=`<div class="fr-empty"><b>No perishables checked in Pantry yet</b><p class="footnote">Tick your produce, meat, dairy, or bread in Pantry and we’ll build dinner ideas around what goes bad soonest.</p><button class="act primary" type="button" id="dc-pantry">Open Pantry →</button></div>`;
+    more.hidden=true; return;
+  }
+  const list=dcMatches(activePer);
   const H=haveInit?haveSet():null;
+  const tagPool=dcVibe==="useup"?activePer:urgPer;
   const ranked=list.map(r=>{
     const miss=H?shortOf(r,H).miss.length:99;
-    return {r,miss,score:(miss===0?3:miss===1?2:0)+(fav.includes(r.id)?1:0),ord:dcHash(r.id,dcSeed)};
+    const hits=tagPool.length&&typeof perishableHits==="function"?perishableHits(r,tagPool):[];
+    const rscore=hits.length&&typeof rescueScore==="function"?rescueScore(hits):0;
+    const score=dcVibe==="useup"
+      ?(miss===0?20:miss===1?12:miss<=3?6:0)+rscore+(fav.includes(r.id)?1:0)
+      :(miss===0?3:miss===1?2:0)+(hits.length?1.5:0)+(fav.includes(r.id)?1:0);
+    return {r,miss,hits,score,ord:dcHash(r.id,dcSeed)};
   }).sort((a,b)=>b.score-a.score||a.ord-b.ord);
-  const deck=document.getElementById("dc-deck"), more=document.getElementById("dc-more");
   if(!ranked.length){
     deck.innerHTML=`<p class="footnote">No dinners match that exact combo yet. Try switching Vibe or Main to Anything!</p>`;
     more.hidden=true; return;
   }
   const n=Math.min(3,ranked.length), start=(dcOff*3)%ranked.length;
   const picks=[]; for(let i=0;i<n;i++) picks.push(ranked[(start+i)%ranked.length]);
-  deck.innerHTML=picks.map(({r,miss})=>{
+  deck.innerHTML=picks.map(({r,miss,hits})=>{
     const nn=nut(r), ptag=H&&miss===0?`<span class="ready">✓ All at home</span> · `:H&&miss<=2?`<span class="miss">Missing ${miss}</span> · `:"";
-    return `<button class="row dc-card" data-dcopen="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${ptag}${me.show&&nn?kcal(nn[0])+" cal · "+nn[1]+"g pro · ":""}${esc(r.time)}</span><span class="dc-desc">${esc(r.desc)}</span></span></button>`;
+    const utag=hits.length?`<span class="urg-use">⏰ Uses ${esc(hits.slice(0,3).map(x=>nice(x.k)).join(", "))}${hits.length>3?` +${hits.length-3}`:""}</span>`:"";
+    return `<button class="row dc-card" data-dcopen="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${ptag}${me.show&&nn?kcal(nn[0])+" cal · "+nn[1]+"g pro · ":""}${esc(r.time)}</span>${utag}<span class="dc-desc">${esc(r.desc)}</span></span></button>`;
   }).join("");
   more.hidden=ranked.length<=3;
 }

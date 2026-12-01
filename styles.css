@@ -1538,7 +1538,12 @@ button.eyebrow:hover{text-decoration:underline;text-underline-offset:3px}
 .fr-btn.primary{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .fr-btn.done{margin-left:auto}
 .fr-btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-.fr-empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:18px 16px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.fr-empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:18px 16px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.fr-cook{background:var(--accent-soft);border:1px solid var(--accent);border-radius:14px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.fr-cook div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 200px}
+.fr-cook b{color:var(--accent);font-size:.94rem}
+.fr-cook span{color:var(--ink);font-size:.84rem;line-height:1.35}
+.fr-cook .act{min-height:38px;padding:7px 14px;font-size:.86rem;flex:none}
 
 @media print{
   body{background:#fff!important;color:#000!important;padding:0!important}

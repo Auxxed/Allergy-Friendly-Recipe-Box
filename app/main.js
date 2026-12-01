@@ -315,6 +315,7 @@ document.addEventListener("click",e=>{
   else if(b.dataset.dcvibe){ dcVibe=b.dataset.dcvibe; dcOff=0; renderDecider(); }
   else if(b.dataset.dcmain){ dcMain=b.dataset.dcmain; dcOff=0; renderDecider(); }
   else if(b.dataset.dcopen){ const id=b.dataset.dcopen; closeDecider(); open(id); }
+  else if(b.id==="dc-pantry"){ closeDecider(); show("pantry"); }
   else if(b.dataset.jump){ jumpPin=b; jumpPinGen=restoreGen; jumpTo(document.getElementById(b.dataset.jump),b.closest(".jumps")); spyJumps(); }
   else if(b.dataset.f){ activeCol=""; filter=b.dataset.f; document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f===filter))); renderList();
     const c=document.getElementById("f-"+filter); c&&c.scrollIntoView({block:"nearest",inline:"center"});

@@ -156,6 +156,14 @@ function trackedPerishables(){
   return out.sort((a,b)=>(a.frozen?1:0)-(b.frozen?1:0)||a.left-b.left||nice(a.k).localeCompare(nice(b.k)));
 }
 function urgentPerishables(){ return haveInit?trackedPerishables().filter(x=>!x.frozen&&x.left<=1):[]; }
+function activePerishables(){ return haveInit?trackedPerishables().filter(x=>!x.frozen):[]; }
+function perishableHits(r,items){ return items.filter(x=>recipeUsesKey(r,x.k)); }
+function rescueScore(hits){
+  if(!hits.length) return 0;
+  let s=0;
+  for(const x of hits) s+=x.left<=0?10:x.left===1?7:x.left<=3?4:x.left<=7?2:1;
+  return s+(hits.length-1)*3; // bonus for knocking out multiple perishables in one dish
+}
 function adjustFresh(k,delta){
   if(!have.has(k)||typeof SHELF==="undefined"||!SHELF[k]) return;
   const now=Date.now(), base=SHELF[k], cur=freshInfo(k,now);
@@ -290,6 +298,10 @@ function renderFreshness(){
     return;
   }
   const shownList=RECIPES.filter(shown);
+  const active=tracked.filter(x=>!x.frozen);
+  const comboCnt=active.length?shownList.filter(r=>active.some(x=>recipeUsesKey(r,x.k))).length:0;
+  const topNames=active.slice(0,3).map(x=>nice(x.k)).join(", ")+(active.length>3?` + ${active.length-3} more`:"");
+  const cookCard=comboCnt?`<div class="fr-cook"><div><b>Cook before it goes bad</b><span>Prioritizes recipes using the most soon-to-spoil items (${esc(topNames)})</span></div><button class="act primary" type="button" data-pfocus="__fresh">🍳 Best recipes (${comboCnt})</button></div>`:"";
   const row=item=>{
     const cnt=shownList.filter(r=>recipeUsesKey(r,item.k)).length;
     const base=SHELF[item.k]||5;
@@ -304,7 +316,7 @@ function renderFreshness(){
       `<button class="fr-btn done" type="button" data-fused="${esc(item.k)}" aria-label="Mark ${esc(nice(item.k))} used up">✓ Used</button>`+
       `</div></li>`;
   };
-  el.innerHTML=`<p class="footnote">Estimated fridge/counter life from when you ticked each item (or put groceries away). Tap a recipe count to cook with it, adjust days, or freeze it.</p>`+
+  el.innerHTML=cookCard+`<p class="footnote">Estimated fridge/counter life from when you ticked each item (or put groceries away). Tap a recipe count to cook with it, adjust days, or freeze it.</p>`+
     `<ul class="fr-list">${tracked.map(row).join("")}</ul>`;
 }
 function renderPantry(){
@@ -364,28 +376,35 @@ function shortOf(r,H){
 }
 function renderPantryResults(){
   markCovered(); // ticking one thing can cover others, so the ≈ marks are redrawn along with the results
-  const urgKeys=urgentPerishables().map(x=>x.k);
-  if(pFocus==="__urgent"&&!urgKeys.length) pFocus="";
-  else if(pFocus&&pFocus!=="__urgent"&&!have.has(pFocus)) pFocus="";
+  const active=activePerishables(), urg=urgentPerishables();
+  if(pFocus==="__urgent"&&!urg.length) pFocus="";
+  else if(pFocus==="__fresh"&&!active.length) pFocus="";
+  else if(pFocus&&pFocus!=="__urgent"&&pFocus!=="__fresh"&&!have.has(pFocus)) pFocus="";
   let pool=RECIPES.filter(shown);
-  if(pFocus==="__urgent") pool=pool.filter(r=>urgKeys.some(k=>recipeUsesKey(r,k)));
+  if(pFocus==="__urgent") pool=pool.filter(r=>urg.some(x=>recipeUsesKey(r,x.k)));
+  else if(pFocus==="__fresh") pool=pool.filter(r=>active.some(x=>recipeUsesKey(r,x.k)));
   else if(pFocus) pool=pool.filter(r=>recipeUsesKey(r,pFocus));
-  // fewest missing first; within each tier, recipes that rescue expiring items float to the top
-  const m=pool.map(r=>{ const s=shortOf(r,have), urg=urgKeys.filter(k=>recipeUsesKey(r,k)); return {...s,urg}; })
-    .sort((a,b)=>a.miss.length-b.miss.length||(b.urg.length?1:0)-(a.urg.length?1:0)||b.urg.length-a.urg.length||a.swaps.length-b.swaps.length||a.r.title.localeCompare(b.r.title));
+  // fewest missing first; within each tier, recipes that rescue the most / soonest-expiring items float to the top
+  const trackForTags=pFocus==="__fresh"?active:urg;
+  const m=pool.map(r=>{
+    const s=shortOf(r,have), hits=perishableHits(r,trackForTags), rscore=rescueScore(hits);
+    return {...s,urg:hits.map(x=>x.k),rscore};
+  }).sort((a,b)=>a.miss.length-b.miss.length||b.rscore-a.rscore||b.urg.length-a.urg.length||a.swaps.length-b.swaps.length||a.r.title.localeCompare(b.r.title));
   const ready=m.filter(x=>!x.miss.length), close=m.filter(x=>x.miss.length>0&&x.miss.length<=3), far=m.length-ready.length-close.length;
   document.getElementById("p-sum").innerHTML=`<span><b>${ready.length}</b> ready to make · <b>${close.length}</b> missing 1–3 items</span>`+
     `<span class="pjumps">${ready.length?`<button class="act" data-pjump="p-ready">Ready ↓</button>`:""}${close.length?`<button class="act" data-pjump="p-close">Missing 1–3 ↓</button>`:""}${!ready.length&&!close.length?`<button class="act" data-pjump="p-results-sec">See recipes ↓</button>`:""}</span>`;
-  const focusBar=pFocus?`<div class="pfocus"><span>🍳 Showing recipes using <b>${pFocus==="__urgent"?"your use-soon items":esc(nice(pFocus))}</b> (${m.length})</span><button class="linkbtn" id="p-focus-clr" type="button">Show all ✕</button></div>`:"";
+  const focusLabel=pFocus==="__fresh"?"your use-soon items (best combos first)":pFocus==="__urgent"?"your expiring items":nice(pFocus);
+  const focusBar=pFocus?`<div class="pfocus"><span>🍳 Showing recipes using <b>${esc(focusLabel)}</b> (${m.length})</span><button class="linkbtn" id="p-focus-clr" type="button">Show all ✕</button></div>`:"";
   const swapLine=sw=>`With a swap: ${esc(swapTxt(sw[0]))}${sw.length>1?` and ${sw.length-1} more`:""}`;
-  const urgTag=urg=>urg.length?`<span class="urg-use">⏰ Uses ${esc(urg.slice(0,2).map(nice).join(", "))}${urg.length>2?` +${urg.length-2}`:""}</span>`:"";
-  const row=({r,miss,swaps,urg})=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b>${miss.length?`<span class="miss">Missing: ${esc(miss.slice(0,4).map(nice).join(", "))}${miss.length>4?` and ${miss.length-4} more`:""}</span>`:`<span class="ready">${swaps.length?swapLine(swaps):"You have everything"}</span>`}${urgTag(urg)}</span></button>${cartBtn(r)}</div>`;
+  const urgTag=ks=>ks.length?`<span class="urg-use">⏰ Uses ${esc(ks.slice(0,3).map(nice).join(", "))}${ks.length>3?` +${ks.length-3}`:""}</span>`:"";
+  const row=({r,miss,swaps,urg:uk})=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b>${miss.length?`<span class="miss">Missing: ${esc(miss.slice(0,4).map(nice).join(", "))}${miss.length>4?` and ${miss.length-4} more`:""}</span>`:`<span class="ready">${swaps.length?swapLine(swaps):"You have everything"}</span>`}${urgTag(uk)}</span></button>${cartBtn(r)}</div>`;
   // each recipe sits under its own section (Breakfast, Dinner, Desserts...), in the same order as the recipe list
   const byCat=xs=>MEALS.map(([,label,kinds,ico])=>[label,ico,xs.filter(x=>kinds.includes(x.r.kind))]).filter(g=>g[2].length)
     .map(([label,ico,g])=>`<p class="p-cat"><span aria-hidden="true">${ico}</span> ${esc(label)} <span>${g.length}</span></p>${g.map(row).join("")}`).join("");
+  const renderTier=xs=>(pFocus==="__fresh"||pFocus==="__urgent")?xs.map(row).join(""):byCat(xs);
   document.getElementById("p-results").innerHTML=focusBar+
-    (ready.length?`<h4 class="sub" id="p-ready">Ready to make · ${ready.length}</h4>${byCat(ready)}`:"")+
-    (close.length?`<h4 class="sub" id="p-close">Missing 1–3 items · ${close.length}</h4>${byCat(close)}`:"")+
+    (ready.length?`<h4 class="sub" id="p-ready">Ready to make · ${ready.length}</h4>${renderTier(ready)}`:"")+
+    (close.length?`<h4 class="sub" id="p-close">Missing 1–3 items · ${close.length}</h4>${renderTier(close)}`:"")+
     (!ready.length&&!close.length?`<p class="footnote">${pFocus?"No recipes match with 3 or fewer missing items right now.":"Tick a few more things you have and matches will show up here."}</p>`:"")+
     (far?`<p class="footnote">${far} more recipe${far>1?"s need":" needs"} 4 or more items.</p>`:"");
 }
