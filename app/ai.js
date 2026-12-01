@@ -7,24 +7,32 @@
 
 const CSTORE = "recipebox.custom";
 const GKEY_STORE = "rb.gemini_key";
-const AI_SAFETY_AVOID = [
-  [/\beggs?\b|\byolks?\b|egg whites?|mayo(nnaise)?|meringue/i, "egg"],
-  [/\bpeas?\b|pea protein/i, "peas"],
-  [/coconut|\bmct\b/i, "coconut"],
-  [/peanut|almond|walnut|pecan|cashew|pistachio|hazelnut|macadamia|pine nut|brazil nut|praline|nutella/i, "peanuts / tree nuts"],
-  [/sunflower/i, "sunflower"],
-  [/sesame|tahini/i, "sesame"],
-  [/\bfish\b|anchov|bass\b|salmon|tuna|cod\b|tilapia|worcestershire/i, "fish"],
-  [/strawberr|blueberr|raspberr|blackberr|cranberr|\bberr(y|ies)\b/i, "berries"],
-  [/shrimp|prawn|crab|lobster|clam|oyster|scallop|squid|mussel/i, "shellfish"],
-  [/cilantro/i, "cilantro (soap gene)"]
-];
-const AI_OK_WORDS = /eggplant/i;
-const AI_STRIP_FREE = (s) => String(s || "").replace(/\b[a-z]+-free(\s+[a-z]+)?/gi, "");
 
-const AI_BROWSER_SAFETY = `You are the Kitchen Assistant for "Our Recipe Box", an allergy-safe home cookbook.
-NEVER suggest or keep ANY of these allergens: eggs (including mayo/meringue/egg wash), peas/pea protein (regular beans are fine), coconut (oil/milk/cream/MCT), peanuts & all tree nuts, sunflower (oil/seeds/lecithin), sesame (oil/seeds/tahini — always specify "soy sauce, sesame-free"), all fish (including anchovies/fish sauce/traditional Worcestershire), berries of any kind, shellfish, raw apples/pears/peaches/cherries (only peeled & fully cooked), and NEVER fresh cilantro (soap gene — use parsley or omit).
-Flag check-with-her items (mustard, allspice, lentils, chickpeas, raisins) with safe swaps.`;
+function buildAllergyPayload() {
+  const act = typeof activeAllergens === "function" ? activeAllergens() : [];
+  const cust = typeof customAllergens === "function" ? customAllergens() : [];
+  return {
+    active: act.map((a) => ({ id: a.id, name: a.name, aiRule: a.aiRule })),
+    custom: cust,
+    isDefault: typeof isDefaultAllergyProfile === "function" ? isDefaultAllergyProfile() : true
+  };
+}
+
+function buildLocalSafetyPrompt() {
+  const p = buildAllergyPayload();
+  const lines = [];
+  if (!p.active.length && !p.custom.length) {
+    return `You are the Kitchen Assistant for "Our Recipe Box", a home cookbook. The user currently has no food allergies selected in their profile, so help warmly and practically with any ingredients, swaps, timing, or techniques.`;
+  }
+  lines.push(`You are the Kitchen Assistant for "Our Recipe Box", a customizable allergy-safe home cookbook.`);
+  lines.push(`ABSOLUTE FOOD SAFETY RULES — NEVER suggest or keep ANY of these active allergens/avoids from the user's profile:`);
+  p.active.forEach((a, i) => lines.push(`${i + 1}. ${a.aiRule}`));
+  if (p.custom.length) {
+    lines.push(`CUSTOM USER AVOIDS (MUST NEVER INCLUDE): ${p.custom.join(", ")}.`);
+  }
+  lines.push(`Always remind the cook to check labels on store-bought sauces, breads, broths, and spice blends for their active allergens.`);
+  return lines.join("\n");
+}
 
 let customRecipes = [];
 let aiServerReady = null; // null = unchecked, true/false after GET /api/gemini
@@ -94,26 +102,18 @@ function deleteCustomRecipe(id) {
 
 function updateHomeEyebrow() {
   const eb = document.getElementById("home-eyebrow");
-  if (eb && typeof RECIPES !== "undefined" && typeof shown === "function") {
-    eb.innerHTML = `<span class="eyebrow-dot" aria-hidden="true"></span>${RECIPES.filter(shown).length} allergy-safe recipes`;
-  }
+  if (!eb || typeof RECIPES === "undefined" || typeof shown !== "function") return;
+  const vis = RECIPES.filter(shown).length;
+  const cnt = (typeof activeAllergens === "function" ? activeAllergens().length : 0) + (typeof customAllergens === "function" ? customAllergens().length : 0);
+  const label = !cnt ? `${vis} recipes · customize allergies`
+    : (typeof isDefaultAllergyProfile === "function" && isDefaultAllergyProfile()) ? `${vis} allergy-safe recipes · customize`
+    : `${vis} safe recipes · ${cnt} allergen${cnt === 1 ? "" : "s"} active`;
+  eb.innerHTML = `<span class="eyebrow-dot" aria-hidden="true"></span>${esc(label)}`;
 }
 
-/* ---------- Deterministic Allergy Safety Audit ---------- */
+/* ---------- Dynamic Allergy Safety Audit (follows user's active profile) ---------- */
 function auditRecipeSafety(ings) {
-  const hits = [];
-  for (const g of ings || []) {
-    const name = String(g[3] || "");
-    const test = AI_STRIP_FREE(name);
-    if (/\bsoy sauce\b/i.test(name) && !/sesame-free/i.test(name)) {
-      hits.push({ name, reason: "must specify sesame-free soy sauce" });
-    }
-    if (AI_OK_WORDS.test(test)) continue;
-    for (const [re, what] of AI_SAFETY_AVOID) {
-      if (re.test(test)) hits.push({ name, reason: what });
-    }
-  }
-  return hits;
+  return (typeof allergenHitsInIngs === "function" ? allergenHitsInIngs(ings) : []).map((h) => ({ name: h.ing, reason: h.reason }));
 }
 
 /* ---------- Gemini API bridge (Vercel /api/gemini OR direct browser call with personal key) ---------- */
@@ -137,6 +137,7 @@ async function checkAIServer() {
 async function callGeminiDirect(apiKey, body) {
   const model = "gemini-2.5-flash";
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const safety = buildLocalSafetyPrompt();
   let payload;
   if (body.action === "chat") {
     const ctx = body.context || {};
@@ -146,7 +147,7 @@ async function callGeminiDirect(apiKey, body) {
       extra = `\n\nCURRENTLY OPEN RECIPE: ${r.title} (${r.time}, serves ${r.serv || r.base})\nIngredients:\n${(r.ings || []).map((x) => "- " + x).join("\n")}\nSteps:\n${(r.steps || []).map((x, i) => `${i + 1}. ${x}`).join("\n")}`;
     }
     payload = {
-      systemInstruction: { parts: [{ text: AI_BROWSER_SAFETY + extra + "\nBe warm, concise, and practical." }] },
+      systemInstruction: { parts: [{ text: safety + extra + "\nBe warm, concise, and practical." }] },
       contents: (body.messages || []).slice(-10).map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.text || "") }] })),
       generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
     };
@@ -154,7 +155,7 @@ async function callGeminiDirect(apiKey, body) {
     const rawText = String(body.rawText || "").trim();
     if (!rawText) throw new Error("When running locally without Vercel, paste the recipe text directly below (URL fetching requires Vercel).");
     payload = {
-      contents: [{ parts: [{ text: AI_BROWSER_SAFETY + `\n\nConvert this recipe into a 100% ALLERGY-SAFE JSON object with keys: title, kind (breakfast/lunch/dinner/side/snack/dessert/drink/cocktail/sauce/basic/takeout/world), time, base (number), yield, desc, icon (single emoji), calories (number), protein (number), servNote, ings (array of ["0001", qtyNumber, unit, name]), steps (array of [stepTitle, instructionWith{0001}, timerSeconds]), notes (string array), changes (string array of allergy swaps made).\n\nINPUT RECIPE:\n${rawText.slice(0, 14000)}` }] }],
+      contents: [{ parts: [{ text: safety + `\n\nConvert this recipe into a 100% safe JSON object matching the user's allergy profile above, with keys: title, kind (breakfast/lunch/dinner/side/snack/dessert/drink/cocktail/sauce/basic/takeout/world), time, base (number), yield, desc, icon (single emoji), calories (number), protein (number), servNote, ings (array of ["0001", qtyNumber, unit, name]), steps (array of [stepTitle, instructionWith{0001}, timerSeconds]), notes (string array), changes (string array of allergy swaps made).\n\nINPUT RECIPE:\n${rawText.slice(0, 14000)}` }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens: 2500, responseMimeType: "application/json" }
     };
   }
@@ -170,12 +171,13 @@ async function callGeminiDirect(apiKey, body) {
 }
 
 async function callAI(body) {
+  const payload = { ...body, allergies: buildAllergyPayload() };
   const userKey = getUserKey();
   const headers = { "Content-Type": "application/json" };
   if (userKey) headers["x-gemini-key"] = userKey;
   try {
-    const r = await fetch("/api/gemini", { method: "POST", headers, body: JSON.stringify(body) });
-    if (r.status === 404 && userKey) return await callGeminiDirect(userKey, body);
+    const r = await fetch("/api/gemini", { method: "POST", headers, body: JSON.stringify(payload) });
+    if (r.status === 404 && userKey) return await callGeminiDirect(userKey, payload);
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
       const err = new Error(data.error || `AI request failed (${r.status})`);
@@ -186,7 +188,7 @@ async function callAI(body) {
     return data;
   } catch (e) {
     if (userKey && /Failed to fetch|NetworkError/i.test(String(e.message || ""))) {
-      return await callGeminiDirect(userKey, body);
+      return await callGeminiDirect(userKey, payload);
     }
     throw e;
   }
@@ -246,19 +248,21 @@ function renderAIChat() {
   const log = document.getElementById("ai-log"), sug = document.getElementById("ai-sugs");
   if (!log) return;
   const onRec = (view === "detail" || view === "cook") && cur;
+  const actCnt = (typeof activeAllergens === "function" ? activeAllergens().length : 0) + (typeof customAllergens === "function" ? customAllergens().length : 0);
+  const profTxt = actCnt ? `knows your ${actCnt} active allergen${actCnt === 1 ? "" : "s"}` : "no allergens set (general cooking mode)";
   document.getElementById("ai-title").textContent = onRec ? "Ask about this recipe" : "Kitchen AI";
   document.getElementById("ai-sub").textContent = onRec
-    ? `${cur.title} · knows all of her allergies & cilantro rule`
-    : "Ask about safe ingredient swaps, labels, or meal ideas";
+    ? `${cur.title} · ${profTxt}`
+    : `Ask about safe ingredient swaps, labels, or meal ideas · ${profTxt}`;
 
   const prompts = onRec
     ? ["Safe swap for an ingredient", "Can I make this in an air fryer?", "How do I make this lighter or higher protein?", "Can I prep this ahead?"]
-    : ["Is an ingredient safe for her?", "Quick 30-min dinner idea", "Safe store-bought sauce tips", "Egg-free baking swap"];
+    : ["Is an ingredient safe for my allergies?", "Quick 30-min dinner idea", "Safe store-bought sauce tips", "Allergy-friendly baking swap"];
   sug.hidden = aiChat.length > 0;
   sug.innerHTML = prompts.map((p) => `<button class="pchip" type="button" data-aisug="${esc(p)}">${esc(p)}</button>`).join("");
 
   if (!aiChat.length) {
-    log.innerHTML = `<div class="ai-empty"><p>Ask anything about ${onRec ? `<b>${esc(cur.title)}</b>` : "cooking safely for her allergies"} — swaps, air-fryer timing, label checks, or adjustments.</p></div>`;
+    log.innerHTML = `<div class="ai-empty"><p>Ask anything about ${onRec ? `<b>${esc(cur.title)}</b>` : "cooking safely for your allergy profile"} — swaps, air-fryer timing, label checks, or adjustments.</p></div>`;
   } else {
     log.innerHTML = aiChat.map((m) => `<div class="ai-msg ${m.role === "user" ? "me" : "bot"}">${m.role === "user" ? `<p>${esc(m.text)}</p>` : formatAIHtml(m.text)}</div>`).join("") +
       (aiBusy ? `<div class="ai-msg bot typing"><p>Thinking…</p></div>` : "");
@@ -268,7 +272,7 @@ function renderAIChat() {
   document.getElementById("ai-send").disabled = aiBusy;
 }
 
-async function openAIChat() {
+async function openAIChat(prefillPrompt) {
   const key = (view === "detail" || view === "cook") && cur ? cur.id : "general";
   if (key !== aiChatKey) { aiChatKey = key; aiChat = []; }
   document.getElementById("ai-bg").hidden = false;
@@ -276,6 +280,11 @@ async function openAIChat() {
   renderAIChat();
   await checkAIServer();
   syncKeyBox();
+  if (prefillPrompt) {
+    if (aiServerReady || getUserKey()) { sendAIMessage(prefillPrompt); return; }
+    const inp = document.getElementById("ai-q");
+    if (inp) inp.value = prefillPrompt;
+  }
   const inp = document.getElementById("ai-q");
   if (inp) setTimeout(() => inp.focus(), 60);
 }
@@ -366,15 +375,18 @@ function updateAddSafetyBanner() {
   if (!box) return;
   const ings = parseIngLines(document.getElementById("add-ings").value);
   if (!ings.length) { box.hidden = true; saveBtn.disabled = false; return; }
+  const actCnt = (typeof activeAllergens === "function" ? activeAllergens().length : 0) + (typeof customAllergens === "function" ? customAllergens().length : 0);
   const hits = auditRecipeSafety(ings);
   box.hidden = false;
   if (hits.length) {
     box.className = "add-safety bad";
-    box.innerHTML = `<b>⚠️ Allergy check flagged ${hits.length} ingredient${hits.length > 1 ? "s" : ""}:</b><ul>${hits.map((h) => `<li><b>${esc(h.name)}</b> — ${esc(h.reason)}</li>`).join("")}</ul><p>Swap or edit the flagged lines above before saving.</p>`;
+    box.innerHTML = `<b>⚠️ Allergy check flagged ${hits.length} ingredient${hits.length > 1 ? "s" : ""} from your profile:</b><ul>${hits.map((h) => `<li><b>${esc(h.name)}</b> — ${esc(h.reason)}</li>`).join("")}</ul><p>Swap or edit the flagged lines above before saving (or update your profile in Allergies).</p>`;
     saveBtn.disabled = true;
   } else {
     box.className = "add-safety ok";
-    box.innerHTML = `<b>✓ Allergy safety check passed</b> — no eggs, peas, coconut, nuts, sunflower, sesame, fish, berries, shellfish, or cilantro detected.`;
+    box.innerHTML = actCnt
+      ? `<b>✓ Allergy safety check passed</b> — clear of all ${actCnt} allergen${actCnt === 1 ? "" : "s"} in your active profile.`
+      : `<b>✓ Ready to save</b> — no allergens are active in your profile.`;
     saveBtn.disabled = false;
   }
 }
@@ -439,12 +451,11 @@ async function runImportAdapt() {
     return;
   }
   btn.disabled = true; btn.textContent = "Adapting safely…";
-  msg.hidden = false; msg.textContent = "Reading recipe and checking every ingredient against her allergies…";
+  msg.hidden = false; msg.textContent = "Reading recipe and checking every ingredient against your allergy profile…";
   try {
     const res = await callAI({ action: "import", url, rawText });
     const rec = res.recipe;
     if (!rec || !rec.title) throw new Error("Could not extract a recipe from that input.");
-    // Keep Gemini's clean {0001} steps if valid, or fall back cleanly
     fillAddForm(rec, rec.changes || []);
     msg.hidden = false; msg.textContent = "✓ Adapted! Review the ingredients & steps below, then tap Save recipe.";
     document.getElementById("add-title").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "nearest" });
@@ -517,6 +528,7 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.id === "d-ai" || b.id === "home-ai" || b.id === "g-ai") openAIChat();
+  else if (b.id === "d-apwarn-ai") openAIChat("How can I swap the allergens in this recipe to fit my allergy profile?");
   else if (b.id === "ai-close") closeAIChat();
   else if (b.id === "ai-clear") { aiChat = []; renderAIChat(); }
   else if (b.id === "ai-key-toggle") { const bx = document.getElementById("ai-key-box"); bx.hidden = !bx.hidden; if (!bx.hidden) document.getElementById("ai-key-in").focus(); }

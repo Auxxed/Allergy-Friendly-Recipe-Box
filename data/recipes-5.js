@@ -10,7 +10,7 @@ RECIPES.push(
   ["Heat the oil","Heat {0011} to 350°F in a heavy Dutch oven over medium-high heat. The pot should be no more than half full.",900],
   ["Fry","Fry in 3 batches, turning every 3–4 minutes and keeping the oil around 325°F, until deep golden and the thickest part reaches 165°F, about 12–15 minutes per batch.",780],
   ["Rest","Rest the chicken on a rack over paper towels for at least 5 minutes before serving.",300]],
-  notes:["From Alton Brown's Fried Chicken: Reloaded on Food Network, written up in our own words and changed for her allergies.","His recipe adds an egg to the buttermilk. Buttermilk alone holds the coating fine.","He fries in peanut oil. Canola oil works the same way.","He uses sumac. Sumac is in the same plant family as cashews and pistachios, so this uses smoked paprika instead.","Use a deep-fry thermometer, keep the pot no more than half full of oil, and never leave it unattended."]},
+  notes:["From Alton Brown's Fried Chicken: Reloaded on Food Network, written up in our own words and adapted to be allergy-friendly.","His recipe adds an egg to the buttermilk. Buttermilk alone holds the coating fine.","He fries in peanut oil. Canola oil works the same way.","He uses sumac. Sumac is in the same plant family as cashews and pistachios, so this uses smoked paprika instead.","Use a deep-fry thermometer, keep the pot no more than half full of oil, and never leave it unattended."]},
 
 { id:"alton-cocoa-mix", kind:"drink", title:"Alton-Style Hot Cocoa Mix", base:22,
   yield:"About 5½ cups of mix, 22 mugs", time:"35 min",
@@ -62,7 +62,7 @@ RECIPES.push(
   steps:[["Whisk","Whisk {0001}, {0002}, {0003}, {0004}, {0005}, {0006}, {0007}, {0008}, {0009}, {0010}, {0011}, and {0012} if using in a small saucepan.",0],
   ["Simmer","Bring to a gentle bubble, then simmer on low, stirring often, until thick and glossy, about 10–15 minutes. It spatters, so keep the heat low.",720],
   ["Cool","Let it cool, then pour it into a clean jar.",0]],
-  notes:["Most bottled barbecue sauces contain mustard, and many contain Worcestershire sauce, which is made with anchovies (a fish).","Apple cider vinegar is a processed, heat-treated product, not raw apple. If she'd rather avoid it, use white vinegar.","Keeps about 3 weeks in the fridge."]},
+  notes:["Most bottled barbecue sauces contain mustard, and many contain Worcestershire sauce, which is made with anchovies (a fish).","Apple cider vinegar is a processed, heat-treated product, not raw apple. If you'd rather avoid it, use white vinegar.","Keeps about 3 weeks in the fridge."]},
 
 { id:"teriyaki-sauce", kind:"sauce", title:"Teriyaki Sauce", base:8,
   yield:"About 1 cup", time:"10 min",
@@ -98,7 +98,7 @@ RECIPES.push(
   ["Pile it up","Crowd all the chips onto one sheet pan. Top with the beef, {0007}, {0008}, and {0009} if using.",0],
   ["Melt","Bake until the cheese is melted and bubbly, about 5–7 minutes.",360],
   ["Top and serve","Dot with {0010} and {0011}, and scatter {0012} and {0013} over the top. Serve right away.",0]],
-  notes:["Bagged tortilla chips are often fried in sunflower or \"vegetable\" oil blends. Baking your own avoids that, or look for chips fried in canola or corn oil.","Use the Homemade Taco Seasoning from Basics. Store-bought packets can contain mustard or other ingredients outside her list."]},
+  notes:["Bagged tortilla chips are often fried in sunflower or \"vegetable\" oil blends. Baking your own avoids that, or look for chips fried in canola or corn oil.","Use the Homemade Taco Seasoning from Basics. Store-bought packets can contain mustard or other ingredients to avoid."]},
 
 { id:"beef-sliders", kind:"gameday", title:"Sheet-Pan Cheeseburger Sliders", base:6,
   yield:"12 sliders", time:"35 min",
@@ -131,7 +131,7 @@ RECIPES.push(
   ["Melt the cheese","Turn the heat to low and stir in {0004} and {0005} a handful at a time, letting each melt before adding more.",0],
   ["Finish","Stir in {0006}, {0007}, {0008}, and {0009}. Serve warm with tortilla chips.",0]],
   lab:["tortilla chips"],
-  notes:["Jarred queso and processed cheese dips can contain mustard or other ingredients outside her list.","Keep it warm in a small slow cooker on low. Reheat leftovers with a splash of milk."]},
+  notes:["Jarred queso and processed cheese dips can contain mustard or other ingredients to avoid.","Keep it warm in a small slow cooker on low. Reheat leftovers with a splash of milk."]},
 
 { id:"pigs-in-a-blanket", kind:"gameday", title:"Pigs in a Blanket", base:6,
   yield:"24 pieces", time:"35 min",
@@ -143,7 +143,7 @@ RECIPES.push(
   ["Wrap","Wrap a strip around each of {0007}, pinch the end, and set them seam-side down on the pan.",0],
   ["Bake","Brush with {0008} and bake until golden, about 14–16 minutes. Serve with BBQ Sauce or ketchup.",900]],
   lab:["ketchup"],
-  notes:["They're brushed with melted butter, not egg wash.","Canned crescent dough and puff pastry can contain egg or other ingredients outside her list, and store versions are often brushed with egg. Check the label if you use them."]},
+  notes:["They're brushed with melted butter, not egg wash.","Canned crescent dough and puff pastry can contain egg or other ingredients to avoid, and store versions are often brushed with egg. Check the label if you use them."]},
 
 { id:"seven-layer-dip", kind:"gameday", title:"Seven-Layer Dip", base:8,
   yield:"One 8×8-inch dish", time:"20 min",
@@ -155,7 +155,7 @@ RECIPES.push(
   ["Top it","Spoon on {0007}, then scatter {0008}, {0009}, {0010}, and {0011} if using.",0],
   ["Chill or serve","Serve right away with tortilla chips, or cover and chill for up to 4 hours.",0]],
   lab:["tortilla chips"],
-  notes:["Beans are safe for her.","Press plastic wrap onto the surface if you make it ahead, so the guacamole stays green."]},
+  notes:["Regular beans are a different legume from green peas.","Press plastic wrap onto the surface if you make it ahead, so the guacamole stays green."]},
 
 { id:"baked-oatmeal", kind:"breakfast", title:"Banana Brown Sugar Baked Oatmeal", base:6,
   yield:"One 8×8-inch pan, 6 servings", time:"55 min",
@@ -205,7 +205,7 @@ RECIPES.push(
   ["Make the dressing","Whisk {0005}, {0006}, {0007}, {0008}, and {0009} in a large bowl.",0],
   ["Toss","Add {0010}, {0011} if using, and {0012} and toss until coated. Gently fold in the cooled apples and any buttery juices.",0],
   ["Chill","Refrigerate for 20–30 minutes so the flavors come together, then toss again before serving.",1500]],
-  notes:["Apple slaw is usually made with raw apple. For her birch pollen allergy, the apples here are peeled and cooked completely soft, so don't stop at crisp-tender.","Classic coleslaw uses mayonnaise (egg) and mustard. This version skips both. Shredded carrot or a bag of plain coleslaw mix works fine.","Apple cider vinegar is a processed, heat-treated product, not raw apple. If she'd rather avoid it, use white vinegar.","Great with pulled BBQ chicken sandwiches, pork chops, sliders and wings."]},
+  notes:["Apple slaw is usually made with raw apple. For birch pollen allergies, the apples here are peeled and cooked completely soft, so don't stop at crisp-tender.","Classic coleslaw uses mayonnaise (egg) and mustard. This version skips both. Shredded carrot or a bag of plain coleslaw mix works fine.","Apple cider vinegar is a processed, heat-treated product, not raw apple. If you'd rather avoid it, use white vinegar.","Great with pulled BBQ chicken sandwiches, pork chops, sliders and wings."]},
 { id:"pen-patat", kind:"dessert", also:["world"], cuisine:"Haitian", title:"Pen Patat (Haitian Sweet Potato Pudding)", base:10,
   yield:"One 9×9-inch pan, about 10 slices", time:"2 hr + cooling",
   desc:"Haiti's dense, spiced sweet potato pudding-cake: grated sweet potato and ripe banana baked with milk, brown sugar, ginger and cinnamon until caramelized at the edges. Made without coconut milk.",
@@ -216,7 +216,7 @@ RECIPES.push(
   ["Bake","Pour into the dish and bake until the center is firm and the edges are deep golden brown and pulling away from the pan, about 1½–1¾ hours.",5700],
   ["Cool","Let it cool completely, at least 2 hours. It sets as it cools, so don't cut it warm.",7200],
   ["Slice","Cut into squares. Serve at room temperature or cold.",0]],
-  notes:["Traditional pen patat is made with coconut milk. Evaporated milk, milk and a little cream give the same richness without it.","Haitian cooks use white-fleshed patat. Look for boniato or Japanese sweet potatoes. Orange sweet potatoes work too, but the pudding comes out softer and sweeter, so cut the brown sugar to ½ cup.","Nutmeg is a seed, not a tree nut, and is usually fine with nut allergies. Check with her if she's unsure.","Raisins are dried grapes, which aren't usually counted as berries, but check with her before adding them."]},
+  notes:["Traditional pen patat is made with coconut milk. Evaporated milk, milk and a little cream give the same richness without it.","Haitian cooks use white-fleshed patat. Look for boniato or Japanese sweet potatoes. Orange sweet potatoes work too, but the pudding comes out softer and sweeter, so cut the brown sugar to ½ cup.","Nutmeg is a seed, not a tree nut, and is usually fine with nut allergies. Double-check tolerance if you're unsure.","Raisins are dried grapes, which aren't usually counted as berries, but double-check tolerance before adding them."]},
 
 { id:"dous-makos", kind:"dessert", also:["world"], cuisine:"Haitian", title:"Dous Makos (Haitian Milk Fudge)", base:12,
   pans:[{n:"8×8",k:1},
@@ -327,7 +327,7 @@ RECIPES.push(
   steps:[["Muddle","In a tall glass, gently press {0001} with {0002} and {0003} using the back of a spoon, just until fragrant. Don't shred the leaves.",0],
   ["Build","Fill the glass with ice, add {0004}, and top with {0005}.",0],
   ["Stir and serve","Stir gently and garnish with the mint sprig.",0]],
-  notes:["Skip berry mojitos and flavored rums. Coconut rum, like Malibu, is off her list.","Mocktail: leave out the rum and add a little more club soda.","Party batch: in a pitcher, gently press the mint with the syrup and lime juice, then stir in the rum and chill. Pour over ice and top each glass with club soda so it stays fizzy."]},
+  notes:["Skip berry mojitos and flavored rums. Coconut rum, like Malibu, contains coconut.","Mocktail: leave out the rum and add a little more club soda.","Party batch: in a pitcher, gently press the mint with the syrup and lime juice, then stir in the rum and chill. Pour over ice and top each glass with club soda so it stays fizzy."]},
 
 { id:"rum-punch", kind:"cocktail", also:["world"], cuisine:"Haitian", title:"Haitian Rum Punch", base:8,
   yield:"About 8 drinks", time:"10 min + 1 hr chilling",
@@ -359,7 +359,7 @@ RECIPES.push(
   yield:"1 drink", time:"5 min",
   desc:"Alton's classic gin martini: very cold gin and dry vermouth stirred, never shaken, with a dash of orange bitters and a lemon twist instead of an olive.",
   ings:[["0001",2.5,"fl oz","London dry gin, very cold"],["0002",.75,"fl oz","dry vermouth"],["0003",1,"","dash orange bitters"],["0004",1,"","lemon (for the twist)",{per:4,pl:"lemons (for the twists)"}]],
-  steps:[["Check with her","**Gin is flavored with juniper. Juniper \"berries\" aren't true berries, but check with her before making this. For a vodka martini, use vodka instead of gin.**",0],
+  steps:[["Double-check first","**Gin is flavored with juniper. Juniper \"berries\" aren't true berries, but double-check tolerance before making this if avoiding berries. For a vodka martini, use vodka instead of gin.**",0],
   ["Chill","Fill a mixing glass halfway with ice, and drop a few ice cubes into a small coupe or Nick & Nora glass to chill it.",0],
   ["Stir","Add {0001}, {0002}, and {0003} to the mixing glass. Stir 5 times in one direction, then 5 times the other way. Stirring keeps it silky; shaking waters it down. Let it sit while you make the twist.",0],
   ["Cut the twist","With a Y-shaped peeler, take a 2-inch strip of peel from {0004}, angling the peeler so you get as little of the bitter white pith as possible.",0],
@@ -380,7 +380,7 @@ RECIPES.push(
   ings:[["0001",2,"fl oz","bourbon"],["0002",2,"tbsp","fresh lemon juice"],["0003",1.5,"tbsp","simple syrup"],["0004",1,"","orange (for a slice, optional)",{per:8,pl:"oranges (for slices, optional)"}]],
   steps:[["Shake","Shake {0001}, {0002}, and {0003} hard with ice for 15 seconds.",0],
   ["Serve","Strain into a glass over fresh ice and garnish with a slice of {0004} if using.",0]],
-  notes:["Many bars shake whiskey sours with raw egg white for foam. This one leaves it out. Aquafaba, the usual vegan swap, comes from chickpeas, so check with her before using it.","Classic sours get a cherry on top. Cherries can bother people with birch pollen allergy, so the orange slice is the safer garnish.","Party batch: stir the bourbon, lemon juice and syrup in a pitcher with 1 cup of cold water for every 5 cups of mix, and chill. Pour over fresh ice. One orange gives about 8 slices."]},
+  notes:["Many bars shake whiskey sours with raw egg white for foam. This one leaves it out. Aquafaba, the usual vegan swap, comes from chickpeas, so double-check tolerance before using it.","Classic sours get a cherry on top. Cherries can bother people with birch pollen allergy, so the orange slice is the safer garnish.","Party batch: stir the bourbon, lemon juice and syrup in a pitcher with 1 cup of cold water for every 5 cups of mix, and chill. Pour over fresh ice. One orange gives about 8 slices."]},
 
 { id:"citrus-sangria", kind:"cocktail", title:"Citrus Sangria", base:6,
   yield:"About 6 glasses", time:"15 min + 2 hr chilling",

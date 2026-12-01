@@ -33,7 +33,7 @@ RECIPES.push(
   ["Coat the beef","Toss {0001} with {0002} and the rest of the spice mix until every cube is heavily coated. Thread onto 8 metal or soaked wooden skewers.",0],
   ["Grill or broil hot","Heat a grill, grill pan, or oven broiler to high. Cook skewers 3–4 minutes per side until lightly charred outside and juicy medium inside (140–145°F).",420],
   ["Rest and serve","Rest 4 minutes, dust with the reserved spice mix, and serve hot with crisp {0010} and {0011} squeezed over the top.",240]],
-  notes:["Classic suya spice (yaji) is built on roasted groundnut (peanut) powder, which is unsafe for her. Smoked paprika, ginger, onion and bouillon give the same savory charred street-food punch completely nut-free.","Works great in an air fryer at 400°F for 8–10 minutes, shaking halfway.","Serve with Smoky West African Jollof Rice or crisp sliced tomatoes and cucumbers."]},
+  notes:["Classic suya spice (yaji) is built on roasted groundnut (peanut) powder, which is peanut-based. Smoked paprika, ginger, onion and bouillon give the same savory charred street-food punch completely nut-free.","Works great in an air fryer at 400°F for 8–10 minutes, shaking halfway.","Serve with Smoky West African Jollof Rice or crisp sliced tomatoes and cucumbers."]},
 
 { id:"pad-see-ew", kind:"world", also:["takeout"], cuisine:"Thai", title:"Allergy-Safe Chicken Pad See Ew", base:4,
   yield:"4 generous bowls", time:"25 min",
@@ -88,7 +88,7 @@ RECIPES.push(
   ["Roast until crispy","Arrange skin-side up on the sheet pan and roast until the skin is deeply browned and crisp and the meat reaches 175°F, about 35–40 minutes.",2280],
   ["Blend the green sauce","Meanwhile, blend {0011}, {0012}, the rest of {0005}, {0013}, {0014}, {0015}, the rest of {0004} and the remaining tablespoon of {0002} with a pinch of salt until smooth and bright green.",0],
   ["Serve","Rest the chicken 5 minutes and serve with generous spoonfuls of the creamy green sauce.",300]],
-  notes:["Authentic Peruvian aji verde is heavy on cilantro and egg mayo. This version uses packed fresh parsley, jalapeño, Greek yogurt and egg-free mayo for the same creamy, zesty restaurant sauce completely safe for her.","Pairs wonderfully with Garlic Butter Rice, roasted potatoes, or plantains."]},
+  notes:["Authentic Peruvian aji verde is heavy on cilantro and egg mayo. This version uses packed fresh parsley, jalapeño, Greek yogurt and egg-free mayo for the same creamy, zesty restaurant sauce completely cilantro- and egg-free.","Pairs wonderfully with Garlic Butter Rice, roasted potatoes, or plantains."]},
 
 { id:"arepas-carne-mechada", kind:"world", cuisine:"South American", title:"Crispy Arepas with Shredded Beef", base:4,
   yield:"8 stuffed arepas", time:"55 min",

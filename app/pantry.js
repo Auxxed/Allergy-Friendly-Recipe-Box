@@ -5,7 +5,14 @@ function partsOf(r,seen=new Set([r.id])){
 }
 const PARTS=new Map(), withParts=r=>{ if(!PARTS.has(r.id)) PARTS.set(r.id,[r,...partsOf(r)]); return PARTS.get(r.id); };
 const labelsFor=r=>LABELS.filter(([n,re])=>withParts(r).some(x=>(x.lab||[]).includes(n)||x.ings.some(i=>re.test(i[3]))));
-const checksFor=r=>CHECKS.filter(([,re])=>withParts(r).some(x=>x.ings.some(i=>re.test(i[3]))));
+const checksFor=r=>CHECKS.filter(([,re,,aid])=>{
+  if(aid&&me.allergy){
+    const on=me.allergy.on||[];
+    if(aid==="mustard"){ if(!on.includes("mustard")&&!isDefaultAllergyProfile()) return false; }
+    else if(!on.includes(aid)) return false;
+  }
+  return withParts(r).some(x=>x.ings.some(i=>re.test(i[3])));
+});
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
 const SUG_ALL=SUGGEST.flatMap(g=>g[1]);
@@ -14,12 +21,12 @@ function addBrand(i,b){ if(!hasBrand(i,b)) brands.push({i,b,t:Date.now()}); }
 function renderSuggest(){
   const el=document.getElementById("b-sug"), left=SUG_ALL.filter(s=>!hasBrand(s[0],s[1])), okLeft=left.filter(s=>!s[2].startsWith(CHK)).length;
   const open=el.open;
-  el.innerHTML=`<summary>Products I checked for her (${left.length} not added)</summary>`+
-   `<p class="footnote">I read each label in Oct 2026: none lists egg, pea, coconut, nuts, sunflower, sesame, fish, shellfish or berries. Flavors aren't broken down and nut warnings are optional, so check the box once.</p>`+
+  el.innerHTML=`<summary>Pre-checked store products (${left.length} not added)</summary>`+
+   `<p class="footnote">Checked against the default box allergens (egg, pea, coconut, nuts, sunflower, sesame, fish, shellfish, berries). If you added other allergens like dairy, wheat or soy, always read the box first.</p>`+
    (okLeft?`<button class="act primary" id="b-addall">Add the ${okLeft} clear ones</button>`:"")+
    SUGGEST.map(([h,items])=>`<p class="bhead">${esc(h)}</p><ul class="blist">`+items.map(s=>{ const k=SUG_ALL.indexOf(s), got=hasBrand(s[0],s[1]);
      return `<li class="${s[2].startsWith(CHK)?"chk":""}"><span><b>${esc(s[0])}</b> · ${esc(s[1])}${s[2]?`<small>${esc(s[2])}</small>`:""}</span>${got?`<span class="footnote">✓ Added</span>`:`<button class="mini" data-badd="${k}" aria-label="Add ${esc(s[1])} ${esc(s[0])}">+</button>`}</li>`; }).join("")+`</ul>`).join("")+
-   `<p class="footnote">Left out: Gushers Strawberry Splash (berry), Wegmans Oats &amp; Honey with Almonds, and the blueberry and strawberry shredded wheats. Not checked yet: Wegmans Honey &amp; Nut Toasted Oats, Frosted Fruit O's and granolas.</p>`;
+   `<p class="footnote">Left out: Gushers Strawberry Splash (berry), Wegmans Oats &amp; Honey with Almonds, and the blueberry and strawberry shredded wheats. Always recheck ingredient labels since formulas change.</p>`;
   el.open=open;
 }
 const brandTxt=x=>x.i+" · "+x.b, brandOn=x=>extras.some(e=>e.txt===brandTxt(x));
@@ -30,8 +37,7 @@ function renderBrands(){
     :`<li class="footnote">Nothing saved yet. Add a product after you read its label.</li>`;
   renderSuggest();
 }
-/* look something up in what we've written down. It only ever shows our own words, and finding nothing never reads as safe */
-// words that only make it a question: "is tahini safe for her?" is a question about tahini
+/* look something up in the allergy guide. Finding nothing never reads as safe */
 const ASKING=new Set("is are was were be it its a an the this that these those of in on to for from and or with without can could would should may might does do did has have had she her he him his they them their we our us my me you your safe okay ok fine allowed eat eating eats ate contain contains containing any there".split(" "));
 function renderLookup(){
   const el=document.getElementById("g-res"), asked=fold(document.getElementById("g-q").value).split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>1), words=asked.filter(w=>!ASKING.has(w));
@@ -40,37 +46,58 @@ function renderLookup(){
   const para=t=>t?`<p>${esc(t)}</p>`:"";
   const find=test=>{
     const out=[], has=(...t)=>test(fold(t.filter(Boolean).join(" "))), card=(src,name,body)=>out.push(`<li><span class="lu-src">${src}</span><b>${esc(name)}</b>${body}</li>`);
-    // an allergen named in the question always shows, whatever else was typed: "peanut butter", "sesame oil"
-    for(const g of GUIDE) if(words.some(w=>hit(fold(g.n),w))||has(g.n,g.h,g.s)) card("Her allergens",g.n,`<h4>Where it hides</h4>${para(g.h)}<h4>What we use instead</h4>${para(g.s)}`);
-    for(const [n,,why] of CHECKS) if(has(n,why)) card("⚠️ Check with her",cap(n),para(why));
+    for(const g of GUIDE) if(words.some(w=>hit(fold(g.n),w))||has(g.n,g.h,g.s)) card("Allergen guide",g.n,`<h4>Where it hides</h4>${para(g.h)}<h4>What to use instead</h4>${para(g.s)}`);
+    for(const [n,,why] of CHECKS) if(has(n,why)) card("⚠️ Double-check",cap(n),para(why));
     for(const [n,,why] of LABELS) if(has(n,why)) card("🏷️ Check the label",cap(n),para(why));
     for(const g of STAPLES) for(const s of g.items) if((s.why||s.ok)&&has(s.n,s.why,s.ok)) card("Our staples",s.n,para(s.why)+para(s.ok));
-    for(const x of brands) if(has(x.i,x.b)) card("Our safe brands",x.i+" · "+x.b,para("Label checked "+shortDate(x.t)));
-    for(const s of SUG_ALL) if(!hasBrand(s[0],s[1])&&has(s[0],s[1],s[2])) card("Products checked",s[0]+" · "+s[1],para(s[2]));
+    for(const x of brands) if(has(x.i,x.b)) card("Saved safe brands",x.i+" · "+x.b,para("Label checked "+shortDate(x.t)));
+    for(const s of SUG_ALL) if(!hasBrand(s[0],s[1])&&has(s[0],s[1],s[2])) card("Pre-checked products",s[0]+" · "+s[1],para(s[2]));
     return out;
   };
   let out=find(f=>words.every(w=>hit(f,w))), wide=false;
-  if(!out.length&&words.length>1){ out=find(f=>words.some(w=>hit(f,w))); wide=true; } // no one note has every word, so show the ones with any of them
-  if(!out.length){ el.innerHTML=`<p class="lu-none">Not in our guide. That doesn't mean it's safe. Read the full ingredient list, and check with her if you're not sure.</p>`; return; }
-  const shown=out.slice(0,15);
-  el.innerHTML=(wide?`<p class="footnote">No one note has all of those words, so these have any of them.</p>`:"")+`<ul>${shown.join("")}</ul>`+(out.length>shown.length?`<p class="footnote">${out.length-shown.length} more. ${wide?"Try one word.":"Add another word to narrow it down."}</p>`:"")+`<p class="footnote">These are our own notes, not a yes or no. Read the full label every time.</p>`;
+  if(!out.length&&words.length>1){ out=find(f=>words.some(w=>hit(f,w))); wide=true; }
+  if(!out.length){ el.innerHTML=`<p class="lu-none">Not in the guide yet. That doesn't mean it's safe — read the full ingredient list, or ask Kitchen AI below.</p>`; return; }
+  const shownList=out.slice(0,15);
+  el.innerHTML=(wide?`<p class="footnote">No one note has all of those words, so these have any of them.</p>`:"")+`<ul>${shownList.join("")}</ul>`+(out.length>shownList.length?`<p class="footnote">${out.length-shownList.length} more. ${wide?"Try one word.":"Add another word to narrow it down."}</p>`:"")+`<p class="footnote">These are kitchen reference notes, not a guarantee. Read the full label every time.</p>`;
+}
+function renderAllergyProfile(){
+  const el=document.getElementById("allergy-profile"); if(!el) return;
+  const a=me.allergy||defaultAllergy(), onSet=new Set(a.on), cust=a.custom||[];
+  const total=RECIPES.filter(r=>!hidden.includes(r.id)).length;
+  const safeCnt=RECIPES.filter(r=>!hidden.includes(r.id)&&!allergenHits(r).length).length;
+  const activeCount=a.on.length+cust.length;
+  const top=ALLERGEN_CATALOG.filter(x=>x.group==="top"), more=ALLERGEN_CATALOG.filter(x=>x.group!=="top");
+  const chip=x=>`<button class="pchip ap-chip" type="button" data-atog="${x.id}" aria-pressed="${onSet.has(x.id)}">${esc(x.name)}</button>`;
+  el.innerHTML=
+    `<div class="ap-head"><div><h3>My allergy profile</h3><p class="ap-sub">${activeCount?`<b>${safeCnt}</b> of ${total} recipes fit your ${activeCount} selected avoid${activeCount===1?"":"s"}`:`No allergens selected · showing all <b>${total}</b> recipes`}</p></div>`+
+    `<div class="ap-acts">${activeCount?`<button class="linkbtn" id="ap-clear" type="button">Clear all</button>`:""}${!isDefaultAllergyProfile()?`<button class="linkbtn" id="ap-reset" type="button">Reset defaults</button>`:""}</div></div>`+
+    `<p class="footnote">Tap any allergen to turn it on or off for <b>this device</b>. Your recipes, Chef Card, and Kitchen AI adapt instantly.</p>`+
+    `<div class="ap-grp"><span class="dc-lbl">Top allergens</span><div class="pchips ap-chips">${top.map(chip).join("")}</div></div>`+
+    `<div class="ap-grp"><span class="dc-lbl">More allergens &amp; avoids</span><div class="pchips ap-chips">${more.map(chip).join("")}</div></div>`+
+    `<form class="ap-form" id="ap-form" autocomplete="off"><input class="search" id="ap-in" type="text" maxlength="40" placeholder="Add your own (e.g. avocado, cinnamon, mushrooms)" aria-label="Add a custom allergen or ingredient to avoid"><button class="act primary" type="submit">+ Add</button></form>`+
+    (cust.length?`<div class="ap-tags">${cust.map(t=>`<span class="ap-tag">${esc(t)}<button type="button" data-acdel="${esc(t)}" aria-label="Remove ${esc(t)}">✕</button></span>`).join("")}</div>`:"")+
+    `<label class="ap-hide-row"><input type="checkbox" id="ap-hide"${a.hide?" checked":""}><span>Hide recipes containing my allergens <small>(turn off to browse all ${total} recipes with warnings)</small></span></label>`;
 }
 function renderGuide(){
+  renderAllergyProfile();
   renderLookup();
-  document.getElementById("g-top").innerHTML=`<section><h3>Her allergens</h3><div class="gdlist">`+GUIDE.map(g=>`<details class="gd"><summary>${esc(g.n)}</summary><div class="gdb"><h4>Where it hides</h4><p>${esc(g.h)}</p><h4>What we use instead</h4><p>${esc(g.s)}</p></div></details>`).join("")+`</div></section>`;
+  const act=activeAllergens(), actIds=new Set(act.map(x=>x.id)), rest=GUIDE.filter(g=>!actIds.has(g.id));
+  const row=g=>`<details class="gd"><summary>${esc(g.n)}</summary><div class="gdb"><h4>Where it hides</h4><p>${esc(g.h)}</p><h4>What to use instead</h4><p>${esc(g.s)}</p></div></details>`;
+  document.getElementById("g-top").innerHTML=
+    (act.length?`<section><h3>Your active allergy guide (${act.length})</h3><div class="gdlist">${act.map(x=>row({n:x.name,h:x.h,s:x.s})).join("")}</div></section>`:"")+
+    (rest.length?`<details class="gd"><summary>📚 Browse ${act.length?"other":"all"} common allergen guides (${rest.length})</summary><div class="gdb view" style="gap:8px">${rest.map(row).join("")}</div></details>`:"");
   renderBrands();
   document.getElementById("g-body").innerHTML=
    `<div class="gnote"><h3>Check labels every time</h3><ul>`+
    `<li>Recipes and store brands change, so read the full ingredient list, not just the bold allergen line.</li>`+
-   `<li>US labels only have to call out milk, egg, fish, crustacean shellfish, tree nuts, peanuts, wheat, soy and sesame. Peas, coconut, sunflower, berries and mustard may not show up in a Contains line.</li>`+
-   `<li>Clams, oysters, scallops and squid aren't on that list either. If her shellfish allergy includes them, look for them by name.</li>`+
+   `<li>US labels only have to call out milk, egg, fish, crustacean shellfish, tree nuts, peanuts, wheat, soy and sesame. Peas, coconut, sunflower, berries, corn and mustard may not show up in a Contains line.</li>`+
+   `<li>Clams, oysters, scallops and squid aren't on that list either. If a shellfish allergy includes them, look for them by name.</li>`+
    `<li>Check the may contain and made in a facility lines too.</li>`+
-   `<li>Hidden names: lysozyme and albumin (egg), lecithin (sunflower or soy), pea protein, MCT oil (often coconut), tahini (sesame), natural flavors, spices and vegetable oil.</li></ul></div>`+
+   `<li>Hidden names: lysozyme and albumin (egg), casein and whey (milk), lecithin (sunflower or soy), pea protein, MCT oil (often coconut), tahini (sesame), natural flavors, spices and vegetable oil.</li></ul></div>`+
    `<details class="gd"><summary>🏷️ What to check, item by item</summary><div class="gdb"><p class="footnote">Each recipe lists the store-bought items it uses under Before you cook. Here's what to look for on each one.</p><ul class="labtbl">${[...LABELS].sort((a,b)=>a[0].localeCompare(b[0])).map(([n,,why])=>`<li><b>${esc(cap(n))}.</b> ${esc(why)}</li>`).join("")}</ul></div></details>`+
-
-   `<div class="gnote"><h3>Staples we use</h3><p>Butter, olive oil, canola oil, dairy milk, plain flour, sugar, white rice, dried pasta (no egg), russet potatoes, plain oats, cocoa powder, pure maple syrup, cheddar, Parmigiano-Reggiano, chicken, pork and beef. Always check the label on the brand you buy.</p></div>`+
-   `<button class="n-link" data-v="staples">🧂 Everything we keep on hand, with what to check on each label<span>Our staples →</span></button>`+
-   `<p class="footnote">This is a kitchen guide, not medical advice. Her allergist can confirm what is and isn't safe for her.</p>`;
+   `<div class="gnote"><h3>Built-in box baseline</h3><p>All 307 built-in recipes are crafted without eggs, peas, coconut, peanuts, tree nuts, sunflower, sesame, fish, berries, shellfish, or fresh cilantro — and automatically filter or flag any extra allergens you enable above. Always check labels on the brands you buy.</p></div>`+
+   `<button class="n-link" data-v="staples">🧂 Pantry staples and what to check on each label<span>Our staples →</span></button>`+
+   `<p class="footnote">This is a kitchen guide, not medical advice. An allergist can confirm what is and isn't safe for you.</p>`;
 }
 
 /* what can I make: recipes ranked by how many ingredients are missing */

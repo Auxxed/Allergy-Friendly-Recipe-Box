@@ -59,7 +59,7 @@ RECIPES.push(
   ["Top the pizzas","Spread the sauce over each round, leaving a ½-inch border. Sprinkle with {0013}, then add {0014}, {0015}, and {0016} if using.",0],
   ["Bake","Slide a pizza on its parchment onto a hot sheet pan and bake until the crust is golden and the cheese is bubbling, about 10–12 minutes. Bake the second pizza the same way.",660],
   ["Rest and slice","Let each pizza rest for 2 minutes, then slice.",120]],
-  notes:["Homemade dough is the easy way to be sure there is no egg. If you buy dough, check the label for egg, sesame, seeds, and sunflower oil.","Check the shredded mozzarella for added ingredients.","Skip the pepperoni and sausage unless you've checked the label and she's okay with them.","Make mini pizzas with 4 smaller dough balls so everyone picks their own toppings. They bake in 8–10 minutes.","For a richer cooked sauce, use our Simple Pizza Sauce from Basics instead.","Leftover dough balls freeze well in a bag."]},
+  notes:["Homemade dough is the easy way to be sure there is no egg. If you buy dough, check the label for egg, sesame, seeds, and sunflower oil.","Check the shredded mozzarella for added ingredients.","Skip the pepperoni and sausage unless you've checked the label and know they fit your allergies.","Make mini pizzas with 4 smaller dough balls so everyone picks their own toppings. They bake in 8–10 minutes.","For a richer cooked sauce, use our Simple Pizza Sauce from Basics instead.","Leftover dough balls freeze well in a bag."]},
 
 { id:"garlic-mashed-potatoes", kind:"side", also:["holiday"], title:"Garlic Mashed Potatoes", base:4,
   yield:"About 4 cups", time:"30 min",
@@ -92,7 +92,7 @@ RECIPES.push(
   ["Add garlic and tomatoes","Stir in {0008} and {0009} and cook until the tomatoes start to soften, about 2 minutes.",120],
   ["Wilt the spinach","Return the chicken and its juices to the pan. Add {0010} a handful at a time and stir until it wilts, about 1 minute.",60],
   ["Finish","Turn off the heat, add {0011}, sprinkle with {0012}, and serve over rice if using.",0]],
-  notes:["Don't stir the zucchini too much. Leaving it alone is what browns it instead of steaming it.","Swap in any vegetables she likes: bell peppers, broccoli and green beans all work."]},
+  notes:["Don't stir the zucchini too much. Leaving it alone is what browns it instead of steaming it.","Swap in any vegetables you like: bell peppers, broccoli and green beans all work."]},
 
 { id:"turkey-veggie-chili", kind:"dinner", also:["veggie"], title:"Turkey & Veggie Chili", base:6,
   yield:"About 10 cups", time:"1 hr",
@@ -136,7 +136,7 @@ RECIPES.push(
   ["Garlic butter","Melt {0003} with {0004} in a large skillet over medium heat. Add {0005} and cook for 30 seconds until fragrant.",30],
   ["Toss","Add the beans, {0006} and {0007} and toss until hot and coated, about 2 minutes.",120],
   ["Finish","Add {0008} and {0009} if using and serve.",0]],
-  notes:["Green beans are fine for her. They're in the legume family, but they aren't peas."]},
+  notes:["Green beans are generally safe (check labels for your profile). They're in the legume family, but they aren't peas."]},
 
 { id:"garlic-spinach", kind:"side", also:["veggie"], title:"Garlicky Sautéed Spinach", base:3,
   yield:"3 small side servings", time:"10 min",
@@ -227,7 +227,7 @@ RECIPES.push(
   ings:[["0001",2,"tsp","smoked paprika"],["0002",1,"tsp","garlic powder"],["0003",1,"tsp","onion powder"],["0004",1,"tsp","dried oregano"],["0005",1,"tsp","salt"],["0006",.5,"tsp","black pepper"],["0007",1,"tsp","packed light brown sugar"],["0008",.25,"tsp","cayenne pepper (optional, for heat)"],["0009",1.5,"tsp","ground cumin"]],
   steps:[["Mix","Stir {0001}, {0002}, {0003}, {0004}, {0009}, {0005}, {0006}, {0007}, and {0008} if using together in a small bowl or jar.",0],
   ["Use it","Brown 1½ lb of ground beef or chopped chicken and spoon off the extra fat. Stir in the seasoning, 1 tablespoon of tomato paste and ¼ cup of water, then simmer until the liquid is mostly gone, about 4 minutes.",240]],
-  notes:["Store-bought taco seasoning often has extra spices, fillers and anti-caking agents. Making your own keeps every ingredient visible.","Cumin is back in. She's fine with adobo and sazón, and sazón has cumin and coriander in it, so this now tastes like real taco seasoning.","Make a bigger batch and keep it in a sealed jar for up to 6 months."]},
+  notes:["Store-bought taco seasoning often has extra spices, fillers and anti-caking agents. Making your own keeps every ingredient visible.","Cumin is back in. Classic adobo and sazón both include cumin and coriander, so this now tastes like real taco seasoning.","Make a bigger batch and keep it in a sealed jar for up to 6 months."]},
 
 { id:"apple-butter", kind:"basic", title:"Homemade Apple Butter", base:24,
   yield:"About 3 cups", time:"2 hr 30 min",
@@ -238,7 +238,7 @@ RECIPES.push(
   ["Season","Stir in {0003}, {0004}, {0005}, {0006}, {0007}, and {0008}.",0],
   ["Cook it down","Simmer uncovered on low, stirring every 10 minutes and scraping the bottom, until thick, glossy and deep brown, about 1½–2 hours. It's ready when a spoonful on a cold plate doesn't leak a ring of liquid. Partly cover the pot if it spatters.",6300],
   ["Finish","Stir in {0009}. Let it cool, then spoon it into clean jars and refrigerate.",0]],
-  notes:["The apples are peeled and cooked for hours, which is the safest way for her birch pollen allergy. Raw apple is the trigger, not cooked.","Store-bought apple butter often adds other spices or flavorings, so homemade keeps every ingredient visible.","Slow cooker: cook everything except the vanilla on low for 10 hours, blend, then cook uncovered on low 1–2 more hours until thick.","It thickens more as it cools, so don't cook it past spreadable."]},
+  notes:["The apples are peeled and cooked for hours, which is the safest way for a birch pollen allergy. Raw apple is the trigger, not cooked.","Store-bought apple butter often adds other spices or flavorings, so homemade keeps every ingredient visible.","Slow cooker: cook everything except the vanilla on low for 10 hours, blend, then cook uncovered on low 1–2 more hours until thick.","It thickens more as it cools, so don't cook it past spreadable."]},
 
 { id:"pizza-sauce", kind:"basic", title:"Simple Pizza Sauce", base:4,
   yield:"About 1¾ cups, enough for 3–4 pizzas", time:"15 min",
@@ -259,7 +259,7 @@ RECIPES.push(
   ["Shred","Shred the pork with two forks right in the pot and toss it with the juices left in the pan.",0],
   ["Crisp","Heat {0011} in a large skillet over medium-high heat. Add the pork in a single layer, in batches, and cook without stirring until the bottom is browned and crisp, about 3–4 minutes.",210],
   ["Build the tacos","Warm {0012} and fill them with the carnitas. Top with {0013} and {0015} if using, and squeeze {0014} over the top.",0]],
-  notes:["Pork shoulder (also sold as pork butt) has the fat that keeps carnitas juicy. Lean pork loin turns dry.","Cumin is back in, since she's fine with the cumin in sazón.","Leftovers re-crisp well in a hot skillet."]},
+  notes:["Pork shoulder (also sold as pork butt) has the fat that keeps carnitas juicy. Lean pork loin turns dry.","Cumin is back in, just like the cumin in sazón.","Leftovers re-crisp well in a hot skillet."]},
 
 { id:"chicken-parmesan", kind:"dinner", cuisine:"Italian", title:"Chicken Parmesan", base:4,
   yield:"4 cutlets with spaghetti", time:"50 min",
@@ -342,7 +342,7 @@ RECIPES.push(
   ["Brown the chicken","Lift the chicken out and pat it dry. Heat {0009} in a skillet over medium-high heat and brown the chicken skin-side down until crisp, about 4–5 minutes.",270],
   ["Reduce the sauce","Meanwhile, boil the sauce in the pot, uncovered, until it's reduced by about half, about 8–10 minutes. Remove the bay leaves.",540],
   ["Serve","Make sure the chicken has reached at least 165°F. Serve it over the rice with the sauce spooned on top and {0012} if using.",0]],
-  notes:["Adobo fits her list as-is.","Bone-in thighs stay juicy through the long simmer. Boneless thighs work too; simmer them for 15 minutes.","If the sauce tastes too sharp, stir in a little more brown sugar.","Adobo tastes even better the next day."]},
+  notes:["Classic Filipino adobo is naturally free of the top allergens.","Bone-in thighs stay juicy through the long simmer. Boneless thighs work too; simmer them for 15 minutes.","If the sauce tastes too sharp, stir in a little more brown sugar.","Adobo tastes even better the next day."]},
 
 { id:"greek-lemon-chicken", kind:"world", cuisine:"Greek", title:"Greek Lemon Chicken & Potatoes", base:4,
   yield:"8 thighs with potatoes", time:"1 hr 10 min",

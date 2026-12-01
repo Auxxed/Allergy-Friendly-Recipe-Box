@@ -31,7 +31,7 @@ RECIPES.push(
   ["Add paste and milk","Stir in {0010} for 1 minute. Add {0011} and simmer until it's mostly absorbed, about 5 minutes. The milk makes the meat tender.",360],
   ["Simmer low and slow","Add {0012}, {0013}, {0014} (crumbled), and {0015}. Bring to a bare simmer, partly cover, and cook on the lowest heat 1½–2 hours, stirring now and then, until thick and rich. Add a splash of water if it gets too dry.",6300],
   ["Toss with pasta","Cook {0016} in salted boiling water until just tender. Remove the bay leaves, toss the pasta with sauce and a splash of pasta water, and serve with {0017}.",660]],
-  notes:["Classic bolognese starts with onion, carrot and celery. Add a finely diced celery rib with the carrot if you like. Carrots are fine for her, raw or cooked.","Many recipes use white or red wine. Water and bouillon do the job here, so there's no wine label to check.","Fresh tagliatelle is traditional, but it's made with egg. Dried rigatoni or spaghetti is the safe pick.","Make a double batch: it freezes beautifully."]},
+  notes:["Classic bolognese starts with onion, carrot and celery. Add a finely diced celery rib with the carrot if you like. Carrots are generally safe (check labels for your profile), raw or cooked.","Many recipes use white or red wine. Water and bouillon do the job here, so there's no wine label to check.","Fresh tagliatelle is traditional, but it's made with egg. Dried rigatoni or spaghetti is the safe pick.","Make a double batch: it freezes beautifully."]},
 
 { id:"lemon-chicken-orzo", kind:"dinner", title:"Lemon Garlic Chicken Orzo", base:4,
   yield:"About 4 plates", time:"35 min",
@@ -87,7 +87,7 @@ RECIPES.push(
   ["Fry in batches","Fry a handful of rings at a time until golden and the bubbling slows, about 1½–2 minutes, flipping once.",120],
   ["Season while hot","Drain each batch for a few seconds, then toss it straight into the seasoning bowl while still hot so the powder sticks.",0],
   ["Cool and crisp","Spread on a rack to cool completely. They get crunchier as they cool.",600]],
-  notes:["These come out crunchier and a little denser than store-bought, more like a corn chip shaped into a ring. The airy puff of real Funyuns comes from a factory extruder.","Store-bought Funyuns now list sunflower oil first. Frying your own in canola oil, or 100% corn oil like the original, keeps them safe for her.","Buttermilk powder adds the tangy dairy note the bag has, and MSG adds that savory snack-bag flavor. Accent is pure MSG. Both are optional.","Air fryer: spray or brush the rings lightly with canola oil and cook at 375°F for 6–8 minutes, flipping halfway, then toss in the seasoning. Less crispy, but much less oil.","Fry only a few at a time so the oil stays hot. Use a thermometer, and never leave hot oil alone."]},
+  notes:["These come out crunchier and a little denser than store-bought, more like a corn chip shaped into a ring. The airy puff of real Funyuns comes from a factory extruder.","Store-bought Funyuns now list sunflower oil first. Frying your own in canola oil, or 100% corn oil like the original, keeps them sunflower-free.","Buttermilk powder adds the tangy dairy note the bag has, and MSG adds that savory snack-bag flavor. Accent is pure MSG. Both are optional.","Air fryer: spray or brush the rings lightly with canola oil and cook at 375°F for 6–8 minutes, flipping halfway, then toss in the seasoning. Less crispy, but much less oil.","Fry only a few at a time so the oil stays hot. Use a thermometer, and never leave hot oil alone."]},
 
 { id:"egg-roll-bowl", kind:"takeout", also:["veggie"], cuisine:"Chinese-American", title:"Egg Roll in a Bowl", base:4,
   yield:"4 bowls", time:"25 min",
@@ -134,7 +134,7 @@ RECIPES.push(
   ["Add the cabbage","Add {0008} a few handfuls at a time, stirring until it wilts enough to fit, about 4 minutes.",240],
   ["Simmer with the rice","Stir in {0009}, {0010}, {0011}, {0012}, {0013} and {0014}. Bring to a boil, then cover, turn the heat to low and simmer until the rice is tender, about 20–25 minutes. Stir once halfway so nothing sticks.",1350],
   ["Rest and serve","Turn off the heat and let it sit, covered, for 5 minutes. Taste for salt and top with {0015}.",300]],
-  notes:["Apple cider vinegar is fine for her. It's made from apple juice and fully processed, not raw apple.","If the pan looks dry before the rice is done, add a splash of water.","Even better the next day, like most cabbage dishes."]},
+  notes:["Apple cider vinegar is generally safe (check labels for your profile). It's made from apple juice and fully processed, not raw apple.","If the pan looks dry before the rice is done, add a splash of water.","Even better the next day, like most cabbage dishes."]},
 
 { id:"chicken-shawarma-sheet-pan", kind:"world", also:["veggie"], cuisine:"Middle Eastern", title:"Sheet-Pan Chicken Shawarma & Vegetables", base:4,
   yield:"4 plates", time:"50 min (plus 15 min marinating)",
@@ -146,7 +146,7 @@ RECIPES.push(
   ["Make the sauce","While it roasts, stir together {0015}, {0016}, {0017} and the last pinch of salt.",0],
   ["Rest and slice","Let the chicken rest 5 minutes, then slice it thin.",300],
   ["Serve","Pile chicken and vegetables on plates with the yogurt sauce, and with warm {0018} if using.",0]],
-  notes:["Real shawarma spice blends often include allspice. This one swaps in cinnamon so it's safe for her.","Shawarma is usually served with tahini, which is sesame. The yogurt sauce takes its place.","Pitas and flatbreads can have sesame seeds, egg or sunflower oil, so check the label.","Thighs stay juicy at 175°F. Breasts work too: pull them at 165°F."]},
+  notes:["Real shawarma spice blends often include allspice. This one swaps in cinnamon so it stays berry-free.","Shawarma is usually served with tahini, which is sesame. The yogurt sauce takes its place.","Pitas and flatbreads can have sesame seeds, egg or sunflower oil, so check the label.","Thighs stay juicy at 175°F. Breasts work too: pull them at 165°F."]},
 
 { id:"ropa-vieja", kind:"world", also:["veggie"], cuisine:"Cuban", title:"Ropa Vieja (Cuban Shredded Beef)", base:6,
   yield:"About 6 cups", time:"2 hr 30 min",
@@ -170,7 +170,7 @@ RECIPES.push(
   ["Add beans and pasta","Add {0010}, {0011} and {0012} to the pot and simmer until the pasta is tender, about 9 minutes.",540],
   ["Finish","Stir in the shredded chicken and {0013} until wilted. Turn off the heat and add {0014} and {0015}. Taste for salt.",60],
   ["Serve","Ladle into bowls and top with {0016} if using.",0]],
-  notes:["Use dried pasta made with just wheat and water. Fresh pasta and egg noodles contain egg.","Beans are fine for her. This one uses white beans, not chickpeas.","Planning leftovers? Cook the pasta separately and add it to each bowl, so it doesn't soak up all the broth."]},
+  notes:["Use dried pasta made with just wheat and water. Fresh pasta and egg noodles contain egg.","Beans are generally safe (check labels for your profile). This one uses white beans, not chickpeas.","Planning leftovers? Cook the pasta separately and add it to each bowl, so it doesn't soak up all the broth."]},
 
 { id:"turkey-zucchini-meatballs", kind:"dinner", also:["veggie"], title:"Turkey Zucchini Meatballs", base:4,
   yield:"About 20 meatballs", time:"45 min",
@@ -236,7 +236,7 @@ RECIPES.push(
   steps:[["Mellow the onion","Toss {0003} with {0005} and {0007} in a large bowl and let it sit 5 minutes. This takes the sharp bite out.",300],
   ["Toss","Add {0001}, {0002}, {0004}, {0006}, {0008} and {0009} and toss well.",0],
   ["Serve","Top with {0010} if using. Serve right away or chill up to 2 hours.",0]],
-  notes:["Cucumbers and tomatoes are fine for her raw. It's raw apples, pears and stone fruit that bother her birch allergy.","Salt makes the cucumbers release water, so dress it no more than a couple of hours ahead."]},
+  notes:["Cucumbers and tomatoes are generally safe (check labels for your profile) raw. It's raw apples, pears and stone fruit that bother someone birch allergy.","Salt makes the cucumbers release water, so dress it no more than a couple of hours ahead."]},
 
 { id:"garlic-parm-cauliflower", kind:"side", also:["veggie"], title:"Garlic Parmesan Roasted Cauliflower", base:4,
   yield:"4 side servings", time:"35 min",
@@ -255,7 +255,7 @@ RECIPES.push(
   steps:[["Make the dip","Stir together {0001}, {0002}, {0003}, {0004}, {0005}, {0006}, {0007}, {0008} and {0009}. Chill at least 10 minutes so the flavors bloom.",600],
   ["Cut the vegetables","Arrange {0010}, {0011}, {0012}, {0013} and {0014} around the dip.",0],
   ["Serve","Serve cold. Thin the dip with a spoonful of milk if you want it more like dressing.",0]],
-  notes:["Most store-bought ranch and veggie dips use egg-based mayo. This one has none.","Raw carrots are fine for her, so they're in. Make a jar of dip on Sunday and you have a snack ready all week.","Thinned with a little milk, the dip doubles as a salad dressing."]},
+  notes:["Most store-bought ranch and veggie dips use egg-based mayo. This one has none.","Raw carrots are generally safe (check labels for your profile), so they're in. Make a jar of dip on Sunday and you have a snack ready all week.","Thinned with a little milk, the dip doubles as a salad dressing."]},
 
 { id:"roasted-red-pepper-soup", kind:"lunch", also:["veggie"], title:"Roasted Red Pepper & Tomato Soup", base:4,
   yield:"About 6 cups", time:"50 min",
@@ -279,7 +279,7 @@ RECIPES.push(
   ["Shape","Divide the dough into 8 balls. Roll each into a rough oval about ¼ inch thick.",0],
   ["Cook","Heat a cast iron skillet over medium-high until very hot, about 3 minutes. Lay in one naan. When big bubbles puff up, about 1 minute, flip and cook until charred in spots, 30–60 seconds more.",90],
   ["Brush and serve","Brush right away with the garlic butter, sprinkle with {0013}, and keep warm under a towel while you cook the rest.",0]],
-  notes:["A very hot, dry pan is what makes the bubbles and charred spots. No oil in the pan.","Store-bought naan often has egg, and some is topped with sesame, so homemade is the safe way.","Keep cooked naan stacked under a clean towel. The steam keeps them soft.","Ghee (clarified butter) is traditional for brushing and is fine for her. It's just butter."]},
+  notes:["A very hot, dry pan is what makes the bubbles and charred spots. No oil in the pan.","Store-bought naan often has egg, and some is topped with sesame, so homemade is the safe way.","Keep cooked naan stacked under a clean towel. The steam keeps them soft.","Ghee (clarified butter) is traditional for brushing and is generally safe (check labels for your profile). It's just butter."]},
 
 { id:"cheese-naan", kind:"side", also:["world"], cuisine:"Indian", title:"Cheese-Stuffed Garlic Naan", base:6,
   yield:"6 stuffed naan", time:"30 min",

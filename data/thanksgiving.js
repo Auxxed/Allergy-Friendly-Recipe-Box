@@ -1,4 +1,4 @@
-/* Thanksgiving: the classic dishes, made safe for her allergies, plus what the Thanksgiving planner
+/* Thanksgiving: the classic dishes, made allergy-friendly, plus what the Thanksgiving planner
    (app/thanksgiving.js) needs to put them in order. Same recipe shape as data/additions.js.
    Every ingredient here was checked against ASK_RULES in data/safety.js. */
 
@@ -71,7 +71,7 @@ RECIPES.push(
   ["Simmer","Add {0001}, {0003}, {0004}, {0005}, {0006} and {0007}. Cover and simmer until the carrots are just tender, about 8–10 minutes.",540],
   ["Glaze","Uncover and cook, stirring, until the liquid turns into a shiny glaze that coats the carrots, about 3–5 minutes.",240],
   ["Finish","Stir in {0008}, and sprinkle with {0009} if using.",0]],
-  notes:["Make it ahead: do the first two steps up to 2 days before and refrigerate the carrots in their liquid. On the day, glaze them in the pan for about 5 minutes.","Honey or pure maple syrup works in place of the brown sugar.","Carrots are fine for her, raw or cooked."]},
+  notes:["Make it ahead: do the first two steps up to 2 days before and refrigerate the carrots in their liquid. On the day, glaze them in the pan for about 5 minutes.","Honey or pure maple syrup works in place of the brown sugar.","Carrots are generally safe (check labels for your profile), raw or cooked."]},
 
 { id:"holiday-apple-pie", kind:"holiday", also:["dessert"], title:"Classic Apple Pie", base:8,
   yield:"One 9-inch double-crust pie, 8 slices", time:"2 hr 30 min + 3 hr cooling",
@@ -84,7 +84,7 @@ RECIPES.push(
   ["Bake hot","Brush the top with {0015} and sprinkle with {0016}. Bake on the hot sheet pan for 20 minutes.",1200],
   ["Bake low","Lower the oven to 375°F and bake until deep golden and bubbling through the slits, about 35–45 minutes more. Cover the edges with foil if they brown too fast.",2400],
   ["Cool","Cool on a rack for at least 3 hours so the juices set before slicing.",10800]],
-  notes:["Her birch pollen allergy means apples only peeled and cooked completely soft. Cooking the filling first makes sure of that, and it also stops the gap that forms under the top crust.","Most pies get an egg wash. Milk or cream with a sprinkle of sugar browns just as nicely.","Store-bought crusts work too. Check the label for egg and for sunflower or coconut oil.","Make it ahead: the dough keeps 2 days in the fridge or 3 months in the freezer. The baked pie keeps 2 days at room temperature, loosely covered.","Serve with cream you whip yourself or our No-Churn Vanilla Ice Cream. Frozen whipped topping contains coconut oil."]},
+  notes:["For birch pollen allergies, apples only peeled and cooked completely soft. Cooking the filling first makes sure of that, and it also stops the gap that forms under the top crust.","Most pies get an egg wash. Milk or cream with a sprinkle of sugar browns just as nicely.","Store-bought crusts work too. Check the label for egg and for sunflower or coconut oil.","Make it ahead: the dough keeps 2 days in the fridge or 3 months in the freezer. The baked pie keeps 2 days at room temperature, loosely covered.","Serve with cream you whip yourself or our No-Churn Vanilla Ice Cream. Frozen whipped topping contains coconut oil."]},
 
 { id:"apple-orange-relish", kind:"holiday", title:"Spiced Apple-Orange Relish", base:8,
   yield:"About 2½ cups (8 servings of ⅓ cup)", time:"40 min + chilling",
@@ -93,7 +93,7 @@ RECIPES.push(
   steps:[["Simmer","Put {0001}, the zest and juice of {0002}, {0003}, {0004}, {0005}, {0006}, {0007}, {0008} and {0009} in a saucepan. Bring to a boil, then cover and simmer over medium-low heat, stirring now and then, for 15 minutes.",900],
   ["Cook it down","Uncover and keep simmering, stirring more often and mashing some of the apples against the side of the pan, until every piece is completely soft and the juices turn thick and glossy, about 10–15 minutes more.",720],
   ["Chill","Take out the cinnamon stick. Cool, then refrigerate; it thickens as it chills. Serve cold or at room temperature.",0]],
-  notes:["Cranberries are berries, so they're out. This fills the same spot on the plate: sweet, tart and bright next to the turkey.","Her birch pollen allergy means apples only peeled and cooked completely soft, so keep cooking until no piece has any crunch left.","It keeps a week in the fridge, so make it early in the week. It's great on turkey sandwiches the next day, too.","Cinnamon and cloves give it the warm holiday flavor without allspice, which is a dried berry."]},
+  notes:["Cranberries are berries, so they're out. This fills the same spot on the plate: sweet, tart and bright next to the turkey.","For birch pollen allergies, apples only peeled and cooked completely soft, so keep cooking until no piece has any crunch left.","It keeps a week in the fridge, so make it early in the week. It's great on turkey sandwiches the next day, too.","Cinnamon and cloves give it the warm holiday flavor without allspice, which is a dried berry."]},
 
 { id:"leftover-turkey-soup", kind:"dinner", also:["holiday"], title:"Leftover Turkey & Vegetable Soup", base:6,
   yield:"About 12 cups, 6 servings", time:"45 min (+ 3 hr for homemade stock)",

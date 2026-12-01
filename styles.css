@@ -1461,9 +1461,41 @@ body.cooking .toast{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .add-foot{padding-top:6px;border-top:1px solid var(--line)}
 .add-foot .act{width:100%;min-height:46px}
 
+/* Clickable home eyebrow button */
+button.eyebrow{background:none;border:none;padding:0;text-align:left;width:fit-content;max-width:100%}
+button.eyebrow:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* Universal My Allergy Profile card */
+.ap-box{display:flex;flex-direction:column;gap:12px}
+.ap-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ap-sub{font-size:.88rem;color:var(--muted);margin-top:3px}
+.ap-sub b{color:var(--ink)}
+.ap-acts{display:flex;align-items:center;gap:12px;flex:none}
+.ap-grp{display:flex;flex-direction:column;gap:6px}
+.ap-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ap-chip{min-height:36px;padding:6px 12px;font-size:.85rem;font-weight:600}
+.ap-chip[aria-pressed="true"]{background:var(--warn-soft);border-color:var(--warn);color:var(--ink)}
+:root[data-look="editorial"] .ap-chip[aria-pressed="true"]{background:var(--terracotta-soft);border-color:var(--terracotta);color:var(--ink)}
+.ap-form{display:flex;gap:8px;align-items:center}
+.ap-form .search{flex:1;min-width:0;padding:9px 13px;font-size:.9rem;border-radius:12px}
+.ap-form .act{flex:none;min-height:40px;padding:8px 14px}
+.ap-tags{display:flex;flex-wrap:wrap;gap:6px}
+.ap-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 12px;border-radius:999px;background:var(--warn-soft);border:1px solid var(--warn);font-size:.84rem;font-weight:600;color:var(--ink)}
+.ap-tag button{background:none;border:none;padding:0 2px;font-size:.82rem;color:var(--warn);line-height:1}
+.ap-hide-row{display:flex;align-items:flex-start;gap:10px;padding-top:8px;border-top:1px solid var(--line);font-size:.88rem;font-weight:600;color:var(--ink);cursor:pointer}
+.ap-hide-row input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.ap-hide-row small{font-weight:400;color:var(--muted);display:block;font-size:.8rem;margin-top:1px}
+
+/* Recipe detail allergen warning banner & inline row flag */
+.ap-warn{background:var(--warn-soft);border:1.5px solid var(--warn);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;color:var(--ink)}
+.ap-warn-h{font-weight:700;font-size:.96rem;color:var(--warn)}
+.ap-warn ul{margin:0;padding-left:1.15rem;display:flex;flex-direction:column;gap:3px;font-size:.88rem}
+.ap-warn .actions{margin-top:2px}
+.ap-flag{color:var(--warn);font-weight:700}
+
 @media print{
   body{background:#fff!important;color:#000!important;padding:0!important}
-  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop{display:none!important}
+  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop,.ap-box{display:none!important}
   #detail .dleft{position:static!important;max-height:none!important;overflow:visible!important}
   .wrap,.dwrap{max-width:none!important}
   .rcard,.ings,.step,.notes,.chefcard{box-shadow:none!important;background:#fff!important;color:#000!important;border-color:#999!important}

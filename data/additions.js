@@ -1,7 +1,7 @@
 /* New recipes go here, so adding one means publishing this one small file.
 
    Before adding anything, check every ingredient against the allergy rules in data/safety.js (ASK_RULES).
-   Label and "check with her" warnings come from the ingredient names, so write them the way the other recipes do.
+   Label and "double-check first" warnings come from the ingredient names, so write them the way the other recipes do.
    If an ingredient is a new wording of something we already keep (another kind of salt, another size of tortilla),
    add it to SAME in data/pantry.js, so What can I make? still shows that thing once.
 
@@ -214,7 +214,7 @@ RECIPES.push(
   ["Simmer the sauce","Pour in {0012} and {0013}, add {0014}, and scrape up the browned bits. Bring to a boil, then simmer briskly, uncovered, until the apples are completely soft all the way through and the sauce has cooked down by about half, about 8–10 minutes.",540],
   ["Finish the chops","Turn the heat to low. Return the chops and their juices to the pan, nestle them into the apples and spoon the sauce over them. Simmer, turning once, until the chops reach 145°F in the thickest part, about 3–5 minutes.",240],
   ["Serve","Take the pan off the heat and swirl {0015} and {0016} into the sauce until glossy. Let the chops rest for 3 minutes, then serve them topped with the apples, onions and sauce.",180]],
-  notes:["For her birch pollen allergy, the apples are peeled and cooked completely soft, so don't stop at crisp-tender. Poke a few slices with a fork before the chops go back in. There shouldn't be any crunch left.","Use pasteurized apple cider. Heated cider is usually fine with a birch pollen allergy, since heat breaks down the trigger, but check with her the first time, the same as our Hot Spiced Apple Cider.","Apple cider vinegar is a processed, heat-treated product, not raw apple. If she'd rather avoid it, use white vinegar.","Most apple pork chop recipes stir in Dijon mustard. This one doesn't need it.","The bouillon is salty, so taste the sauce before adding more salt. For a thicker sauce, stir 1 teaspoon of cornstarch into 1 tablespoon of water and simmer it in for 1 minute.","Serve with Garlic Mashed Potatoes or our Half-and-Half Cauliflower Mash, and Garlic Butter Green Beans."]},
+  notes:["For birch pollen allergies, the apples are peeled and cooked completely soft, so don't stop at crisp-tender. Poke a few slices with a fork before the chops go back in. There shouldn't be any crunch left.","Use pasteurized apple cider. Heated cider is usually fine with a birch pollen allergy, since heat breaks down the trigger, but double-check tolerance the first time, the same as our Hot Spiced Apple Cider.","Apple cider vinegar is a processed, heat-treated product, not raw apple. If you'd rather avoid it, use white vinegar.","Most apple pork chop recipes stir in Dijon mustard. This one doesn't need it.","The bouillon is salty, so taste the sauce before adding more salt. For a thicker sauce, stir 1 teaspoon of cornstarch into 1 tablespoon of water and simmer it in for 1 minute.","Serve with Garlic Mashed Potatoes or our Half-and-Half Cauliflower Mash, and Garlic Butter Green Beans."]},
 
 { id:"bbq-pork-chops", kind:"dinner", title:"Baked BBQ Pork Chops with Potatoes & Corn", base:4,
   yield:"4 chops with potatoes and corn", time:"50 min",

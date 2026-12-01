@@ -129,13 +129,71 @@ const normDoc=d=>{
   return docOf(stateOf(patched(docOf(d),v2)));
 };
 
-/* personal preferences: calorie/protein goal, display theme (auto/light/dark), look, and per-recipe portion */
-let me={goal:0,pgoal:0,show:true,look:"editorial",theme:"auto",por:{}}, goalEdit=false, goalMsg="";
+/* personal preferences: calorie/protein goal, display theme (auto/light/dark), look, per-recipe portion, and custom allergy profile */
+const VALID_ALLERGY_IDS=new Set(ALLERGEN_CATALOG.map(a=>a.id));
+const defaultAllergy=()=>({on:[...DEFAULT_ALLERGY_IDS],custom:[],hide:true});
+let me={goal:0,pgoal:0,show:true,look:"editorial",theme:"auto",por:{},allergy:defaultAllergy()}, goalEdit=false, goalMsg="";
+let _allergyCache=new Map(), _allergySig="";
+function allergySig(){ const a=me.allergy||defaultAllergy(); return a.on.join(",")+"|"+a.custom.join(",")+"|"+(a.hide?1:0); }
+function clearAllergenCache(){ _allergyCache.clear(); _allergySig=""; }
+function normAllergy(raw){
+  if(!isObj(raw)) return defaultAllergy();
+  const on=Array.isArray(raw.on)?[...new Set(raw.on.filter(id=>typeof id==="string"&&VALID_ALLERGY_IDS.has(id)))]:[...DEFAULT_ALLERGY_IDS];
+  const custom=Array.isArray(raw.custom)?[...new Set(raw.custom.map(x=>String(x||"").trim().slice(0,40)).filter(Boolean))].slice(0,25):[];
+  return {on,custom,hide:raw.hide!==false};
+}
+function activeAllergens(){ const on=new Set((me.allergy&&me.allergy.on)||[]); return ALLERGEN_CATALOG.filter(a=>on.has(a.id)); }
+function customAllergens(){ return (me.allergy&&me.allergy.custom)||[]; }
+function isDefaultAllergyProfile(){
+  const a=me.allergy||defaultAllergy();
+  return !a.custom.length&&a.on.length===DEFAULT_ALLERGY_IDS.length&&DEFAULT_ALLERGY_IDS.every(id=>a.on.includes(id));
+}
+function stripFreeWords(s){ return String(s||"").replace(/\b[a-z]+-free(\s+[a-z]+)?/gi,""); }
+function escapeRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+function allergenHitsInIngs(ings){
+  const act=activeAllergens(), cust=customAllergens();
+  if(!act.length&&!cust.length) return [];
+  const hasSesame=act.some(a=>a.id==="sesame");
+  const hits=[];
+  for(const g of ings||[]){
+    const name=String(g[3]||"");
+    const stripped=stripFreeWords(name);
+    if(hasSesame&&/\bsoy sauce\b/i.test(name)&&!/sesame-free/i.test(name)){
+      hits.push({id:"sesame",name:"Sesame",ing:name,reason:"must specify sesame-free soy sauce"});
+    }
+    for(const a of act){
+      const test=a.okRe?stripped.replace(a.okRe,""):stripped;
+      if(a.re.test(test)) hits.push({id:a.id,name:a.name,ing:name,reason:a.name});
+    }
+    for(const term of cust){
+      const re=new RegExp("\\b"+escapeRe(term)+(term.length>3&&!/s$/i.test(term)?"(?:s|es)?":"")+"\\b","i");
+      if(re.test(stripped)) hits.push({id:"custom:"+term.toLowerCase(),name:term,ing:name,reason:term});
+    }
+  }
+  return hits;
+}
+function allergenHits(r){
+  if(!r) return [];
+  const sig=allergySig();
+  if(sig!==_allergySig){ _allergyCache.clear(); _allergySig=sig; }
+  if(_allergyCache.has(r.id)) return _allergyCache.get(r.id);
+  const hits=allergenHitsInIngs(r.ings);
+  _allergyCache.set(r.id,hits);
+  return hits;
+}
+const shown=r=>!hidden.includes(r.id)&&(!me.allergy||!me.allergy.hide||!allergenHits(r).length);
+function setAllergyProfile(patch){
+  me={...me,allergy:normAllergy({...(me.allergy||defaultAllergy()),...patch})};
+  clearAllergenCache();
+  saveMe();
+  if(typeof updateHomeEyebrow==="function") updateHomeEyebrow();
+}
 function setMe(d){
   d=isObj(d)?d:{}; const por={};
   if(isObj(d.por)) for(const k in d.por){ const v=Math.round(+d.por[k]*2)/2; if(v>=.5&&v<=4&&v!==1) por[k]=v; }
   const theme=d.theme==="light"||d.theme==="dark"?d.theme:"auto";
-  me={goal:Math.round(+d.goal)||0,pgoal:Math.round(+d.pgoal)||0,show:d.show!==false,look:LOOKS.some(l=>l.id===d.look)?d.look:"editorial",theme,por};
+  me={goal:Math.round(+d.goal)||0,pgoal:Math.round(+d.pgoal)||0,show:d.show!==false,look:LOOKS.some(l=>l.id===d.look)?d.look:"editorial",theme,por,allergy:normAllergy(d.allergy)};
+  clearAllergenCache();
   applyLook();
 }
 const por=id=>me.por&&me.por[id]||1;

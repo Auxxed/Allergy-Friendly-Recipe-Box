@@ -9,7 +9,7 @@ RECIPES.push(
   ["Start the cornmeal","Meanwhile, heat {0012} in a heavy pot over medium heat and stir in {0013} for 1 minute. Add {0014} and {0015} and bring to a boil.",300],
   ["Cook the cornmeal","Turn the heat to medium-low. Pour in {0016} in a slow stream, whisking so no lumps form. Switch to a wooden spoon and cook, stirring often and covering between stirs since it spatters, until thick and no longer gritty, about 20 minutes.",1200],
   ["Serve","Stir {0017} into the cornmeal. Fish the cloves and pepper out of the sauce. Spoon the cornmeal onto plates and ladle the black bean sauce over it.",0]],
-  notes:["Some families cook the cornmeal in coconut milk. This version never uses it.","Beans are fine for her.","Use coarse or medium cornmeal, sometimes sold as polenta, not fine cornmeal or corn flour.","Great with griot, tasso, poul nan sos or bannann peze. It's also traditionally served with smoked herring, which is a fish, so leave that out.","Leftover cornmeal sets firm. Slice it and pan-fry it in a little butter until crisp."]},
+  notes:["Some families cook the cornmeal in coconut milk. This version never uses it.","Beans are generally safe (check labels for your profile).","Use coarse or medium cornmeal, sometimes sold as polenta, not fine cornmeal or corn flour.","Great with griot, tasso, poul nan sos or bannann peze. It's also traditionally served with smoked herring, which is a fish, so leave that out.","Leftover cornmeal sets firm. Slice it and pan-fry it in a little butter until crisp."]},
 
 { id:"marinad", kind:"snack", also:["world"], cuisine:"Haitian", title:"Marinad (Chicken Fritters)", base:6,
   yield:"About 30 fritters", time:"50 min",
@@ -33,7 +33,7 @@ RECIPES.push(
   ["Shape","Roll the dough into 1-inch balls and set them 2 inches apart. Press each one lightly with a fork, and top with {0011} if using.",0],
   ["Bake","Bake until set and just barely golden on the bottom, about 12–15 minutes. The tops should stay pale.",810],
   ["Cool","Let them cool on the pan for 10 minutes before moving them. They're fragile while warm and firm up as they cool.",600]],
-  notes:["Many bonbon lamidon recipes use an egg yolk, and some add almond extract. This one uses neither: a splash of milk holds the dough together.","Nutmeg is a seed, not a tree nut, and is usually fine with nut allergies. Check with her if she's unsure.","Some bakeries press a dot of jam on top. Skip strawberry and other berry jams.","Keep them airtight on the counter."]},
+  notes:["Many bonbon lamidon recipes use an egg yolk, and some add almond extract. This one uses neither: a splash of milk holds the dough together.","Nutmeg is a seed, not a tree nut, and is usually fine with nut allergies. Double-check tolerance if you're unsure.","Some bakeries press a dot of jam on top. Skip strawberry and other berry jams.","Keep them airtight on the counter."]},
 /* added 2026-10-26: quick desserts */
 { id:"bananas-foster", kind:"dessert", title:"Bananas Foster", base:4,
   yield:"4 bowls", time:"15 min",
@@ -137,5 +137,5 @@ RECIPES.push(
   ["Freeze","Pour it into a 9×13-inch metal or glass pan and freeze until ice forms around the edges, about 45 minutes.",2700],
   ["Scrape","Rake it with a fork, pulling the frozen edges into the middle. Freeze again and scrape every 30 minutes, 3–4 more times, until it's all fluffy, separate crystals.",1800],
   ["Serve","Scrape once more and spoon it into chilled glasses. Top with {0006} if using.",0]],
-  notes:["Watermelon isn't one of the fruits behind her birch pollen allergy, which are raw apples, pears and stone fruit. If she's never had it, check with her first.","A metal pan freezes fastest. The scraping is what makes the flakes, so don't skip it.","Short on time? Freeze the mix in ice cube trays, then pulse the cubes in a blender right before serving.","For a grown-up version, stir in 2–3 tablespoons of tequila or white rum. It also keeps the granita a little softer."]}
+  notes:["Watermelon isn't one of the fruits behind a birch pollen allergy, which are raw apples, pears and stone fruit. If you've never tried it, double-check tolerance first.","A metal pan freezes fastest. The scraping is what makes the flakes, so don't skip it.","Short on time? Freeze the mix in ice cube trays, then pulse the cubes in a blender right before serving.","For a grown-up version, stir in 2–3 tablespoons of tequila or white rum. It also keeps the granita a little softer."]}
 );

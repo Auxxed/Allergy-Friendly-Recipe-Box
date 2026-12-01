@@ -124,7 +124,7 @@ RECIPES.push(
   ["Add the cheese","Uncover, sprinkle the rest of the cheese on top, and bake until the peppers are tender and the cheese is bubbling, about 10–15 minutes.",720]],
   notes:["Many stuffed pepper recipes use Worcestershire (anchovies) or seasoned canned tomatoes. This one sticks to plain tomato sauce. For a Latin-style twist, swap the salt in the filling for a packet of sazón.","Red, yellow and orange peppers are sweeter than green. Any color works.","Short on time? Use 1½ cups of leftover cooked rice and skip the first step.","Make them the night before: stuff, cover and refrigerate, then add 10 minutes to the covered bake."]},
 
-/* Latin Caribbean dinners built on adobo and sazón, which she's fine with */
+/* Latin Caribbean dinners built on adobo and sazón, naturally allergy-friendly */
 { id:"arroz-con-pollo", kind:"world", cuisine:"Puerto Rican", title:"Arroz con Pollo", base:6,
   yield:"About 6 plates", time:"1 hr",
   desc:"One-pot chicken and yellow rice. Sazón turns the rice golden, and adobo seasons the chicken all the way through. Made without the peas it usually has.",
@@ -135,7 +135,7 @@ RECIPES.push(
   ["Add the rice","Stir in {0011} until every grain is coated and orange. Add {0012} and crumble in {0013}. Return the chicken and its juices, stir once, and bring to a boil.",0],
   ["Cook","Let it bubble uncovered until the water drops just below the top of the rice, about 5 minutes. Stir once from the bottom, cover tightly, turn the heat to low, and cook 20 minutes without lifting the lid.",1500],
   ["Rest and serve","Turn off the heat and let it sit covered 10 minutes. Fluff with a fork, check that the chicken reached 165°F, and serve with {0014}.",600]],
-  notes:["Arroz con pollo usually has green peas or pigeon peas (gandules). Both are out for her, so this version leaves them out.","The crispy rice stuck to the bottom of the pot is called pegao. Scrape it up, it's the best part."]},
+  notes:["Arroz con pollo usually has green peas or pigeon peas (gandules). To keep this pea-free, so this version leaves them out.","The crispy rice stuck to the bottom of the pot is called pegao. Scrape it up, it's the best part."]},
 
 { id:"pollo-guisado", kind:"world", cuisine:"Dominican", title:"Pollo Guisado (Dominican Stewed Chicken)", base:4,
   yield:"8 thighs with potatoes", time:"1 hr 15 min",
@@ -148,7 +148,7 @@ RECIPES.push(
   ["Stew","Add {0012}, {0013}, the saved marinade, and {0014} if using. Bring to a boil, cover, lower the heat, and simmer 30 minutes, until the potatoes are tender and the chicken reaches 165°F.",1800],
   ["Make the rice","While it stews, bring {0016} to a boil, stir in {0015}, cover, and cook on low 18 minutes.",1080],
   ["Thicken","Uncover the stew and simmer 5–10 minutes more until the sauce is glossy and thick enough to coat a spoon. Serve over the rice.",420]],
-  notes:["Browning in caramelized sugar is how Dominican kitchens get the deep color and slightly sweet, savory sauce. It doesn't taste sugary.","The olives are classic, but skip them if she doesn't like them."]},
+  notes:["Browning in caramelized sugar is how Dominican kitchens get the deep color and slightly sweet, savory sauce. It doesn't taste sugary.","The olives are classic, but skip them if you don't like them."]},
 
 { id:"pernil", kind:"world", cuisine:"Puerto Rican", title:"Pernil (Roast Pork Shoulder)", base:10,
   yield:"About 10 servings", time:"6 hr + overnight marinating",
@@ -171,7 +171,7 @@ RECIPES.push(
   ["Add the vegetables","Add {0003}, {0004}, and {0005}. Cook until soft, about 4 minutes. Stir in {0006}, {0007}, and {0008}.",240],
   ["Simmer","Add {0009}, {0010}, and {0011}. Cover and simmer 15 minutes, until the potatoes are tender.",900],
   ["Finish","Stir in {0012} and simmer uncovered 2–3 minutes until saucy, not soupy. Serve over the rice.",150]],
-  notes:["Lean beef or turkey keeps this light. 85% beef works too; just drain the fat well.","Many families add a spoon of raisins with the olives for a sweet-salty bite. Check with her before adding them.","Leftover picadillo is the filling for our baked empanadas."]},
+  notes:["Lean beef or turkey keeps this light. 85% beef works too; just drain the fat well.","Many families add a spoon of raisins with the olives for a sweet-salty bite. Double-check first before adding them.","Leftover picadillo is the filling for our baked empanadas."]},
 
 { id:"habichuelas-guisadas", kind:"side", also:["world"], cuisine:"Puerto Rican", title:"Habichuelas Guisadas (Stewed Beans)", base:6,
   yield:"About 6 cups", time:"35 min",
@@ -180,7 +180,7 @@ RECIPES.push(
   steps:[["Soften the vegetables","Heat {0001} in a pot over medium heat. Cook {0002} and {0003} until soft, about 5 minutes. Add {0004}, {0005}, {0006}, and {0007} and stir for 30 seconds.",330],
   ["Simmer","Add {0008}, {0009}, {0010}, {0011}, and {0012}. Bring to a boil, then simmer uncovered, stirring now and then, about 20 minutes, until the potatoes are soft and the sauce thickens.",1200],
   ["Thicken","Mash a few beans and potatoes against the side of the pot to make it creamier. Remove the bay leaf and taste for salt.",0]],
-  notes:["Beans are fine for her; it's peas that are out.","These freeze well, so make a double batch."]},
+  notes:["Beans are generally safe (check labels for your profile); it's peas that are out.","These freeze well, so make a double batch."]},
 
 { id:"beef-empanadas", kind:"gameday", also:["world"], cuisine:"Puerto Rican", title:"Baked Beef Empanadas", base:6,
   yield:"12 empanadas", time:"1 hr 15 min",
@@ -215,7 +215,7 @@ RECIPES.push(
   ["Shred and skim","Lift out the beef and shred it. Skim the red fat off the top of the broth into a small bowl and save it. Remove the cloves, cinnamon and bay leaves, then taste the broth (the consommé) for salt.",0],
   ["Fry the tacos","Heat a nonstick skillet over medium heat. Dip a tortilla in the saved red fat, lay it in the pan, top half with cheese and beef, and fold. Cook 2–3 minutes per side until crisp. Repeat with the rest of {0018} and {0019}.",300],
   ["Serve","Serve the tacos with small cups of hot consommé for dipping, with {0020} and {0021}.",0]],
-  notes:["Many birria recipes use allspice and sesame seeds. This one skips both. Cumin is in, since she's fine with the cumin in sazón.","Top with diced onion and lime, the taqueria way.","Chipotles in adobo sauce are a different thing from adobo seasoning. Check the can for mustard.","Leftover consommé makes a great soup with rice."]},
+  notes:["Many birria recipes use allspice and sesame seeds. This one skips both. Cumin is in, just like the cumin in sazón.","Top with diced onion and lime, the taqueria way.","Chipotles in adobo sauce are a different thing from adobo seasoning. Check the can for mustard.","Leftover consommé makes a great soup with rice."]},
 
 { id:"tikka-masala", kind:"world", cuisine:"Indian", title:"Chicken Tikka Masala", base:4,
   yield:"About 4 plates with rice", time:"1 hr + marinating",
@@ -298,7 +298,7 @@ RECIPES.push(
   ["Add the rice","Stir in {0004} for 1 minute. Add {0005}, crumble in {0006}, and stir in {0007}, {0008}, {0009}, {0010}, and {0011}.",60],
   ["Simmer","Bring to a boil, cover, turn the heat to low, and cook 20 minutes, until the rice is tender. Stir once halfway so it doesn't stick.",1200],
   ["Make it cheesy","Turn off the heat. Stir in {0012}, then {0013}, until melted and creamy. Top with {0014} if using.",0]],
-  notes:["Boxed Hamburger Helper mixes have long ingredient lists that can hide egg or other things outside her list. This is just as fast.","Use leftover rice? Skip the water and bouillon simmer: stir in 3 cups cooked rice with ½ cup water and half the bouillon cube, heat through, then add the cheese."]},
+  notes:["Boxed Hamburger Helper mixes have long ingredient lists that can hide egg or other things to avoid. This is just as fast.","Use leftover rice? Skip the water and bouillon simmer: stir in 3 cups cooked rice with ½ cup water and half the bouillon cube, heat through, then add the cheese."]},
 
 { id:"chicken-rice-soup", kind:"dinner", title:"Chicken & Rice Soup", base:6,
   yield:"About 9 cups", time:"35 min",
@@ -308,7 +308,7 @@ RECIPES.push(
   ["Poach the chicken","Add {0006}, crumble in {0007}, and add {0008} and {0001}. Bring to a boil, then simmer gently 15 minutes, until the chicken reaches 165°F.",900],
   ["Cook the rice","Lift the chicken out. Stir {0009} and {0010} if using into the pot and simmer 15–18 minutes, until the rice is tender.",1020],
   ["Shred and finish","Shred the chicken with two forks and return it to the pot. Remove the bay leaves. Stir in {0011} and {0012}, and taste for salt.",0]],
-  notes:["Bouillon cubes are fine for her and keep it simple. Add a diced celery rib with the onion if you like.","The rice keeps soaking up broth, so add a splash of water when reheating."]},
+  notes:["Bouillon cubes are generally safe (check labels for your profile) and keep it simple. Add a diced celery rib with the onion if you like.","The rice keeps soaking up broth, so add a splash of water when reheating."]},
 /* lunches */
 { id:"greek-chicken-bowls", kind:"lunch", title:"Greek Chicken Bowls", base:4,
   yield:"4 bowls", time:"40 min",

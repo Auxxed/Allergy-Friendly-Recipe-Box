@@ -456,9 +456,14 @@ document.addEventListener("click",e=>{
     else if(T.running){ T.end+=60000; T.left+=60; }
     else return;
     cooked(); refreshTimers(true); }
+  else if(b.dataset.atog){ const id=b.dataset.atog, on=new Set((me.allergy&&me.allergy.on)||[]); if(on.has(id)) on.delete(id); else on.add(id); setAllergyProfile({on:[...on]}); renderGuide(); }
+  else if(b.id==="ap-clear"){ setAllergyProfile({on:[],custom:[]}); renderGuide(); toast("Cleared all allergens — tap any to add your own"); }
+  else if(b.id==="ap-reset"){ setAllergyProfile(defaultAllergy()); renderGuide(); toast("Restored default allergy profile"); }
+  else if(b.dataset.acdel){ const term=b.dataset.acdel; setAllergyProfile({custom:customAllergens().filter(x=>x!==term)}); renderGuide(); }
   else if(b.dataset.d){ checked[b.dataset.d]=!checked[b.dataset.d]; cooked(); renderDetail(); }
 });
 document.addEventListener("change",e=>{
+  if(e.target.id==="ap-hide"){ setAllergyProfile({hide:e.target.checked}); renderGuide(); }
   if(e.target.dataset.k){ checked[e.target.dataset.k]=e.target.checked; cooked(); if(view==="detail") renderProgress(); }
   if(e.target.dataset.g){ got[e.target.dataset.g]=e.target.checked?(+e.target.dataset.q||true):false; moreNow.delete(e.target.dataset.g); e.target.closest("li").classList.toggle("ticked",e.target.checked); save(); updPutAway(); badge(); }
   if(e.target.dataset.ck){ const id=e.target.dataset.ck, prev=made[id];
@@ -479,7 +484,13 @@ document.addEventListener("change",e=>{
     const i=weekDays().findIndex(d=>dkey(d)===k); toast("Planned for "+(i<0?k:dayWord(weekDays()[i],i)),"See the week",()=>show("plan")); }
 });
 document.addEventListener("submit",e=>{
-  if(e.target.id==="x-form"){
+  if(e.target.id==="ap-form"){
+    e.preventDefault(); const inp=document.getElementById("ap-in"), val=inp.value.trim(); if(!val) return;
+    const curC=customAllergens();
+    if(curC.some(x=>x.toLowerCase()===val.toLowerCase())){ inp.value=""; toast(val+" is already on your list"); return; }
+    setAllergyProfile({custom:[...curC,val]}); inp.value=""; renderGuide(); toast("Added "+val+" to your allergy profile");
+    const n=document.getElementById("ap-in"); n&&n.focus();
+  } else if(e.target.id==="x-form"){
     e.preventDefault(); const inp=document.getElementById("x-item"), txt=inp.value.trim(); if(!txt) return;
     extras.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),txt}); save(); renderShop();
     const n=document.getElementById("x-item"); n&&n.focus();
@@ -537,35 +548,40 @@ document.getElementById("cookview").addEventListener("touchend",e=>{
 document.addEventListener("input",e=>{ if(e.target.dataset&&e.target.dataset.hgnote!==undefined) hgNote(e.target.value); });
 document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.hgnote!==undefined) e.target.blur(); });
 document.getElementById("d-mynote").addEventListener("input",e=>{ const v=e.target.value; if(v.trim()) notes[cur.id]=v; else delete notes[cur.id]; save(); renderMine(); });
-/* chef card: English, Spanish and Haitian Creole + keep screen on + share/copy */
+/* chef card: dynamically built from My Allergy Profile in English, Español and Kreyòl */
 const CHEF_CARDS={
   en:{kicker:"⚠️ Food allergy",head:"Please make sure my food does not contain, or touch, any of these:",
-    items:["Eggs","Peas, including pea protein","Coconut, including coconut oil","Peanuts and all tree nuts","Sunflower: oil, seeds and lecithin","Sesame: oil and seeds","All fish, including fish sauce and anchovies","Berries of any kind","Shellfish","Raw apples, pears, peaches and cherries (cooked is fine)"],
-    mustard:"Please also tell me if a dish has <b>mustard</b> in it.",
+    empty:"No allergens are selected in your profile yet. Go back to Allergies to turn on the allergens you want shown here.",
     cross:"Please check sauces, dressings, breading, the frying oil, and shared fryers and grills.",
     thanks:"Thank you so much!"},
   es:{kicker:"⚠️ Alergia alimentaria",head:"Por favor asegúrese de que mi comida no contenga, ni toque, ninguno de estos ingredientes:",
-    items:["Huevos","Guisantes / chícharos (incluida proteína de guisante)","Coco, incluido el aceite de coco","Cacahuates (maní) y todos los frutos secos / nueces de árbol","Girasol: aceite, semillas y lecitina","Sésamo (ajonjolí): aceite y semillas","Todo tipo de pescado, incluida salsa de pescado y anchoas","Bayas / frutos rojos (fresas, arándanos, frambuesas, moras)","Mariscos (camarones, cangrejo, langosta, almejas, mejillones)","Manzanas, peras, duraznos y cerezas crudas (cocidas están bien)"],
-    mustard:"Por favor avíseme también si el plato lleva <b>mostaza</b>.",
+    empty:"Aún no has seleccionado alergias en tu perfil. Vuelve a Alergias para elegir las que quieras mostrar aquí.",
     cross:"Por favor revise salsas, aderezos, empanizados, el aceite para freír y las freidoras o parrillas compartidas.",
     thanks:"¡Muchas gracias!"},
   ht:{kicker:"⚠️ Alèji ak manje",head:"Tanpri asire w manje mwen an pa genyen, epi pa touche, okenn nan engredyan sa yo:",
-    items:["Ze","Pwa vèt / pwa frans (green peas), enkli pwoteyin pwa vèt","Kokoye, enkli lwil kokoye","Pistach ak tout kalite nwa (tree nuts)","Tounèsòl (sunflower): lwil, grenn ak lesitin","Sezam: lwil ak grenn","Tout kalite pwason, enkli sòs pwason ak anchwa","Tout kalite bè (frèz, mirtiy, franbwaz, bè)","Fwidmè / krustase (kribich, krab, woma, lanbi)","Pòm, pwa (pears), pèch ak seriz ki kri (lè yo kwit, yo pa gen pwoblèm)"],
-    mustard:"Tanpri di m tou si manje a gen <b>moutad</b> ladan l.",
+    empty:"Ou poko chwazi okenn alèji nan pwofil ou. Retounen nan Alèji pou chwazi sa w vle montre isit la.",
     cross:"Tanpri tcheke sòs, vinègrèt, panur, lwil fri, ak fritez oswa gri ki pataje.",
     thanks:"Mèsi anpil!"}
 };
 let chefLang="en";
+function chefItemsFor(lang){
+  const act=activeAllergens().map(a=>(a.chef&&a.chef[lang])||a.name);
+  const cust=customAllergens().map(x=>cap(x));
+  return [...act,...cust];
+}
 function renderChef(){
-  const c=CHEF_CARDS[chefLang]||CHEF_CARDS.en, card=document.getElementById("chefcard");
-  if(card) card.innerHTML=`<p class="cc-kicker">${c.kicker}</p><h2>${esc(c.head)}</h2><ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><p>${c.mustard}</p><p>${esc(c.cross)}</p><p class="cc-thanks">${esc(c.thanks)}</p>`;
+  const c=CHEF_CARDS[chefLang]||CHEF_CARDS.en, card=document.getElementById("chefcard"), items=chefItemsFor(chefLang);
+  if(card) card.innerHTML=items.length
+    ?`<p class="cc-kicker">${c.kicker}</p><h2>${esc(c.head)}</h2><ul>${items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul><p>${esc(c.cross)}</p><p class="cc-thanks">${esc(c.thanks)}</p>`
+    :`<p class="cc-kicker">${c.kicker}</p><p>${esc(c.empty)}</p>`;
   document.querySelectorAll("#cc-langs [data-cclang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.cclang===chefLang)));
   const aw=document.getElementById("cc-awake");
   if(aw){ aw.textContent=stayAwake?"✓ Screen stays on":"🔆 Keep screen on"; aw.className="act"+(stayAwake?" on":""); aw.setAttribute("aria-pressed",String(stayAwake)); }
 }
 function shareChefCard(){
-  const c=CHEF_CARDS[chefLang]||CHEF_CARDS.en;
-  const text=[c.kicker,c.head,"",...c.items.map(i=>"• "+i),"",c.mustard.replace(/<\/?b>/g,""),c.cross,c.thanks].join("\n");
+  const c=CHEF_CARDS[chefLang]||CHEF_CARDS.en, items=chefItemsFor(chefLang);
+  if(!items.length){ toast("Select at least one allergen first"); return; }
+  const text=[c.kicker,c.head,"",...items.map(i=>"• "+i),"",c.cross,c.thanks].join("\n");
   const copy=()=>{ try{ navigator.clipboard.writeText(text).then(()=>toast("Chef card copied"),()=>toast("Could not copy here")); }catch(e){ toast("Could not copy here"); } };
   if(navigator.share) navigator.share({title:"Food Allergy Chef Card",text}).catch(e=>{ if(e&&e.name!=="AbortError") copy(); });
   else copy();
@@ -629,8 +645,7 @@ let booted=false;
 function boot(){
   if(booted) return; booted=true;
   load(); loadMe(); loadPhotos();
-  const eb=document.getElementById("home-eyebrow");
-  if(eb) eb.innerHTML=`<span class="eyebrow-dot" aria-hidden="true"></span>${RECIPES.filter(shown).length} allergy-safe recipes`;
+  if(typeof updateHomeEyebrow==="function") updateHomeEyebrow();
   show("recipes");
   const hashId=typeof location!=="undefined"&&location.hash?decodeURIComponent(location.hash.replace(/^#(?:recipe\/)?/,"")):"";
   const r=hashId&&RECIPES.find(x=>x.id===hashId);

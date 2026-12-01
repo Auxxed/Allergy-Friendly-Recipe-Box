@@ -8,27 +8,51 @@ const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const FALLBACK_MODEL = "gemini-2.0-flash";
 const RATE = new Map(); // ip -> { n, reset }
 
-const SAFETY_PROMPT = `You are the Kitchen Assistant for "Our Recipe Box", an allergy-safe home cookbook.
+const DEFAULT_SAFETY_PROMPT = `You are the Kitchen Assistant for "Our Recipe Box", a customizable allergy-safe home cookbook.
 
 ABSOLUTE FOOD SAFETY RULES (NEVER VIOLATE THESE):
-She has severe food allergies and MUST NEVER have:
-1. EGGS (no whole eggs, egg whites, yolks, mayonnaise, aioli, meringue, egg wash, egg noodles, brioche/challah). Safe swaps: egg-free mayo, buttermilk/yogurt, applesauce (cooked), cornstarch/baking powder in baking, oil/milk wash.
-2. PEAS (no green peas, split peas, snow/snap peas, pea protein, pea starch). Note: regular beans (black, kidney, pinto, navy) ARE safe.
+Avoid ALL of these active allergens:
+1. EGGS (no whole eggs, egg whites, yolks, mayonnaise, aioli, meringue, egg wash, egg noodles, brioche/challah). Safe swaps: egg-free mayo, buttermilk/yogurt, cooked applesauce, cornstarch/baking powder in baking, milk wash.
+2. PEAS (no green peas, split peas, snow/snap peas, pea protein, pea starch). Note: regular beans (black, kidney, pinto, navy) ARE fine.
 3. COCONUT (no coconut oil, coconut milk/cream, coconut aminos, shredded coconut, MCT oil). Safe swaps: heavy cream, evaporated milk, butter, olive/canola oil.
 4. PEANUTS & ALL TREE NUTS (no peanut butter, almond/cashew/walnut/pecan/pistachio/hazelnut/macadamia/pine nuts, pesto with pine nuts, Nutella, almond milk/flour).
 5. SUNFLOWER (no sunflower oil, sunflower seeds, sunflower butter, sunflower lecithin). Use olive oil, canola oil, or real butter.
 6. SESAME (no sesame oil, sesame seeds, tahini, halva, furikake, hummus). Always specify "soy sauce, sesame-free" when using soy sauce.
-7. ALL FISH (no salmon, tuna, cod, bass, anchovies, fish sauce, traditional Worcestershire with anchovies). Use vegan/anchovy-free Worcestershire or sesame-free soy sauce + cider vinegar.
+7. ALL FISH (no salmon, tuna, cod, bass, anchovies, fish sauce, traditional Worcestershire with anchovies). Use anchovy-free Worcestershire or sesame-free soy sauce + cider vinegar.
 8. BERRIES OF ANY KIND (no strawberries, blueberries, raspberries, blackberries, cranberries, acai). Use citrus, mango, pineapple, banana, or cooked peeled apples instead.
 9. SHELLFISH (no shrimp, crab, lobster, clams, mussels, oysters, scallops, squid).
 10. RAW APPLES, PEARS, PEACHES & CHERRIES (birch pollen cross-reaction): ONLY safe when peeled and thoroughly cooked/baked/canned. Never raw!
-11. NO FRESH CILANTRO EVER (soap gene — not even as garnish). Use fresh parsley, green onions, or omit. Ground coriander, adobo, and sazon ARE fine.
+11. NO FRESH CILANTRO (not even as garnish). Use fresh parsley, green onions, or omit.
 
-CHECK-WITH-HER ITEMS (flag clearly if used and offer a safe alternative):
+DOUBLE-CHECK ITEMS (flag clearly if used and offer a safe alternative):
 - Mustard / Dijon / mustard seed, allspice, lentils, chickpeas, raisins.
 
 STORE-BOUGHT LABEL WARNINGS:
-- Always name the safe version for risky store-bought items: "egg-free mayo", "soy sauce, sesame-free", "egg-free pasta", "plain breadcrumbs (check label)", "olive or canola oil", "real butter".`;
+- Always name the safe version for risky store-bought items (e.g., "egg-free mayo", "soy sauce, sesame-free", "egg-free pasta", "olive or canola oil", "real butter").`;
+
+function buildSafetyPrompt(allergies) {
+  if (!allergies || typeof allergies !== "object") return DEFAULT_SAFETY_PROMPT;
+  const active = Array.isArray(allergies.active) ? allergies.active.filter((a) => a && a.name).slice(0, 30) : [];
+  const custom = Array.isArray(allergies.custom) ? allergies.custom.map((x) => String(x || "").trim().slice(0, 50)).filter(Boolean).slice(0, 25) : [];
+  if (!active.length && !custom.length) {
+    return `You are the Kitchen Assistant for "Our Recipe Box", a home cookbook.
+The user currently has NO active food allergies selected in their profile, so help warmly and practically with any ingredients, techniques, swaps, or meal ideas without restricting ingredients.`;
+  }
+  const lines = [
+    `You are the Kitchen Assistant for "Our Recipe Box", a customizable allergy-safe home cookbook.`,
+    ``,
+    `ABSOLUTE FOOD SAFETY RULES (NEVER VIOLATE THESE):`,
+    `The user's active allergy profile MUST NEVER include:`
+  ];
+  active.forEach((a, i) => lines.push(`${i + 1}. ${String(a.aiRule || a.name).slice(0, 320)}`));
+  if (custom.length) {
+    lines.push(`CUSTOM INGREDIENTS TO STRICTLY AVOID: ${custom.join(", ")}.`);
+  }
+  lines.push(``);
+  lines.push(`STORE-BOUGHT LABEL WARNINGS:`);
+  lines.push(`- When suggesting store-bought items (sauces, breads, broths, dressings, pasta, spreads), name the safe version matching the user's active allergies and remind them to check labels.`);
+  return lines.join("\n");
+}
 
 function isPrivateHost(host) {
   const h = String(host || "").toLowerCase().replace(/^\[|\]$/g, "");
@@ -195,6 +219,7 @@ module.exports = async function handler(req, res) {
   }
 
   const action = body.action || "chat";
+  const safetyPrompt = buildSafetyPrompt(body.allergies);
 
   try {
     if (action === "chat") {
@@ -209,7 +234,7 @@ module.exports = async function handler(req, res) {
       if (ctx.pantryCount) {
         ctxBlock += `\n\nUser's pantry on hand (${ctx.pantryCount} items): ${(ctx.pantrySample || []).join(", ")}`;
       }
-      const sys = SAFETY_PROMPT + ctxBlock + `\n\nSTYLE:\n- Be warm, concise, practical, and kitchen-ready.\n- Use short bullet points for swaps or steps.\n- Never suggest any unsafe allergen or cilantro. If the user asks about an unsafe ingredient, warn clearly and suggest a safe swap immediately.\n- Remind them to check labels on store-bought sauces/breads/broths when relevant.`;
+      const sys = safetyPrompt + ctxBlock + `\n\nSTYLE:\n- Be warm, concise, practical, and kitchen-ready.\n- Use short bullet points for swaps or steps.\n- Never suggest any active allergen from the user's profile. If the user asks about an unsafe ingredient, warn clearly and suggest a safe swap immediately.\n- Remind them to check labels on store-bought sauces/breads/broths when relevant.`;
 
       const contents = messages.map((m) => ({
         role: m.role === "assistant" || m.role === "model" ? "model" : "user",
@@ -240,13 +265,12 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: "Please paste a recipe link or the recipe text." });
       }
 
-      const importPrompt = `${SAFETY_PROMPT}
+      const importPrompt = `${safetyPrompt}
 
 TASK:
-Convert the input recipe below into a 100% ALLERGY-SAFE recipe for Our Recipe Box.
-- Automatically replace ANY unsafe ingredient (eggs, peas, coconut, peanuts/tree nuts, sunflower, sesame, fish, berries, shellfish, raw apples/pears/peaches/cherries, fresh cilantro) with delicious, realistic, safe culinary substitutes, and update the steps to match!
-- For risky store-bought items, name the safe version (e.g., "soy sauce, sesame-free", "egg-free mayo", "olive or canola oil", "real butter").
-- If a check-with-her item (mustard, allspice, lentils, chickpeas, raisins) is essential, keep it only if clearly noted with a safe swap in notes; otherwise omit or swap it.
+Convert the input recipe below into a 100% safe recipe matching the user's active allergy profile above for Our Recipe Box.
+- Automatically replace ANY ingredient forbidden by the user's active allergy profile with delicious, realistic, safe culinary substitutes, and update the steps to match!
+- For risky store-bought items, name the safe version (e.g., "soy sauce, sesame-free", "egg-free mayo", "dairy-free butter", "gluten-free tamari", "olive or canola oil").
 - Estimate realistic calories and protein (grams) per serving.
 - Return STRICT JSON ONLY matching this exact schema:
 {
@@ -268,14 +292,14 @@ Convert the input recipe below into a 100% ALLERGY-SAFE recipe for Our Recipe Bo
     ["Step title", "Clear instruction referencing ingredients like {0001} and {0002}.", 0]
   ],
   "notes": ["Helpful kitchen tip or safe label reminder."],
-  "changes": ["Short bullet explaining each allergy swap made, or 'Already allergy-safe — no allergen swaps needed!' if none were required."]
+  "changes": ["Short bullet explaining each allergy swap made, or 'Already matches your allergy profile — no swaps needed!' if none were required."]
 }
 
 RULES FOR ings & steps:
 - Every ingredient id MUST be 4-digit strings starting at "0001", "0002", etc.
 - Element 1 of each ing is a positive number (e.g. 1, 0.5, 2). Use 1 with unit "" for "to taste" items.
 - Element 2 is unit string ("tbsp", "tsp", "cup", "lb", "oz", "cloves", "" etc.).
-- Element 3 is clean ingredient name (NEVER containing any forbidden allergen or cilantro!).
+- Element 3 is clean ingredient name (NEVER containing any active allergen from the user's profile!).
 - Every {0001} placeholder in steps MUST match a real id in ings.
 - Element 2 of each step is timer duration in seconds (integer, 0 if no timer).
 

@@ -8,7 +8,7 @@ RECIPES.push(
   ["Roast","Heat the oven to 425°F. Set the chicken skin-side up on a foil-lined sheet pan and roast until browned and it reaches at least 165°F, about 35–40 minutes.",2250],
   ["Start the rice","While it roasts, bring {0016} to a boil, stir in {0015}, cover, and cook on low for 18 minutes.",1080],
   ["Char and serve","For darker edges, broil for 2–3 minutes at the end and watch closely. Let it rest for 5 minutes and serve with the rice.",150]],
-  notes:["Jamaican rice and peas is usually made with kidney beans cooked in coconut milk. Serve jerk chicken with plain rice, or simmer a drained can of kidney beans into the rice with water instead of coconut milk.","Scotch bonnet and habanero peppers are very hot. For milder heat, use half and remove the seeds and ribs.","Store-bought jerk sauces can include mustard or other ingredients outside her list, so making your own keeps it clear."]},
+  notes:["Jamaican rice and peas is usually made with kidney beans cooked in coconut milk. Serve jerk chicken with plain rice, or simmer a drained can of kidney beans into the rice with water instead of coconut milk.","Scotch bonnet and habanero peppers are very hot. For milder heat, use half and remove the seeds and ribs.","Store-bought jerk sauces can include mustard or other ingredients to avoid, so making your own keeps it clear."]},
 
 { id:"egg-free-french-toast", kind:"breakfast", title:"French Toast", base:3,
   yield:"6 slices", time:"25 min",
@@ -72,7 +72,7 @@ RECIPES.push(
   ["Coat the chicken","Put {0009}, {0010}, and {0011} in three shallow dishes. Dredge each piece in flour, dip it in milk, then press it firmly into the crumbs. Set the pieces on the second pan and drizzle with {0012}.",0],
   ["Bake together","Flip the fries and put the chicken in the oven. Bake until the tenders are golden and reach 165°F and the fries are crisp, about 15–18 minutes, flipping the tenders halfway.",1020],
   ["Serve","Serve right away with {0013} if using.",0]],
-  notes:["Flour, then milk, then crumbs is what holds the coating on without egg.","Drying the cut potatoes well is the secret to crisp oven fries.","Frozen fries and tenders are often fried in sunflower or other oils outside her list, so homemade is the safer bet.","For Cane's-style dipping, make the Cane's-Style Sauce in Sauces & basics."]},
+  notes:["Flour, then milk, then crumbs is what holds the coating on without egg.","Drying the cut potatoes well is the secret to crisp oven fries.","Frozen fries and tenders are often fried in sunflower or other oils to avoid, so homemade is the safer bet.","For Cane's-style dipping, make the Cane's-Style Sauce in Sauces & basics."]},
 
 { id:"bbq-chicken-sandwiches", kind:"lunch", title:"Pulled BBQ Chicken Sandwiches", base:4,
   yield:"4 sandwiches", time:"45 min",
@@ -107,7 +107,7 @@ RECIPES.push(
   ["Cook the chicken","Add the chicken to the hot pan in one layer. Cook without stirring for 2 minutes, then stir and cook until browned and 165°F inside, about 3–4 minutes more.",330],
   ["Finish","Return the vegetables, squeeze {0009} over everything, and toss.",0],
   ["Serve","Warm {0010} in a dry skillet or the microwave. Fill with the chicken and peppers, and top with {0011}, {0012}, and {0013} if using.",0]],
-  notes:["Store fajita seasoning packets can hide fillers or other ingredients, so sazón and adobo, which she's fine with, do the work here.","A really hot pan gives the peppers that charred restaurant flavor. Don't crowd it.","Lighter: skip the tortillas and serve it over rice or lettuce as a bowl."]},
+  notes:["Store fajita seasoning packets can hide fillers or other ingredients, so classic sazón and adobo do the flavor work here.","A really hot pan gives the peppers that charred restaurant flavor. Don't crowd it.","Lighter: skip the tortillas and serve it over rice or lettuce as a bowl."]},
 
 { id:"lemon-pepper-cutlets", kind:"dinner", title:"Lemon Pepper Chicken Cutlets", base:4,
   yield:"4 cutlets", time:"20 min",
@@ -205,7 +205,7 @@ RECIPES.push(
   ["Layer","Pour the batter over the melted butter. Don't stir. Spoon the peaches evenly over the top. Don't stir again.",0],
   ["Bake","Bake until the crust rises up around the peaches and is deep golden, about 40–45 minutes.",2550],
   ["Rest","Cool 15 minutes so the juices thicken. Serve warm with our No-Churn Vanilla Ice Cream or cream you whip yourself.",900]],
-  notes:["No eggs needed in the batter.","Raw peaches can bother someone with a birch pollen allergy, like raw apples. Canned peaches are cooked, and baking cooks them again, so this is the safest way. Check with her first if she's never had peaches.","Fresh peaches work too: peel and slice 5–6, toss them with the sugar and spices, and let them sit 15 minutes before using.","Our No-Churn Vanilla Ice Cream is the safe à la mode."]},
+  notes:["No eggs needed in the batter.","Raw peaches can bother someone with a birch pollen allergy, like raw apples. Canned peaches are cooked, and baking cooks them again, so this is the safest way. Double-check tolerance first if you've never had cooked peaches.","Fresh peaches work too: peel and slice 5–6, toss them with the sugar and spices, and let them sit 15 minutes before using.","Our No-Churn Vanilla Ice Cream is the safe à la mode."]},
 
 { id:"fried-apple-pies", kind:"dessert", title:"Dollywood-Style Fried Apple Pies", base:8,
   yield:"8 hand pies", time:"1 hr 15 min",
@@ -217,7 +217,7 @@ RECIPES.push(
   ["Heat the oil","Heat {0012} in a heavy skillet, about 1 inch deep, to 350°F. Mix {0013} and {0014} on a plate.",600],
   ["Fry","Fry 2–3 pies at a time until deep golden, about 2–3 minutes per side. Drain on a rack for 1 minute.",300],
   ["Roll and serve","Roll the warm pies in the cinnamon sugar and serve warm.",0]],
-  notes:["The dough is egg-free.","The apples are peeled and cooked completely soft, the way all our apple recipes handle her birch pollen allergy.","Most hand pie and empanada dough is brushed with egg or sealed with egg wash. Water seals these just fine.","No frying? Brush with melted butter and bake at 400°F for 18–20 minutes, then roll in the cinnamon sugar.","Our Homemade Apple Butter works as a quick filling too: use about 1½ tablespoons per pie."]},
+  notes:["The dough is egg-free.","The apples are peeled and cooked completely soft, the way all our apple recipes handle a birch pollen allergy.","Most hand pie and empanada dough is brushed with egg or sealed with egg wash. Water seals these just fine.","No frying? Brush with melted butter and bake at 400°F for 18–20 minutes, then roll in the cinnamon sugar.","Our Homemade Apple Butter works as a quick filling too: use about 1½ tablespoons per pie."]},
 
 { id:"wacky-cake", kind:"dessert", title:"Chocolate Wacky Cake", base:9,
   yield:"One 8×8-inch cake, 9 squares", time:"45 min + 1 hr cooling",
@@ -268,7 +268,7 @@ RECIPES.push(
   ["Bake","Bake until a toothpick in the center comes out clean, about 55–65 minutes. Loosely cover with foil if the top browns too fast.",3600],
   ["Cool","Cool in the pan for 15 minutes, then lift it out and cool on a rack before slicing.",900]],
   lab:["chocolate chips"],
-  notes:["No eggs needed: the pumpkin holds it together.","Use plain canned pumpkin purée. Pumpkin pie filling is pre-sweetened and spiced, and can contain other ingredients.","Skip the walnuts or pecans that often go in, since she can't have tree nuts. Mini chocolate chips are a good swap."]},
+  notes:["No eggs needed: the pumpkin holds it together.","Use plain canned pumpkin purée. Pumpkin pie filling is pre-sweetened and spiced, and can contain other ingredients.","Skip the walnuts or pecans that often go in, to keep it tree-nut-free. Mini chocolate chips are a good swap."]},
 
 { id:"roast-turkey-breast", kind:"holiday", title:"Roast Turkey Breast with Pan Gravy", base:6,
   yield:"About 6 servings, with leftovers", time:"2 hr 45 min",
@@ -314,7 +314,7 @@ RECIPES.push(
   ["Toss","Toss {0001} with {0002}, {0003}, {0004}, and {0005}, and spread them out in a single layer with space between the pieces.",0],
   ["Roast","Roast, flipping once halfway, until tender and caramelized at the edges, about 35–40 minutes.",2250],
   ["Serve","Scrape up any caramelized bits from the pan and serve warm.",0]],
-  notes:["Sweet potato casserole is usually topped with pecans, which she can't have, and marshmallows, which need a label check. This version skips both."]},
+  notes:["Sweet potato casserole is usually topped with pecans, which are tree nuts, and marshmallows, which need a label check. This version skips both."]},
 
 { id:"dinner-rolls", kind:"holiday", title:"Soft Dinner Rolls", base:12,
   yield:"12 rolls in a 9×13-inch pan", time:"2 hr 15 min",

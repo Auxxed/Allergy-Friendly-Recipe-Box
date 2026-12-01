@@ -34,8 +34,8 @@ function toolsLine(r){
     ` <button class="linkbtn" data-v="tools">All our tools →</button></p>`;
 }
 function renderTools(){
-  const shown=RECIPES.filter(r=>!hidden.includes(r.id)), uses={}, opts={};
-  for(const r of shown){ const t=toolsOf(r); t.need.forEach(id=>(uses[id]=uses[id]||[]).push(r)); t.opt.forEach(id=>(opts[id]=opts[id]||[]).push(r)); }
+  const vis=RECIPES.filter(shown), uses={}, opts={};
+  for(const r of vis){ const t=toolsOf(r); t.need.forEach(id=>(uses[id]=uses[id]||[]).push(r)); t.opt.forEach(id=>(opts[id]=opts[id]||[]).push(r)); }
   const list=TOOLS.filter(t=>uses[t.id]||opts[t.id]), groups=[...new Set(list.map(t=>t.g))];
   const total=list.length, have=list.filter(t=>toolHave.has(t.id)).length;
   document.getElementById("to-sum").innerHTML=`<span><b>${have}</b> of <b>${total}</b> tools on hand</span>`+
@@ -106,7 +106,6 @@ function setHidden(id,on){
   if(on){ hidden.push(id); plan=plan.filter(p=>p.id!==id); for(const k in week){ week[k]=week[k].filter(x=>x!==id); if(!week[k].length) delete week[k]; } }
   save(); badge();
 }
-const shown=r=>!hidden.includes(r.id);
 // the recipe page's toolbar: an icon over a short label, pressed when it's on
 function setTool(el,ico,lbl,on){
   el.querySelector(".tool-ico").innerHTML=ico; el.querySelector(".tool-lbl").textContent=lbl;
@@ -139,6 +138,17 @@ function renderDetail(){
     const be=document.getElementById("d-edit-custom"), bd=document.getElementById("d-del-custom");
     if(be) be.hidden=!isC; if(bd) bd.hidden=!isC; }
   const r=cur, A=amounts(r), pan=activePan(r); syncPan(r);
+  { const aw=document.getElementById("d-apwarn"), hits=allergenHits(r);
+    if(aw){
+      aw.hidden=!hits.length;
+      if(hits.length){
+        const byA={};
+        for(const h of hits){ (byA[h.name]=byA[h.name]||[]).push(h.ing); }
+        const list=Object.entries(byA).map(([a,ings])=>`<li><b>${esc(a)}:</b> ${esc([...new Set(ings)].slice(0,4).join(", "))}</li>`).join("");
+        aw.innerHTML=`<p class="ap-warn-h">⚠️ Contains allergens in your profile</p><ul>${list}</ul><div class="actions"><button class="act primary" id="d-apwarn-ai" type="button">✨ Ask Kitchen AI for safe swaps</button><button class="act" data-v="guide" type="button">Edit my allergies</button></div>`;
+      } else aw.innerHTML="";
+    }
+  }
   { const pe=document.getElementById("d-pans"); pe.hidden=!r.pans;
     pe.innerHTML=r.pans?`<span class="plbl">Pan size</span>`+r.pans.map((p,i)=>`<button class="pchip" data-pan="${i}" aria-pressed="${pan===p}">${esc(p.n)} pan</button>`).join(""):""; }
   { const im=document.getElementById("d-photo"), p=photos[r.id]; im.hidden=!p; if(p) im.src=photoURL(r.id); else im.removeAttribute("src");
@@ -170,20 +180,18 @@ function renderDetail(){
     ts.hidden=!tips.length; document.getElementById("d-tips").innerHTML=tips.map(tipHTML).join("");
     const pr=prepHTML(r), pb=document.getElementById("d-prep"); pb.hidden=!pr; pb.innerHTML=pr;
     document.getElementById("d-notes").hidden=!r.notes.length;
-    const K=checksFor(r), kb=document.getElementById("d-checks");
-    kb.hidden=!K.length; if(fresh) kb.open=true;
-    kb.innerHTML=K.length?alertHTML("⚠️","Check with her",K):"";
     const NR=document.getElementById("d-noterow");
     NR.hidden=!r.notes.length; if(fresh) NR.open=false; NR.innerHTML=r.notes.length?noteRowHTML(r):"";
-    document.getElementById("d-alerts").hidden=!labelsFor(r).length&&!K.length&&!r.notes.length;
     document.getElementById("d-notes-box").hidden=!r.notes.length;
     document.getElementById("d-planday").innerHTML=`<option value="">🗓️ Plan for a day…</option>`+weekDays().map((d,i)=>`<option value="${dkey(d)}">${esc(dayLabel(d,i))}</option>`).join("");
   }
-  { const h=labelBox(r), lb=document.getElementById("d-labels"); // drawn every time: which brands we use can change while the recipe stays open
+  { const K=checksFor(r), kb=document.getElementById("d-checks");
+    kb.hidden=!K.length; if(fresh) kb.open=true;
+    kb.innerHTML=K.length?alertHTML("⚠️","Double-check first",K):"";
+    const h=labelBox(r), lb=document.getElementById("d-labels"); // drawn every time: brands & allergy profile can change
     lb.hidden=!h; if(fresh) lb.open=false; lb.classList.toggle("quiet",!labelRows(r).length);
     lb.innerHTML=h;
-    // a swap can bring a label check to a recipe that had none, and take it away again
-    document.getElementById("d-alerts").hidden=!h&&!checksFor(r).length&&!r.notes.length; }
+    document.getElementById("d-alerts").hidden=!h&&!K.length&&!r.notes.length; }
   renderMine(); renderPlanned();
   document.getElementById("d-serv").textContent=serv;
   document.getElementById("minus").disabled=serv<=1; document.getElementById("plus").disabled=serv>=maxServ(r);
@@ -238,10 +246,10 @@ function recipeText(r,A){
   const n=nut(r);
   const pn=activePan(r);
   return [r.title, serv===r.base?r.yield+" · "+r.time:pn&&pn.yield?pn.yield+" · "+(pn.time||r.time):"Makes "+serv+(r.kind==="cocktail"?" drinks":" servings")+" (scaled from "+r.base+")"+(perGlass(r)?" · steps are for one drink":""), ...(n&&me.show?["About "+kcal(n[0])+" cal and "+n[1]+" g protein per serving"+(SERV[r.id]?" ("+SERV[r.id]+")":"")]:[]), "",
-    "No eggs, peas, coconut, peanuts, tree nuts, sunflower, sesame, bass, berries or shellfish.", "",
+    "Allergy-friendly recipe from Our Recipe Box.", "",
     "INGREDIENTS", ...r.ings.map(([id])=>"• "+(A[id].amt?A[id].amt+" ":"")+A[id].name), "",
     "STEPS", ...r.steps.map(([t,c],i)=>(i+1)+". "+t+": "+plain(c)),
-    ...(checksFor(r).length?["", "CHECK WITH HER", ...checksFor(r).map(([n,,why])=>"• "+cap(n)+": "+why)]:[]),
+    ...(checksFor(r).length?["", "DOUBLE-CHECK FIRST", ...checksFor(r).map(([n,,why])=>"• "+cap(n)+": "+why)]:[]),
     ...(labelsFor(r).length?["", "CHECK LABELS", ...labelsFor(r).map(([n,,why])=>"• "+cap(n)+": "+why)]:[]),
     ...(r.notes.length?["", "NOTES", ...r.notes.map(n=>"• "+n)]:[])].join("\n");
 }
@@ -330,7 +338,7 @@ function renderCook(){
   if(i<0){
     stepEl.textContent="Get ready";
     textEl.textContent="Set out and measure everything before you turn on the heat.";
-    const K=checksFor(r), LB=labelBox(r), checks=K.length||LB||r.notes.length?`<div class="notes alerts"><h3>Before you cook</h3>${K.length?`<details class="labels" open>${alertHTML("⚠️","Check with her",K)}</details>`:""}${LB?`<details class="labels${labelRows(r).length?"":" quiet"}">${LB}</details>`:""}${r.notes.length?`<details class="labels">${noteRowHTML(r)}</details>`:""}</div>`:"";
+    const K=checksFor(r), LB=labelBox(r), checks=K.length||LB||r.notes.length?`<div class="notes alerts"><h3>Before you cook</h3>${K.length?`<details class="labels" open>${alertHTML("⚠️","Double-check first",K)}</details>`:""}${LB?`<details class="labels${labelRows(r).length?"":" quiet"}">${LB}</details>`:""}${r.notes.length?`<details class="labels">${noteRowHTML(r)}</details>`:""}</div>`:"";
     box.innerHTML=checks+`<details class="gd cookprep" open><summary>🧺 ${r.ings.length} ingredients · tick them off as you set them out</summary><div class="gdb"><ul class="ings big" id="c-prepings">${ingsHTML(r,A,"cr")}</ul></div></details>`;
   } else if(i>=n){
     const list=made[r.id]||[], last=list[list.length-1], today=!!last&&new Date(last).toDateString()===new Date().toDateString();

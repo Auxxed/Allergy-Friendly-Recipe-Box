@@ -1,7 +1,7 @@
 /* our staples: everything we keep on hand, grouped by where it lives in the kitchen.
    k is the ingredient name the recipes use (so recipe counts and the basics line up), ks are more names to count,
    sv counts recipes it's served with, al is how we might type it on the shopping list, lab names its label check
-   in LABELS, ok is a note that it's fine for her, tip is how to keep it, and id is the recipe for one we make ourselves. */
+   in LABELS, ok is a note that it's generally safe (check labels for your profile), tip is how to keep it, and id is the recipe for one we make ourselves. */
 const STAPLES=[
  {g:"Spice rack",ico:"🧂",items:[
   {n:"Salt",k:"salt"},
@@ -15,7 +15,7 @@ const STAPLES=[
  {g:"Pantry shelf",ico:"🥫",items:[
   {n:"Olive or canola oil",k:"olive or canola oil",lab:"oil",al:["olive oil","canola oil","oil"]},
   {n:"White rice",k:"long-grain white rice",al:["rice","long-grain rice"]},
-  {n:"Bouillon cubes",k:"bouillon cube",ok:"Bouillon cubes are fine for her.",al:["bouillon"]},
+  {n:"Bouillon cubes",k:"bouillon cube",ok:"Plain bouillon cubes work great (check labels for your allergies).",al:["bouillon"]},
   {n:"Cornstarch",k:"cornstarch"},
   {n:"Soy sauce",k:"soy sauce",lab:"soy sauce"},
   {n:"Honey",k:"honey"},
@@ -59,8 +59,8 @@ const STAPLES=[
 ];
 /* tips and techniques */
 const TIPS=[
- {g:"Keeping her food safe",id:"crosscontact",t:"Avoid cross-contact",b:"Allergens travel on hands, boards, knives, pans and towels. Wash hands and tools with soap and water after touching anything she's allergic to; hand sanitizer and a quick wipe don't remove allergen proteins. Make her food first, keep a cutting board just for her food, and don't reuse frying oil that cooked other foods."},
- {g:"Keeping her food safe",id:"eggfree",t:"Egg-free swaps that work",b:"To bind meatballs or meatloaf, soak breadcrumbs in milk for 5 minutes first. To make crumbs stick, use flour, then milk, then crumbs. For fluffy pancakes and cakes, sour milk with a little lemon juice and pair it with baking soda. To thicken sauces and fillings, use flour, or half as much cornstarch. Skip boxed egg replacers, since many are made from pea protein.",m:/soak the breadcrumbs|sour the milk|soured milk|stands in for the egg|instead of egg|replaces the egg|without egg|neither uses egg|dipped in egg|no eggs needed|egg wash|never needed eggs|holds it together instead/i},
+ {g:"Keeping allergy-safe food safe",id:"crosscontact",t:"Avoid cross-contact",b:"Allergens travel on hands, boards, knives, pans and towels. Wash hands and tools with soap and water after touching any allergen; hand sanitizer and a quick wipe don't remove allergen proteins. Make allergy-safe food first, keep a dedicated cutting board for it, and don't reuse frying oil that cooked other foods."},
+ {g:"Keeping allergy-safe food safe",id:"eggfree",t:"Egg-free swaps that work",b:"To bind meatballs or meatloaf, soak breadcrumbs in milk for 5 minutes first. To make crumbs stick, use flour, then milk, then crumbs. For fluffy pancakes and cakes, sour milk with a little lemon juice and pair it with baking soda. To thicken sauces and fillings, use flour, or half as much cornstarch. Skip boxed egg replacers, since many are made from pea protein.",m:/soak the breadcrumbs|sour the milk|soured milk|stands in for the egg|instead of egg|replaces the egg|without egg|neither uses egg|dipped in egg|no eggs needed|egg wash|never needed eggs|holds it together instead/i},
  {g:"Knife skills",id:"onion",t:"Dice an onion",b:"Cut off the top but leave the root end on, then halve the onion through the root and peel it. Lay a half flat, slice lengthwise toward the root without cutting through it, then slice across. Curl the fingertips of your holding hand under so your knuckles guide the knife.",m:/onion, (finely )?diced/i},
  {g:"Knife skills",id:"cubes",t:"Cut even cubes",b:"Slice a thin piece off one side so the potato sits flat. Cut it into slabs, stack the slabs and cut them into sticks, then cut across the sticks. Even pieces cook at the same speed, so nothing ends up burnt on the outside and raw inside.",m:/-inch (cubes|chunks|dice)/i},
  {g:"Knife skills",id:"garlic",t:"Mince garlic",b:"Press a clove under the flat side of your knife until it cracks, and the peel slips right off. Slice it thin, then rock the knife back and forth over the slices until it's fine. Garlic burns fast, so it usually cooks for only 30 seconds before liquid goes in.",m:/garlic cloves?, minced/i},
@@ -79,7 +79,7 @@ const TIPS=[
  {g:"Baking",id:"yeast",t:"Work with yeast dough",b:"Warm the liquid until it feels like warm bathwater, about 110°F; hotter than that kills the yeast. If it doesn't foam within 10 minutes, the yeast is too old. Knead until the dough is smooth and springy, and let it rise somewhere warm until doubled. A floured fingertip pressed into risen dough leaves a dent that fills back slowly.",m:/yeast/i},
  {g:"Baking",id:"crust",t:"Make a flaky crust",b:"Keep the butter cold and work it in only until it's in small bits; those bits make the flaky layers. Add ice water a tablespoon at a time, just until the dough holds together when squeezed. Chill it before rolling so it doesn't shrink in the oven.",m:/ice water/i},
  {g:"Everyday habits",id:"prep",t:"Read through and set out everything first",b:"Read the whole recipe before you start, then measure and chop everything. Start the longest step first, like rice or boiling potatoes. Cooking is calmer when you aren't hunting for the paprika while the garlic burns."},
- {g:"Everyday habits",id:"mealprep",t:"Meal prep safely",b:"Cool cooked food within 2 hours and pack it in shallow containers so it chills fast. Eat leftovers within 3–4 days, or freeze them. Get cooked rice into the fridge within an hour. Reheat until steaming hot (165°F), and label her containers so nobody mixes up her safe food."},
+ {g:"Everyday habits",id:"mealprep",t:"Meal prep safely",b:"Cool cooked food within 2 hours and pack it in shallow containers so it chills fast. Eat leftovers within 3–4 days, or freeze them. Get cooked rice into the fridge within an hour. Reheat until steaming hot (165°F), and label allergy-safe containers clearly so nobody mixes them up."},
  {g:"Everyday habits",id:"season",t:"Season as you go, then taste",b:"Add salt a little at a time and taste near the end. If a dish tastes flat, it usually needs a pinch of salt or a squeeze of lemon, not more spice.",m:/\btaste and add/i}
 ];
 /* kitchen tools: found from what each recipe's steps (and, for some tools, ingredient names) ask you to do,
@@ -88,7 +88,7 @@ const TIPS=[
    x: skip a recipe when this also matches. Tools that only appear in a recipe's notes count as optional for it. */
 const TOOLS=[
  // the everyday basics
- {id:"knife",g:"Everyday basics",ico:"🔪",n:"Chef's knife and cutting board",re:/\b(chop|chopped|dice|diced|slice|sliced|mince|minced|cut|halve|halved|quarter|wedges|cubes?)\b/,s:"ings",tip:"An 8-inch chef's knife does almost everything. Keep a separate board for raw meat, and wash boards well so nothing she's allergic to carries over."},
+ {id:"knife",g:"Everyday basics",ico:"🔪",n:"Chef's knife and cutting board",re:/\b(chop|chopped|dice|diced|slice|sliced|mince|minced|cut|halve|halved|quarter|wedges|cubes?)\b/,s:"ings",tip:"An 8-inch chef's knife does almost everything. Keep a separate board for raw meat, and wash boards well so no allergens carry over."},
  {id:"measure",g:"Everyday basics",ico:"🥄",n:"Measuring cups and spoons",re:/\b(cups?|tbsp|tsp)\b/,s:"units",tip:"Use dry cups for flour and sugar, and a glass cup with a spout for liquids."},
  {id:"bowls",g:"Everyday basics",ico:"🥣",n:"Mixing bowls",re:/\bbowls?\b/,tip:"A nesting set of three (small, medium, large) covers everything."},
  {id:"whisk",g:"Everyday basics",ico:"〰️",n:"Whisk",re:/\bwhisk/},
@@ -127,7 +127,7 @@ const TOOLS=[
  {id:"slotted",g:"Small tools",ico:"🥄",n:"Slotted spoon or spider",re:/slotted spoon|spider|skimmer/},
  {id:"mallet",g:"Small tools",ico:"🔨",n:"Meat mallet",re:/\bpound (the |each |it |them |{)|meat mallet/,tip:"A heavy skillet or rolling pin works too. Put the meat between plastic wrap first."},
  {id:"shears",g:"Small tools",ico:"✂️",n:"Kitchen shears",re:/shears|scissors|snip/},
- {id:"fryth",g:"Small tools",ico:"🌡️",n:"Deep-fry thermometer",re:/for (deep[- ])?frying|deep[- ]fry/,tip:"Clips on the pot so you can hold the oil at the right heat. Never reuse oil that has fried something she's allergic to."},
+ {id:"fryth",g:"Small tools",ico:"🌡️",n:"Deep-fry thermometer",re:/for (deep[- ])?frying|deep[- ]fry/,tip:"Clips on the pot so you can hold the oil at the right heat. Never reuse oil that has fried an allergen."},
  // appliances
  {id:"blender",g:"Appliances",ico:"🌀",n:"Blender",re:/\bblend(er)?\b|blend until|puree/,x:/stick blender|immersion/,tip:"For smoothies, soups, sauces and horchata."},
  {id:"stick",g:"Appliances",ico:"🌀",n:"Stick (immersion) blender",re:/stick blender|immersion blender/,tip:"Optional: blends soup right in the pot. A regular blender works too, in batches."},

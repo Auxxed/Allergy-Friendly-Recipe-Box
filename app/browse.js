@@ -226,7 +226,9 @@ function renderList(){
   const list=document.getElementById("list");
   const item=r=>{
     const f=fav.includes(r.id), n=nut(r), pro=me.show&&n&&sortBy==="pro"?n[1]+"g pro · ":"";
-    const meta=lovedTag(r)+(isLight(r)?"🪶 ":"")+(me.show&&n?kcal(n[0])+" cal · "+pro:"")+esc(r.time);
+    const hits=me.allergy&&!me.allergy.hide?allergenHits(r):[];
+    const aflag=hits.length?`<span class="ap-flag">⚠️ ${esc([...new Set(hits.map(h=>h.name))].slice(0,2).join(", "))}</span> · `:"";
+    const meta=aflag+lovedTag(r)+(isLight(r)?"🪶 ":"")+(me.show&&n?kcal(n[0])+" cal · "+pro:"")+esc(r.time);
     return `<div class="item"><button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${meta}</span></span></button>`+cartBtn(r)+
       `<button class="mini star${f?" on":""}" data-fav="${r.id}" aria-pressed="${f}" aria-label="${f?"Remove from favorites":"Add to favorites"}: ${esc(r.title)}">${f?SVG_STAR_ON:SVG_STAR_OFF}</button></div>`;
   };
@@ -346,14 +348,15 @@ function hpHit(q){
   const t=aliased(q), hit=HP_WORDS.find(([,re])=>re.test(t)), P=hit&&HOLIDAY_PLANS.find(x=>x.id===hit[0]); if(!P) return "";
   return `<button class="cando hp-hit" data-v="holiday" data-hp="${P.id}"><span class="cando-ico" aria-hidden="true">${P.ico}</span><span><b>${P.id==="cookout"?"Cookout":esc(hpName(P,hpNext(P)))} planner</b><span>${P.id==="cookout"?"Memorial Day, the Fourth and Labor Day: menu, shopping and timing":"The menu, shopping list and when to cook each dish"}</span></span></button>`;
 }
-/* nothing found for something on her allergy list: say why, instead of a plain "no recipes" */
-const ALLERGY_Q=[[/shrimp|crab|lobster|shellfish|scallop|clam|mussel|oyster|crawfish|prawn|lanbi|conch/,"shellfish"],[/\bfish|salmon|tuna|\bcod\b|tilapia|\bbass\b|anchov|sardine|halibut|snapper|herring|aransò/,"fish"],
-  [/peanut|\bnuts?\b|almond|cashew|pecan|walnut|pistachio|hazelnut|macadamia/,"peanuts and tree nuts"],[/coconut/,"coconut"],[/sesame|tahini/,"sesame"],[/sunflower/,"sunflower"],
-  [/\bpeas?\b|pea protein|split pea/,"peas"],[/berr(?:y|ies)/,"berries"],[/\beggs?\b|omelet|frittata|quiche|meringue|deviled/,"eggs"]];
+/* nothing found for an excluded allergen: say why instead of a plain "no recipes" */
+const ALLERGY_Q=[[/shrimp|crab|lobster|shellfish|scallop|clam|mussel|oyster|crawfish|prawn|lanbi|conch/,"shellfish","shellfish"],[/\bfish|salmon|tuna|\bcod\b|tilapia|\bbass\b|anchov|sardine|halibut|snapper|herring|aransò/,"fish","fish"],
+  [/peanut|\bnuts?\b|almond|cashew|pecan|walnut|pistachio|hazelnut|macadamia/,"peanuts and tree nuts","peanuts"],[/coconut/,"coconut","coconut"],[/sesame|tahini/,"sesame","sesame"],[/sunflower/,"sunflower","sunflower"],
+  [/\bpeas?\b|pea protein|split pea/,"peas","peas"],[/berr(?:y|ies)/,"berries","berries"],[/\beggs?\b|omelet|frittata|quiche|meringue|deviled/,"eggs","eggs"]];
 function allergyNote(q){
   const t=fold(q);
-  if(/\bcilantro\b/.test(t)) return `<p class="footnote allergy-miss">🌿 Fresh cilantro tastes like soap to her, so no recipe here uses it. We use fresh parsley or leave the herb out instead.</p>`;
+  if(/\bcilantro\b/.test(t)) return `<p class="footnote allergy-miss">🌿 Built-in recipes skip fresh cilantro (parsley or green onion is used instead). You can customize your allergens anytime in <button class="linkbtn" data-v="guide">Allergies</button>.</p>`;
   const hit=ALLERGY_Q.find(([re])=>re.test(t)); if(!hit) return "";
-  const what=hit[1], plural=/s$/.test(what)&&what!=="sesame";
-  return `<p class="footnote allergy-miss">🛡️ ${what[0].toUpperCase()+what.slice(1)} ${plural?"are":"is"} on her allergy list, so there's nothing with ${what==="eggs"?"egg":what} in the box${what==="eggs"?". Every recipe here is egg-free":""}. <button class="linkbtn" data-v="guide">See the full list</button></p>`;
+  const what=hit[1], aid=hit[2], plural=/s$/.test(what)&&what!=="sesame";
+  const inMine=me.allergy&&me.allergy.on&&(me.allergy.on.includes(aid)||(aid==="peanuts"&&me.allergy.on.includes("treenuts")));
+  return `<p class="footnote allergy-miss">🛡️ ${what[0].toUpperCase()+what.slice(1)} ${plural?"are":"is"} ${inMine?"on your active allergy list and ":"not used in the built-in recipes"} — you can also add your own recipes or edit your profile in <button class="linkbtn" data-v="guide">Allergies</button>.</p>`;
 }

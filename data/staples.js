@@ -171,7 +171,7 @@ RECIPES.push(
   steps:[["Cook the bacon","Heat the oven to 350°F. Cook {0001} in an oven-safe pot over medium heat until browned, about 6 minutes. Add {0002} and cook until soft, about 5 minutes, then {0003} for 30 seconds.",660],
   ["Mix","Stir in {0004}, {0005}, {0006}, {0007}, {0008}, {0009}, {0010}, {0011} and {0012} and bring to a simmer.",0],
   ["Bake","Bake uncovered, stirring once or twice, until thick and glossy, about 1 hour.",3600]],
-  notes:["Classic baked beans and canned pork and beans usually contain mustard. These don't.","Beans are fine for her.","Check the ketchup and bacon labels.","They're even better the next day. Reheat on the stove with a splash of water."]},
+  notes:["Classic baked beans and canned pork and beans usually contain mustard. These don't.","Beans are generally safe (check labels for your profile).","Check the ketchup and bacon labels.","They're even better the next day. Reheat on the stove with a splash of water."]},
 
 { id:"creamy-coleslaw", kind:"side", title:"Creamy Cookout Coleslaw", base:8,
   yield:"About 8 cups", time:"10 min + 1 hr chilling",

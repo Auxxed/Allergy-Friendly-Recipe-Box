@@ -24,7 +24,7 @@
 <div class="wrap" role="main">
   <div id="top" class="view">
     <div class="intro">
-      <p class="eyebrow" id="home-eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Allergy-safe kitchen</p>
+      <button class="eyebrow" id="home-eyebrow" type="button" data-v="guide"><span class="eyebrow-dot" aria-hidden="true"></span>Allergy-safe kitchen</button>
       <h1>Our Recipe Box</h1>
       <p class="tagline">All the flavor. None of the worry.</p>
       <div class="top-actions">
@@ -186,7 +186,7 @@
     <button class="back" data-v="guide" data-keep="1">← Allergies</button>
     <div class="head">
       <h2>Tips &amp; techniques</h2>
-      <p>The skills behind these recipes, plus how to keep her food safe. Tap a tip to open it.</p>
+      <p>The skills behind these recipes, plus how to prevent cross-contact and keep food safe. Tap a tip to open it.</p>
     </div>
     <button class="cando" data-v="tools"><span class="cando-ico" aria-hidden="true">🍳</span><span><b>Kitchen tools</b><span>Every pot, pan and gadget our recipes use, and what we still need</span></span></button>
     <div id="tips-body" class="view"></div>
@@ -194,21 +194,22 @@
 
   <div id="guide" class="view" hidden>
     <div class="head">
-      <h2>Allergy guide</h2>
-      <p>Where her allergens hide in everyday food, and what we use instead. Tap an allergen to open it.</p>
+      <h2>Allergy profile &amp; guide</h2>
+      <p>Customize the allergies this device filters for, check where hidden allergens live, and generate your personal Chef Card.</p>
     </div>
+    <section class="prepbox ap-box" id="allergy-profile" aria-label="My allergy profile"></section>
     <div class="lookup">
       <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="g-q" type="search" placeholder="Look up a food or ingredient" aria-label="Look up a food or ingredient in our allergy notes" autocomplete="off" enterkeyhint="search"><button class="s-clr" type="button" data-clear-search="g-q" aria-label="Clear lookup">✕</button></div>
       <div id="g-res" role="status" hidden></div>
       <button class="hpill g-ai-btn" id="g-ai" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4M21 5h-4"/></svg><span>Ask Kitchen AI about any food or label</span></button>
     </div>
-    <button class="cando" data-v="chef"><span class="cando-ico" aria-hidden="true">🪪</span><span><b>Chef card</b><span>Big-text allergy list to show restaurant staff, plus tips for ordering out.</span></span></button>
+    <button class="cando" data-v="chef"><span class="cando-ico" aria-hidden="true">🪪</span><span><b>Chef card</b><span>Big-text allergy list tailored to your profile — English, Español &amp; Kreyòl.</span></span></button>
     <button class="cando" data-v="tips"><span class="cando-ico" aria-hidden="true">💡</span><span><b>Cooking tips &amp; kitchen tools</b><span>Knife skills, egg-free swaps, cross-contact prevention &amp; cookware checklist.</span></span></button>
     <div id="g-top" class="view"></div>
-    <button class="cando" data-v="swaps"><span class="cando-ico" aria-hidden="true">🥗</span><span><b>Lighter, and still safe</b><span>Diet foods she can't have, safe swaps and snacks, and how the calorie numbers work.</span></span></button>
+    <button class="cando" data-v="swaps"><span class="cando-ico" aria-hidden="true">🥗</span><span><b>Lighter, and still safe</b><span>Common allergy traps in diet foods, safe swaps and snacks, and how calories work.</span></span></button>
     <div class="prepbox view" id="brandbox">
       <h3>Our safe brands</h3>
-      <p class="footnote">Products we've read the label on and trust. Tap 🛒 to put one on the shopping list. Recheck labels every few months, since recipes change.</p>
+      <p class="footnote">Products you've read the label on and trust. Tap 🛒 to put one on the shopping list. Recheck labels every few months, since recipes change.</p>
       <form class="bform" id="b-form" autocomplete="off">
         <input id="b-item" class="search" placeholder="Product" aria-label="Product" maxlength="60" required>
         <input id="b-brand" class="search" placeholder="Brand" aria-label="Brand" maxlength="60" required>
@@ -227,16 +228,7 @@
       <button class="tseg" data-cclang="es" aria-pressed="false">Español</button>
       <button class="tseg" data-cclang="ht" aria-pressed="false">Kreyòl</button>
     </div>
-    <div class="chefcard" id="chefcard">
-      <p class="cc-kicker">⚠️ Food allergy</p>
-      <h2>Please make sure my food does not contain, or touch, any of these:</h2>
-      <ul>
-        <li>Eggs</li><li>Peas, including pea protein</li><li>Coconut, including coconut oil</li><li>Peanuts and all tree nuts</li><li>Sunflower: oil, seeds and lecithin</li><li>Sesame: oil and seeds</li><li>All fish, including fish sauce and anchovies</li><li>Berries of any kind</li><li>Shellfish</li><li>Raw apples, pears, peaches and cherries (cooked is fine)</li>
-      </ul>
-      <p>Please also tell me if a dish has <b>mustard</b> in it.</p>
-      <p>Please check sauces, dressings, breading, the frying oil, and shared fryers and grills.</p>
-      <p class="cc-thanks">Thank you so much!</p>
-    </div>
+    <div class="chefcard" id="chefcard"></div>
     <div class="actions">
       <button class="act" id="cc-awake" aria-pressed="false">🔆 Keep screen on</button>
       <button class="act" id="cc-share">📋 Share / copy</button>
@@ -246,12 +238,12 @@
       <li>Call ahead or go at a quiet time, so the kitchen has time to be careful.</li>
       <li>Show this card to the server and ask them to share it with the chef, not just pass on the order.</li>
       <li>Ask what oil the fryer uses (peanut and "vegetable" blends with sunflower are common) and whether fish or shellfish are fried in it too.</li>
-      <li>Breaded and battered foods usually use egg. Mayo, aioli, ranch and Caesar contain egg, pesto has nuts, and many dressings, marinades and burger sauces contain mustard.</li>
-      <li>Buns are often brushed with egg or topped with sesame.</li>
-      <li>Asian restaurants often use sesame oil, peanuts, fish sauce and shellfish in shared woks.</li>
-      <li>Desserts are the riskiest part of the menu: eggs, nuts and berries are everywhere.</li>
-      <li>When the food arrives, confirm it's the allergy order before she eats.</li>
-      <li>Always bring her emergency medicine if her doctor prescribed it.</li>
+      <li>Breaded and battered foods usually use egg or wheat. Mayo, aioli, ranch and Caesar contain egg, pesto has nuts, and many dressings, marinades and burger sauces contain mustard or dairy.</li>
+      <li>Buns are often brushed with egg, contain milk/wheat, or are topped with sesame.</li>
+      <li>Asian restaurants often use sesame oil, peanuts, soy, fish sauce and shellfish in shared woks.</li>
+      <li>Desserts are the riskiest part of the menu: eggs, dairy, nuts and berries are everywhere.</li>
+      <li>When the food arrives, confirm it's the allergy order before eating.</li>
+      <li>Always bring emergency medicine (like an epinephrine auto-injector) if prescribed by a doctor.</li>
     </ul></div></details>
   </div>
 
@@ -259,23 +251,23 @@
     <button class="back" id="s-back">← Back</button>
     <div class="head">
       <h2>Lighter, and still safe</h2>
-      <p>A lot of standard diet food is built on things she can't have. Here's what to skip, what works instead, and how the calorie numbers in this box are worked out.</p>
+      <p>A lot of standard diet food is built on common allergens. Here's what to watch out for, what works instead, and how the calorie numbers in this box are worked out.</p>
     </div>
-    <div class="gnote"><h3>Diet staples that aren't safe for her</h3><ul>
+    <div class="gnote"><h3>Common diet staples to watch out for</h3><ul>
       <li><b>Egg whites, egg bites and hard-boiled eggs.</b></li>
       <li><b>Tuna, salmon, shrimp</b> and other fish and shellfish.</li>
       <li><b>Almonds, nut butters and trail mix:</b> peanuts and tree nuts.</li>
       <li><b>Berries,</b> including berry yogurts, smoothie packs and açaí bowls.</li>
-      <li><b>Raw apple slices:</b> birch pollen.</li>
-      <li><b>Hummus:</b> tahini is sesame, and chickpeas need a check with her.</li>
+      <li><b>Raw apple slices:</b> birch pollen trigger.</li>
+      <li><b>Hummus:</b> tahini is sesame, and chickpeas may cross-react with pea allergies.</li>
       <li><b>Pickles:</b> many have mustard seed, so check the label.</li>
       <li><b>Salad and slaw kits:</b> the dressings often have egg or mustard, and the toppings can have nuts or seeds. Plain bagged greens and coleslaw mix are fine.</li>
       <li><b>Protein bars and many protein powders:</b> pea protein, nuts, coconut and sunflower lecithin are common.</li>
-      <li><b>Veggie burgers and plant-based meats:</b> usually pea protein, often egg.</li>
+      <li><b>Veggie burgers and plant-based meats:</b> usually pea protein, soy or egg.</li>
       <li><b>Cauliflower pizza crusts, keto breads and low-carb baking:</b> egg, almond flour or coconut flour.</li>
       <li><b>Light mayo and many light dressings:</b> egg and mustard.</li>
       <li><b>Coconut aminos and MCT oil,</b> common in paleo and keto recipes: coconut.</li>
-      <li><b>Pea pastas, and chickpea or lentil pastas,</b> which often add pea protein. Chickpeas and lentils themselves need a check with her.</li>
+      <li><b>Pea pastas, and chickpea or lentil pastas,</b> which often add pea protein.</li>
       <li><b>Frozen mixed vegetables</b> with peas.</li>
     </ul></div>
     <div id="s-lite"></div>
@@ -287,7 +279,7 @@
       <li><b>93% lean ground beef or turkey,</b> 4 oz raw: about 170 cal, 23 g protein.</li>
       <li><b>Plain nonfat Greek yogurt,</b> ¾ cup: about 100 cal, 17 g protein. Pick plain, with no fruit or added protein.</li>
       <li><b>Low-fat cottage cheese,</b> ½ cup: about 90 cal, 12 g protein.</li>
-      <li><b>Black or pinto beans,</b> ½ cup: about 110 cal, 7 g protein. Beans are fine for her.</li>
+      <li><b>Black or pinto beans,</b> ½ cup: about 110 cal, 7 g protein. Regular beans are usually fine even with a pea allergy.</li>
       <li><b>Deli turkey,</b> 2 oz: about 60 cal, 10 g protein.</li>
     </ul></div></details>
     <details class="gd"><summary>Snacks that fit</summary><div class="gdb"><ul class="swl">
@@ -315,8 +307,8 @@
     </ul></div></details>
     <details class="gd"><summary>Protein bars and shakes</summary><div class="gdb">
       <p>Most protein bars contain nuts, pea protein, coconut or sunflower lecithin, so read every label.</p>
-      <p>For shakes, plain whey protein, which is made from milk, is the likeliest fit. Still check it for egg white protein, pea protein, coconut or MCT oil, sunflower lecithin, berry flavors, and nut warnings.</p>
-      <p>Soy protein can bother some people with a birch pollen allergy, so ask her allergist before trying soy-based shakes or bars.</p>
+      <p>For shakes, plain whey protein (if dairy is fine) is often the cleanest fit. Still check it for egg white protein, pea protein, coconut or MCT oil, sunflower lecithin, berry flavors, and nut warnings.</p>
+      <p>Soy protein can bother some people with a birch pollen allergy, so ask an allergist before trying soy-based shakes or bars.</p>
     </div></details>
     <details class="gd" id="sw-how"><summary>How the calorie numbers work</summary><div class="gdb">
       <p>Each recipe's calories and protein are estimates for one serving, worked out from standard USDA nutrition values for every ingredient.</p>
@@ -325,7 +317,7 @@
       <p>Day totals on the Week tab add up one serving of each meal planned for that day.</p>
       <p>🪶 Lighter picks are meals of about 550 calories or less with at least 20 g of protein, breakfasts of 400 or less with at least 15 g, and sides of 150 or less. Protein keeps you full longer, so low-calorie food without it doesn't count. Fried food, treats, drinks and sauces never count either.</p>
     </div></details>
-    <p class="footnote">This is a kitchen guide, not medical advice. A doctor or registered dietitian can help pick a calorie goal. With this many allergies, a dietitian who works with food allergies can also make sure she still gets enough protein and nutrients.</p>
+    <p class="footnote">This is a kitchen guide, not medical advice. A doctor or registered dietitian can help pick a calorie goal. With multiple food allergies, an allergy-focused dietitian can also make sure you still get enough protein and nutrients.</p>
   </div>
 
   <div id="detail" hidden>
@@ -364,6 +356,7 @@
         <button class="dtab" data-dtab="about" aria-pressed="false">About &amp; Nutrition</button>
       </div>
       <div class="dpane" id="d-cookpane">
+        <div class="ap-warn" id="d-apwarn" role="alert" hidden></div>
         <div class="notes alerts" id="d-alerts" hidden>
           <h3>Before you cook</h3>
           <details class="labels" id="d-checks" hidden></details>
@@ -429,8 +422,8 @@
         </section>
         <section class="prepbox" id="d-prep"></section>
         <section class="ours">
-          <h3>Our notes</h3>
-          <textarea class="mynote" id="d-mynote" rows="3" placeholder="She loved it, more garlic next time, doubled the sauce…" aria-label="Our notes for this recipe"></textarea>
+          <h3>My notes</h3>
+          <textarea class="mynote" id="d-mynote" rows="3" placeholder="Loved it, more garlic next time, doubled the sauce…" aria-label="My notes for this recipe"></textarea>
           <div class="actions quiet">
             <div class="photo-pair"><label class="act" id="d-photo-lbl" for="d-photo-in">📷 Add photo</label><button class="act" id="d-photo-del" aria-label="Remove photo" hidden>✕</button></div>
             <input type="file" accept="image/*" id="d-photo-in" hidden>

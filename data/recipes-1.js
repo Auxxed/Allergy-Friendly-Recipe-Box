@@ -328,7 +328,7 @@ const RECIPES = [
   ["Bake","Bake until a toothpick in the center comes out clean, about 55–65 minutes. If the top browns too fast, loosely cover it with foil.",3300],
   ["Cool","Let the loaf cool in the pan for 15 minutes, then lift it out and cool on a rack before slicing.",900]],
   lab:["chocolate chips"],
-  notes:["Made without eggs: the ripe bananas hold it together.","The darker and spottier the bananas, the sweeter and moister the bread. No ripe bananas? Bake unpeeled bananas on a tray at 300°F until the peels turn black.","For chocolate chip banana bread, fold in ½ cup of chocolate chips with the dry ingredients.","Skip the walnuts that usually go in banana bread, since she can't have tree nuts.","Wrap leftovers tightly. It keeps 3 days at room temperature or freezes well."]},
+  notes:["Made without eggs: the ripe bananas hold it together.","The darker and spottier the bananas, the sweeter and moister the bread. No ripe bananas? Bake unpeeled bananas on a tray at 300°F until the peels turn black.","For chocolate chip banana bread, fold in ½ cup of chocolate chips with the dry ingredients.","Skip the walnuts that usually go in banana bread, to keep it tree-nut-free.","Wrap leftovers tightly. It keeps 3 days at room temperature or freezes well."]},
 
 { id:"chewy-chocolate-chip-cookies", kind:"dessert", title:"Chewy Brown Sugar Chocolate Chip Cookies", base:6,
   yield:"About 12 cookies (2 per serving)", time:"45 min",
