@@ -567,9 +567,10 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!document.getElementById("ai-sheet").hidden) { e.stopPropagation(); closeAIChat(); }
   else if (!document.getElementById("add-sheet").hidden) { e.stopPropagation(); closeAddSheet(); }
+  else if (!document.getElementById("decide-sheet").hidden) { e.stopPropagation(); closeDecider(); }
 }, true);
 
-["ai-bg", "add-bg"].forEach((id) => {
+["ai-bg", "add-bg", "decide-bg"].forEach((id) => {
   const el = document.getElementById(id);
-  if (el) el.addEventListener("click", () => { if (id === "ai-bg") closeAIChat(); else closeAddSheet(); });
+  if (el) el.addEventListener("click", () => { if (id === "ai-bg") closeAIChat(); else if (id === "add-bg") closeAddSheet(); else closeDecider(); });
 });

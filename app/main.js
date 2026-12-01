@@ -7,14 +7,14 @@ let settled=false; // set once the page has started, so focus never moves on fir
    steps back through history too, so the two never disagree. */
 const nav={stack:[], n:0, popping:false, skipPop:0};
 // inside Recipes, the home page and a section are separate stops, so back from Dinner goes to the home page
-const navKey=st=>st?st.v+"|"+((st.v==="detail"||st.v==="cook")?st.id:(st.v==="recipes"&&((st.f&&st.f!=="all")||st.s))?"sec":""):"";
-const navHere=()=>({rb:1, v:view, id:cur?cur.id:"", f:view==="recipes"?filter:"", s:view==="recipes"?sortBy:""});
+const navKey=st=>st?st.v+"|"+((st.v==="detail"||st.v==="cook")?st.id:(st.v==="recipes"&&((st.f&&st.f!=="all")||st.s||st.c))?"sec":""):"";
+const navHere=()=>({rb:1, v:view, id:cur?cur.id:"", f:view==="recipes"?filter:"", s:view==="recipes"?sortBy:"", c:view==="recipes"?activeCol:""});
 function navRecord(){
   if(!settled||nav.popping) return;
   const st=navHere(), here=nav.stack[nav.n];
   if(here&&navKey(here)===navKey(st)){
     // one section to another replaces the stop, so back doesn't walk through every chip you tapped
-    if(here.f!==st.f||here.s!==st.s){ st.n=nav.n; nav.stack[nav.n]=st; try{ history.replaceState(st,""); }catch(e){} }
+    if(here.f!==st.f||here.s!==st.s||(here.c||"")!==(st.c||"")){ st.n=nav.n; nav.stack[nav.n]=st; try{ history.replaceState(st,""); }catch(e){} }
     return;
   }
   const back=nav.n>0&&nav.stack[nav.n-1];
@@ -93,8 +93,8 @@ window.addEventListener("popstate",e=>{
     else if(VIEWS[st.v]&&st.v!=="detail"&&st.v!=="cook"){
       if(!document.getElementById("d-menu").hidden) document.getElementById("d-menu").hidden=true;
       if(view==="cook"){ stayAwake=prevAwake; awakeMsg=""; }
-      const lists=st.v==="recipes"&&typeof st.f==="string"&&st.f&&(st.f!==filter||(st.s||"")!==sortBy);
-      if(lists){ if(st.f==="all"&&!st.s){ q=""; document.getElementById("q").value=""; } setList(st.f,st.s); delete anchorMem.recipes; scrollMem.recipes=0; }
+      const lists=st.v==="recipes"&&typeof st.f==="string"&&st.f&&(st.f!==filter||(st.s||"")!==sortBy||(st.c||"")!==activeCol);
+      if(lists){ if(st.f==="all"&&!st.s&&!st.c){ q=""; document.getElementById("q").value=""; } setList(st.f,st.s,st.c); delete anchorMem.recipes; scrollMem.recipes=0; }
       if(lists&&view==="recipes"){ renderList(); window.scrollTo(0,0); }
       else show(st.v,true);
     }
@@ -117,7 +117,7 @@ function show(v,keep){
   const tabOf=x=>x==="checklist"||x==="holiday"?"recipes":x==="tips"||x==="tools"||x==="chef"?"guide":x==="swaps"?(swapsBack==="plan"?"plan":"guide"):x;
   const ownerOf=x=>tabOf(x==="staples"?staplesBack:x), owner=ownerOf(v==="detail"?from:v);
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed",String(t.dataset.v===owner)));
-  if(v==="detail"){ const sec=from==="recipes"&&MEALS.find(m=>m[0]===filter); document.getElementById("back").textContent="← "+(sec?sec[1]:PLACE[from]||"Back"); }
+  if(v==="detail"){ const c=colOf(activeCol), sec=from==="recipes"&&MEALS.find(m=>m[0]===filter); document.getElementById("back").textContent="← "+(from==="recipes"&&c?c.name:sec?sec[1]:PLACE[from]||"Back"); }
   if(v==="swaps") document.getElementById("s-back").textContent=swapsBack==="detail"&&cur?"← Back to the recipe":"← "+(PLACE[swapsBack]||"Back");
   if(v==="pantry"){ const pb=document.getElementById("p-back"); pb.hidden=!(pantryBack==="detail"&&cur); pb.textContent="← Back to the recipe"; }
   if(v==="staples") document.getElementById("st-back").textContent="← "+(PLACE[staplesBack]||"Shopping list");
@@ -307,8 +307,16 @@ document.addEventListener("click",e=>{
   else if(b.classList.contains("tab")&&b.dataset.v===view){ if(view==="recipes"&&tuckedHome()) leaveSection(); else window.scrollTo({top:0,behavior:calm()?"auto":"smooth"}); }
   else if(b.id==="season") seasonGo(b.dataset.season);
   else if(b.id==="sec-back") leaveSection();
+  else if(b.id==="sp-shuffle"){ spotOff++; renderSpotlight(); }
+  else if(b.dataset.col){ setList("all","",b.dataset.col); renderList(); window.scrollTo(0,0); navRecord(); }
+  else if(b.id==="home-decide") openDecider();
+  else if(b.id==="dc-close") closeDecider();
+  else if(b.id==="dc-more"){ dcOff++; renderDecider(); }
+  else if(b.dataset.dcvibe){ dcVibe=b.dataset.dcvibe; dcOff=0; renderDecider(); }
+  else if(b.dataset.dcmain){ dcMain=b.dataset.dcmain; dcOff=0; renderDecider(); }
+  else if(b.dataset.dcopen){ const id=b.dataset.dcopen; closeDecider(); open(id); }
   else if(b.dataset.jump){ jumpPin=b; jumpPinGen=restoreGen; jumpTo(document.getElementById(b.dataset.jump),b.closest(".jumps")); spyJumps(); }
-  else if(b.dataset.f){ filter=b.dataset.f; document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f===filter))); renderList();
+  else if(b.dataset.f){ activeCol=""; filter=b.dataset.f; document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f===filter))); renderList();
     const c=document.getElementById("f-"+filter); c&&c.scrollIntoView({block:"nearest",inline:"center"});
     window.scrollTo(0,0); navRecord(); }
   else if(b.id==="t-fav"){ favOnly=!favOnly; b.setAttribute("aria-pressed",String(favOnly)); renderList(); showNarrowed(); }

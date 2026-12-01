@@ -47,8 +47,10 @@
       <div class="searchwrap"><svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="q" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" autocomplete="off" enterkeyhint="search"><button class="s-clr" type="button" data-clear-search="q" aria-label="Clear search">✕</button></div>
       <div class="home-pills" id="home-pills">
         <button class="hpill" id="home-ai" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4M21 5h-4"/></svg><span>Kitchen AI</span></button>
+        <button class="hpill" id="home-decide" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span>Decide</span></button>
         <button class="hpill" id="home-add" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add recipe</span></button>
       </div>
+      <section class="spotlight" id="spotlight" aria-label="Tonight's spotlight" hidden></section>
       <button class="cando keepcook" id="keepcook" hidden></button>
       <nav class="recents" id="recents" aria-label="Recently opened recipes" hidden></nav>
       <button class="cando today-card" id="today" data-v="plan" hidden></button>
@@ -57,6 +59,7 @@
       </div>
       <button class="cando" id="season" hidden></button>
       <section class="tonight" id="tonight" aria-labelledby="tn-title" hidden></section>
+      <section class="colwrap" id="collections" aria-label="Curated collections" hidden></section>
       <div class="filters" role="group" aria-label="Sections and filters">
           <button class="filter toggle" id="t-fav" aria-pressed="false">★ Favorites</button>
           <button class="filter toggle" id="t-lite" aria-pressed="false">🪶 Lighter</button>
@@ -552,6 +555,15 @@
     <button class="act primary" id="add-save" type="button">Save to my Recipe Box</button>
   </div>
 </section>
+<div class="sheet-bg" id="decide-bg" hidden></div>
+<section class="sheet mpick decidesheet" id="decide-sheet" role="dialog" aria-modal="true" aria-labelledby="dc-title" tabindex="-1" hidden>
+  <div class="mp-head"><h2 id="dc-title">What should we eat?</h2><button class="mini" id="dc-close" type="button" aria-label="Close">✕</button></div>
+  <p class="footnote">Pick a vibe and a main — we'll deal 3 allergy-safe ideas, prioritizing what's in your pantry.</p>
+  <div class="dc-grp"><span class="dc-lbl">Vibe</span><div class="pchips" id="dc-vibes"></div></div>
+  <div class="dc-grp"><span class="dc-lbl">Main</span><div class="pchips" id="dc-mains"></div></div>
+  <div class="dc-deck" id="dc-deck"></div>
+  <div class="actions dc-foot"><button class="act" id="dc-more" type="button">↻ Deal 3 more</button></div>
+</section>
 <script>window.RB_MISSING=[];addEventListener("error",function(e){var s=e.target,ours=function(x){return /(^|\/)(data|app)\/[^\/]+\.js/.test(x.getAttribute("src")||"")};if(s&&s.tagName==="SCRIPT"){if(ours(s))RB_MISSING.push(s.getAttribute("src"));}else if(s===window&&e.filename&&[].some.call(document.scripts,function(x){return ours(x)&&x.src===e.filename}))RB_MISSING.push(e.filename);},true);</script>
 <script src="data/recipes-1.js"></script>
 <script src="data/recipes-2.js"></script>
@@ -561,6 +573,7 @@
 <script src="data/recipes-6.js"></script>
 <script src="data/recipes-7.js"></script>
 <script src="data/recipes-8.js"></script>
+<script src="data/recipes-9.js"></script>
 <script src="data/lighter.js"></script>
 <script src="data/recipe-info.js"></script>
 <script src="data/safety.js"></script>

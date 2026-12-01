@@ -101,27 +101,127 @@ function surprise(){
   msg.hidden=true;
   const r=pool[Math.floor(Math.random()*pool.length)]; lastPick=r.id; open(r.id);
 }
-/* what the Recipes tab is showing: the home page, one section, or a sorted list */
-const inSection=()=>filter!=="all"||!!sortBy;
+/* curated editorial collections */
+const COLLECTIONS=[
+  {id:"takeout-safe",ico:"🥢",name:"Takeout Made Safe",sub:"Thai, Japanese, Korean & Chinese favorites with zero peanuts, sesame or egg",fn:r=>r.kind==="takeout"||(r.also||[]).includes("takeout")||/Thai|Japanese|Korean|Chinese/i.test(r.cuisine||"")},
+  {id:"global-standouts",ico:"🌍",name:"Global Standouts",sub:"West African, Peruvian, Moroccan, Vietnamese, Haitian & Caribbean dishes",fn:r=>r.kind==="world"||(r.also||[]).includes("world")},
+  {id:"high-pro-fast",ico:"⚡",name:"30-Min High-Protein",sub:"Weeknight mains with 25g+ protein in 30 minutes or less",fn:r=>{ const n=nut(r); return !!n&&n[1]>=25&&minutes(r)<=30&&["dinner","lunch","world","takeout"].includes(r.kind); }},
+  {id:"haitian",ico:"🇭🇹",name:"Haitian Heritage",sub:"Griot, Soup Joumou, Diri ak Pwa, Pikliz, Marinad & more",fn:r=>r.cuisine==="Haitian"},
+  {id:"date-night",ico:"🕯️",name:"Date Night In",sub:"Restaurant-worthy mains and cozy desserts to cook together",fn:r=>["lomo-saltado","pollo-a-la-brasa","moroccan-lemon-chicken","chicken-katsu-curry","weeknight-beef-pho","penne-alla-vodka","cacio-e-pepe","lemon-garlic-chicken","alton-rib-eye","birria-tacos","tikka-masala","bananas-foster","lemon-cheesecake-cups","key-lime-bars","mug-lava-cake"].includes(r.id)},
+  {id:"easy-lunches",ico:"🥪",name:"Easy Lunches & Bowls",sub:"Quick subs, smash burger tacos, wraps, soups & bowls",fn:r=>r.kind==="lunch"||["lemongrass-chicken-bowls","beef-kefta-bowls","beef-bulgogi-bowls","korean-beef-bowls","burrito-bowls"].includes(r.id)}
+];
+const SPOTLIGHT_IDS=["lomo-saltado","pad-see-ew","pollo-a-la-brasa","jollof-rice","chicken-katsu-curry","weeknight-beef-pho","moroccan-lemon-chicken","beef-bulgogi-bowls","chicken-yassa","suya-beef-skewers","lemongrass-chicken-bowls","arepas-carne-mechada","chicken-andouille-jambalaya","smash-burger-tacos","italian-grinder-sub","birria-tacos","griot","tikka-masala","lemon-garlic-chicken","pork-carnitas","cajun-chicken-penne"];
+let activeCol="", spotOff=0;
+const colOf=id=>COLLECTIONS.find(c=>c.id===id)||null;
+
+function renderSpotlight(){
+  const el=document.getElementById("spotlight"); if(!el) return;
+  if(!plainHome()){ el.hidden=true; return; }
+  const picks=SPOTLIGHT_IDS.map(id=>RECIPES.find(r=>r.id===id&&shown(r))).filter(Boolean);
+  if(!picks.length){ el.hidden=true; return; }
+  const day=dkey(new Date());
+  let seed=0; for(const ch of day) seed=(seed*31+ch.charCodeAt(0))>>>0;
+  const r=picks[(seed+spotOff)%picks.length], n=nut(r);
+  const tag=r.cuisine||MEAL_LABEL[r.kind]||"Featured";
+  const media=photos[r.id]?`<img src="${photoURL(r.id)}" alt="">`:`<span>${ICONS[r.id]||"🍽️"}</span>`;
+  el.hidden=false;
+  el.innerHTML=`<div class="sp-body">`+
+    `<p class="sp-kicker">Tonight's spotlight · ${esc(tag)}</p>`+
+    `<h2 class="sp-title">${esc(r.title)}</h2>`+
+    `<p class="sp-desc">${esc(r.desc)}</p>`+
+    `<p class="sp-meta">⏱ ${esc(r.time)}${me.show&&n?` · ${kcal(n[0])} cal · ${n[1]}g protein`:""}</p>`+
+    `<div class="sp-acts"><button class="act primary" data-recent="${r.id}">Cook this →</button><button class="act" id="sp-shuffle" type="button">↻ Another</button></div>`+
+    `</div><div class="sp-media" aria-hidden="true">${media}</div>`;
+}
+
+function renderCollections(){
+  const el=document.getElementById("collections"); if(!el) return;
+  if(!plainHome()){ el.hidden=true; return; }
+  const vis=RECIPES.filter(shown);
+  el.hidden=false;
+  el.innerHTML=`<div class="colhead"><h3>Curated collections</h3></div><div class="colrail">${COLLECTIONS.map(c=>{
+    const cnt=vis.filter(c.fn).length;
+    return `<button class="colcard" data-col="${c.id}"><span class="col-ico" aria-hidden="true">${c.ico}</span><span class="col-txt"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span><small>${cnt} recipes</small></span></button>`;
+  }).join("")}</div>`;
+}
+
+/* 10-second Dinner Decider */
+const DC_VIBES=[["any","Any vibe"],["fast","⚡ ≤30 min"],["takeout","🥢 Takeout"],["world","🌍 Global"],["light","🪶 Lighter"],["cozy","🍲 Cozy"]];
+const DC_MAINS=[["any","Anything"],["chicken","🍗 Chicken"],["beef","🥩 Beef"],["pork","🐖 Pork"],["turkey","🦃 Turkey"],["meatless","🥬 Meatless"]];
+let dcVibe="any", dcMain="any", dcOff=0, dcSeed=1;
+const dcHash=(id,s)=>{ let h=s^2166136261; for(let i=0;i<id.length;i++) h=Math.imul(h^id.charCodeAt(i),16777619); return h>>>0; };
+function dcMatches(){
+  const pool=RECIPES.filter(r=>shown(r)&&["dinner","lunch","world","takeout"].includes(r.kind));
+  const ingTxt=r=>r.ings.map(i=>i[3].toLowerCase()).join(" ");
+  const hasM=(r,re)=>re.test(r.title.toLowerCase()+" "+ingTxt(r));
+  return pool.filter(r=>{
+    if(dcVibe==="fast"&&minutes(r)>30) return false;
+    if(dcVibe==="takeout"&&!(r.kind==="takeout"||(r.also||[]).includes("takeout")||/Thai|Japanese|Korean|Chinese/i.test(r.cuisine||""))) return false;
+    if(dcVibe==="world"&&!(r.kind==="world"||(r.also||[]).includes("world"))) return false;
+    if(dcVibe==="light"&&!isLight(r)) return false;
+    if(dcVibe==="cozy"&&!/soup|stew|pasta|curry|pot pie|dumpling|stroganoff|lasagna|jambalaya|pho|phở|shepherd|smothered|mac|gratin|chili|yassa|tagine/i.test(r.title+" "+r.desc)) return false;
+    if(dcMain==="chicken"&&!hasM(r,/\bchicken\b/)) return false;
+    if(dcMain==="beef"&&!hasM(r,/\bbeef\b|steak|sirloin|ribeye|rib-eye|brisket|chuck|flank/)) return false;
+    if(dcMain==="pork"&&!hasM(r,/\bpork\b|bacon|ham\b|sausage|carnitas|pernil|griot|andouille/)) return false;
+    if(dcMain==="turkey"&&!hasM(r,/\bturkey\b/)) return false;
+    if(dcMain==="meatless"&&hasM(r,/\bchicken\b|\bbeef\b|steak|sirloin|ribeye|\bpork\b|bacon|\bham\b|sausage|\bturkey\b|lamb|andouille|salami/)) return false;
+    return true;
+  });
+}
+function renderDecider(){
+  document.getElementById("dc-vibes").innerHTML=DC_VIBES.map(([k,l])=>`<button class="pchip" type="button" data-dcvibe="${k}" aria-pressed="${dcVibe===k}">${l}</button>`).join("");
+  document.getElementById("dc-mains").innerHTML=DC_MAINS.map(([k,l])=>`<button class="pchip" type="button" data-dcmain="${k}" aria-pressed="${dcMain===k}">${l}</button>`).join("");
+  const list=dcMatches();
+  const H=haveInit?haveSet():null;
+  const ranked=list.map(r=>{
+    const miss=H?shortOf(r,H).miss.length:99;
+    return {r,miss,score:(miss===0?3:miss===1?2:0)+(fav.includes(r.id)?1:0),ord:dcHash(r.id,dcSeed)};
+  }).sort((a,b)=>b.score-a.score||a.ord-b.ord);
+  const deck=document.getElementById("dc-deck"), more=document.getElementById("dc-more");
+  if(!ranked.length){
+    deck.innerHTML=`<p class="footnote">No dinners match that exact combo yet. Try switching Vibe or Main to Anything!</p>`;
+    more.hidden=true; return;
+  }
+  const n=Math.min(3,ranked.length), start=(dcOff*3)%ranked.length;
+  const picks=[]; for(let i=0;i<n;i++) picks.push(ranked[(start+i)%ranked.length]);
+  deck.innerHTML=picks.map(({r,miss})=>{
+    const nn=nut(r), ptag=H&&miss===0?`<span class="ready">✓ All at home</span> · `:H&&miss<=2?`<span class="miss">Missing ${miss}</span> · `:"";
+    return `<button class="row dc-card" data-dcopen="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${ptag}${me.show&&nn?kcal(nn[0])+" cal · "+nn[1]+"g pro · ":""}${esc(r.time)}</span><span class="dc-desc">${esc(r.desc)}</span></span></button>`;
+  }).join("");
+  more.hidden=ranked.length<=3;
+}
+function openDecider(){
+  dcSeed=Math.floor(Math.random()*1e9); dcOff=0;
+  document.getElementById("decide-bg").hidden=false;
+  document.getElementById("decide-sheet").hidden=false;
+  renderDecider();
+}
+function closeDecider(){
+  document.getElementById("decide-bg").hidden=true;
+  document.getElementById("decide-sheet").hidden=true;
+}
+
+/* what the Recipes tab is showing: the home page, one section/collection, or a sorted list */
+const inSection=()=>filter!=="all"||!!sortBy||!!activeCol;
 const tuckedHome=()=>inSection()||!!q;
-const plainHome=()=>filter==="all"&&!q&&!sortBy;
-function setList(f,s){
-  filter=f; sortBy=s||"";
-  document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f===filter)));
+const plainHome=()=>filter==="all"&&!q&&!sortBy&&!activeCol;
+function setList(f,s,col){
+  filter=f; sortBy=s||""; activeCol=col||"";
+  document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(!activeCol&&x.dataset.f===filter)));
   const sel=document.getElementById("sort"); sel.value=sortBy; sel.classList.toggle("on",!!sortBy);
 }
 function renderSecBar(n){
   const bar=document.getElementById("secbar"), on=inSection(); bar.hidden=!on;
   if(on){
-    const sec=MEALS.find(m=>m[0]===filter), sel=document.getElementById("sort"), how=sortBy&&sortBy!=="all"?" · "+sel.selectedOptions[0].textContent.replace("Sort: ",""):"";
-    document.getElementById("sec-name").textContent=sec?sec[1]:"All recipes";
+    const col=colOf(activeCol), sec=MEALS.find(m=>m[0]===filter), sel=document.getElementById("sort"), how=sortBy&&sortBy!=="all"?" · "+sel.selectedOptions[0].textContent.replace("Sort: ",""):"";
+    document.getElementById("sec-name").textContent=col?col.name:(sec?sec[1]:"All recipes");
     document.getElementById("sec-count").textContent=n+(n===1?" recipe":" recipes")+how;
   }
   const t=tuckedHome(); document.getElementById("top").classList.toggle("tucked",t); document.body.classList.toggle("inlist",view==="recipes"&&t);
   const hp=document.getElementById("home-pills"); if(hp) hp.hidden=t;
   if(t&&!document.getElementById("looks").hidden) showLooks(false);
 }
-function leaveSection(){ q=""; document.getElementById("q").value=""; setList("all",""); renderList(); window.scrollTo(0,0); navRecord(); }
+function leaveSection(){ q=""; document.getElementById("q").value=""; setList("all","",""); renderList(); window.scrollTo(0,0); navRecord(); }
 function renderList(){
   const list=document.getElementById("list");
   const item=r=>{
@@ -131,13 +231,17 @@ function renderList(){
       `<button class="mini star${f?" on":""}" data-fav="${r.id}" aria-pressed="${f}" aria-label="${f?"Remove from favorites":"Add to favorites"}: ${esc(r.title)}">${f?SVG_STAR_ON:SVG_STAR_OFF}</button></div>`;
   };
   const S=searchWords(q), words=S.words;
-  const all=filter==="all", narrowed=words.length||favOnly||quick||prepOnly||lite;
-  const pool=narrowPool(), count=pool.filter(r=>all||inSec(r,filter)).length;
+  const col=colOf(activeCol);
+  const all=filter==="all"&&!col, narrowed=words.length||favOnly||quick||prepOnly||lite;
+  const basePool=narrowPool();
+  const pool=col?basePool.filter(col.fn):basePool;
+  const count=pool.filter(r=>all||!!col||inSec(r,filter)).length;
   renderSecBar(count); list.classList.remove("nolazy");
+  renderSpotlight(); renderCollections();
   if(sortBy&&sortBy!=="all"){
     const last=r=>{ const m=made[r.id]; return m&&m.length?m[m.length-1]:0; }, az=(a,b)=>a.title.localeCompare(b.title);
     const rank=r=>({love:2,good:1,no:-1})[ratings[r.id]]||0; // Loved, then Good, then not rated yet, and Not again last
-    const rs=pool.filter(r=>all||inSec(r,filter)).sort(
+    const rs=pool.filter(r=>all||!!col||inSec(r,filter)).sort(
       sortBy==="cal"?(a,b)=>(nut(a)?nut(a)[0]:1e9)-(nut(b)?nut(b)[0]:1e9)||az(a,b):sortBy==="pro"?(a,b)=>(nut(b)?nut(b)[1]:-1)-(nut(a)?nut(a)[1]:-1)||az(a,b):sortBy==="quick"?(a,b)=>minutes(a)-minutes(b)||az(a,b):sortBy==="recent"?(a,b)=>last(b)-last(a)||az(a,b):sortBy==="new"?(a,b)=>(last(a)?1:0)-(last(b)?1:0)||az(a,b):sortBy==="loved"?(a,b)=>rank(b)-rank(a)||az(a,b):az);
     const none=sortBy==="loved"&&!rs.some(r=>ratings[r.id]==="love")?`<p class="footnote">Nothing here is marked Loved yet. After you cook, tap “We made this today” and pick Loved it ♥.</p>`:"";
     list.innerHTML=rs.length?fixedNote(S,q)+`<div class="group">${none}${rs.map(item).join("")}</div>`:`<p class="footnote">Nothing here matches these filters yet.</p>`;
@@ -153,11 +257,14 @@ function renderList(){
     // one list without repeats: recipes named for it first, then ones that use it; your favorites and loved ones lead each group
     const said=words.join(" "), starts=r=>{ const t=" "+fold(r.title).replace(/[^a-z0-9]+/g," "); return words.every(w=>t.includes(" "+w))?1:0; };
     const pull=r=>(fav.includes(r.id)?2:0)+(({love:2,good:1,no:-1})[ratings[r.id]]||0);
-    const ranked=pool.filter(r=>all||inSec(r,filter)).map(r=>({r,t:matchTier(r,words),s:starts(r),p:pull(r)})).sort((a,b)=>a.t-b.t||b.s-a.s||b.p-a.p);
+    const ranked=pool.filter(r=>all||!!col||inSec(r,filter)).map(r=>({r,t:matchTier(r,words),s:starts(r),p:pull(r)})).sort((a,b)=>a.t-b.t||b.s-a.s||b.p-a.p);
     const named=ranked.filter(x=>x.t===0).map(x=>x.r), other=ranked.filter(x=>x.t>0).map(x=>x.r);
     html=(named.length||other.length?fixedNote(S,q):"")+hpHit(q);
     if(named.length) html+=`<div class="group"><h3 class="tabh" aria-level="2"><span>Called “${esc(said)}”</span></h3>${named.map(item).join("")}</div>`;
     if(other.length) html+=`<div class="group"><h3 class="tabh" aria-level="2"><span>${named.length?"Other recipes with it":"Recipes with “"+esc(said)+"”"}</span></h3>${other.map(item).join("")}</div>`;
+  }
+  else if(col){
+    html=pool.length?`<div class="group"><p class="footnote colintro">${esc(col.sub)}</p>${pool.map(item).join("")}</div>`:`<p class="footnote">Nothing in this collection matches your active filters.</p>`;
   }
   else if(all&&!narrowed&&sortBy!=="all"){
     const cnt=k=>pool.filter(r=>inSec(r,k)).length;
@@ -184,7 +291,7 @@ function renderList(){
     else if(lite&&filter!=="all"&&!RECIPES.some(r=>inSec(r,filter)&&isLight(r))) html=`<p class="footnote">Treats, drinks, snacks and sauces don't get the 🪶. To find the lightest ones, turn off Lighter and sort by Fewest calories.</p>`;
     else html=`<p class="footnote">Nothing here matches these filters yet.</p>`;
   }
-  if(hidden.length&&filter==="all"&&!narrowed) html+=`<details class="gd"><summary>Removed recipes (${hidden.length})</summary><div class="gdb view" style="gap:8px">${hidden.map(id=>RECIPES.find(r=>r.id===id)).map(r=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b><span>Removed</span></span></button><button class="mini" data-restore="${r.id}" aria-label="Put back ${esc(r.title)}">↩</button></div>`).join("")}</div></details>`;
+  if(hidden.length&&filter==="all"&&!narrowed&&!col) html+=`<details class="gd"><summary>Removed recipes (${hidden.length})</summary><div class="gdb view" style="gap:8px">${hidden.map(id=>RECIPES.find(r=>r.id===id)).map(r=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b><span>Removed</span></span></button><button class="mini" data-restore="${r.id}" aria-label="Put back ${esc(r.title)}">↩</button></div>`).join("")}</div></details>`;
   const showJumps=inSection()&&!words.length&&jumps.length>=3&&count>=15;
   if(showJumps){
     html=`<nav class="filters jumps" aria-label="Jump to part of this list">${jumps.map(([id,l])=>`<button class="filter" data-jump="${id}">${esc(l)}</button>`).join("")}</nav>`+html;
