@@ -1,8 +1,10 @@
 # Our Recipe Box
 
-Home-cooked recipes free of eggs, nuts, sesame, coconut, peas, fish, shellfish and berries, plus a week planner, pantry and grocery list.
+**Live site:** https://allergy-friendly-recipe-box.vercel.app
 
-A plain static website with no build step: open `index.html` or host the folder anywhere.
+307 home-cooked allergy-friendly recipes with a customizable allergy profile, instant safe ingredient swaps, multilingual Chef Card (English, Español & Kreyòl), pantry matcher, week planner, grocery list, and optional free Gemini Kitchen AI.
+
+A plain static website with no build step: open `index.html` or host the folder anywhere (with optional Vercel serverless `/api/gemini` for Kitchen AI & URL recipe auto-adapting).
 
 **AI helpers: read [AGENTS.md](AGENTS.md) before changing anything.** It has the allergy rules and how the project fits together.
 
