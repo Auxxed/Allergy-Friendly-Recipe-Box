@@ -67,7 +67,7 @@ RECIPES.push(
 { id:"teriyaki-sauce", kind:"sauce", title:"Teriyaki Sauce", base:8,
   yield:"About 1 cup", time:"10 min",
   desc:"Glossy sweet-and-salty teriyaki with garlic and fresh ginger, without the sesame oil most bottled versions use.",
-  ings:[["0001",.5,"cup","soy sauce"],["0002",.5,"cup","water"],["0003",.25,"cup","packed light brown sugar"],["0004",2,"tbsp","honey"],["0005",2,"","garlic cloves, minced"],["0006",1,"tsp","fresh ginger, grated"],["0007",1,"tbsp","cornstarch"],["0008",2,"tbsp","cold water (for the slurry)"]],
+  ings:[["0001",.5,"cup","soy sauce, sesame-free"],["0002",.5,"cup","water"],["0003",.25,"cup","packed light brown sugar"],["0004",2,"tbsp","honey"],["0005",2,"","garlic cloves, minced"],["0006",1,"tsp","fresh ginger, grated"],["0007",1,"tbsp","cornstarch"],["0008",2,"tbsp","cold water (for the slurry)"]],
   steps:[["Simmer","Bring {0001}, {0002}, {0003}, {0004}, {0005}, and {0006} to a simmer in a small saucepan and cook for 2–3 minutes.",150],
   ["Thicken","Stir {0007} into {0008} until smooth. Whisk it into the pan and simmer, stirring, until thick and glossy, about 1 minute.",60],
   ["Cool","Let it cool. It thickens more as it sits.",0]],

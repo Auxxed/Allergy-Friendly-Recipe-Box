@@ -273,6 +273,7 @@ Object.assign(PREP,{
  "haitian-beef-pate":[false,P3,Z3+" (baked or unbaked)","Bake frozen unbaked patties at 400°F for about 30 minutes."]
 });
 LABELS.push(["puff pastry",/puff pastry/i,"Most store-bought puff pastry is flour, fat and water, but some brands contain egg or use oil blends with sunflower. Check the label."]);
+MAKE["pan of our buttermilk cornbread"]=[1,"Buttermilk Cornbread in Sides"];
 
 /* the new Thanksgiving sides go into the Thanksgiving planner */
 TG_DISHES.push(

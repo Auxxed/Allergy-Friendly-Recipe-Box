@@ -2,7 +2,7 @@ const tipHTML=t=>`<details class="gd" id="tip-${t.id}"><summary>${esc(t.t)}</sum
 function renderTips(){
   const groups=[...new Set(TIPS.map(t=>t.g))];
   document.getElementById("tips-body").innerHTML=groups.map(g=>`<section><h3>${esc(g)}</h3><div class="gdlist">${TIPS.filter(t=>t.g===g).map(tipHTML).join("")}</div></section>`).join("")+
-    `<p class="footnote">Want a technique explained? Ask Claude to add it to the tips.</p>`;
+    `<p class="footnote">Want a technique explained? Ask your AI helper to add it to the tips.</p>`;
 }
 const TOOL_BASIC=new Set(["knife","measure","bowls","spoon"]);
 const TOOLS_OPT={slow:/slow cooker|crock ?pot/,pressure:/pressure cooker|instant pot/,airfryer:/air fryer/,stick:/stick blender|immersion blender/};
@@ -139,7 +139,7 @@ function renderDetail(){
   const r=cur, A=amounts(r), pan=activePan(r); syncPan(r);
   { const pe=document.getElementById("d-pans"); pe.hidden=!r.pans;
     pe.innerHTML=r.pans?`<span class="plbl">Pan size</span>`+r.pans.map((p,i)=>`<button class="pchip" data-pan="${i}" aria-pressed="${pan===p}">${esc(p.n)} pan</button>`).join(""):""; }
-  { const im=document.getElementById("d-photo"), p=photos[r.id]; im.hidden=!p; if(p) im.src=p; else im.removeAttribute("src");
+  { const im=document.getElementById("d-photo"), p=photos[r.id]; im.hidden=!p; if(p) im.src=photoURL(r.id); else im.removeAttribute("src");
     document.getElementById("d-photo-lbl").textContent=p?"📷 Change photo":"📷 Add photo"; document.getElementById("d-photo-del").hidden=!p;
     // no photo yet: no big box above the title (it pushed the ingredients off a phone screen); adding one is in ⋯ and under Our notes
     document.getElementById("d-photo-pick").textContent=p?"📷 Change photo":"📷 Add a photo"; }
@@ -162,7 +162,7 @@ function renderDetail(){
     ta.value=notes[r.id]||""; ta.dataset.rid=r.id;
     const tips=tipsFor(r), ts=document.getElementById("d-tips-sec");
     ts.hidden=!tips.length; document.getElementById("d-tips").innerHTML=tips.map(tipHTML).join("");
-    document.getElementById("d-prep").innerHTML=prepHTML(r);
+    const pr=prepHTML(r), pb=document.getElementById("d-prep"); pb.hidden=!pr; pb.innerHTML=pr;
     document.getElementById("d-notes").hidden=!r.notes.length;
     const K=checksFor(r), kb=document.getElementById("d-checks");
     kb.hidden=!K.length; if(fresh) kb.open=true;

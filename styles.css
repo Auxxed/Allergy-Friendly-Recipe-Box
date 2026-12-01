@@ -1,4 +1,8 @@
 :root{
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
   /* layout: a kitchen recipe box. Index-card header, divider tabs for each section, cards filed underneath */
   --ground:#ECEFE6; --surface:#FFFFFF; --ink:#1D2A21; --muted:#59665D; --line:#DCE2D6;
   --accent:#2D6A47; --accent-ink:#FFFFFF; --accent-soft:#DDEBDF;
@@ -10,6 +14,8 @@
   --body:"Figtree", "Segoe UI", system-ui, -apple-system, sans-serif;
   --tabbar-h:66px;
 }
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+img{max-width:100%}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
@@ -30,7 +36,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{background:var(--ground);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;padding-inline:16px;padding-top:20px;padding-bottom:calc(var(--tabbar-h) + 36px + env(safe-area-inset-bottom, 0px))}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;padding-inline:16px;padding-top:20px;padding-bottom:calc(var(--tabbar-h) + 36px + env(safe-area-inset-bottom, 0px))}
 .wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
 h1{font-size:2.25rem;font-weight:800;letter-spacing:-.02em}
@@ -1077,3 +1083,12 @@ body.tbar-on .totop,body.cooking .totop{display:none!important}
 .pchip.cov::before{content:"≈ "}
 .ings small.swapnote{color:var(--accent);font-weight:600;line-height:1.35;margin-top:2px}
 .havebar .hb-swap{color:var(--accent);font-weight:600}
+
+@media print{
+  body{background:#fff!important;color:#000!important;padding:0!important}
+  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button{display:none!important}
+  #detail .dleft{position:static!important;max-height:none!important;overflow:visible!important}
+  .wrap,.dwrap{max-width:none!important}
+  .rcard,.ings,.step,.notes,.chefcard{box-shadow:none!important;background:#fff!important;color:#000!important;border-color:#999!important}
+  .step,.chefcard{break-inside:avoid}
+}

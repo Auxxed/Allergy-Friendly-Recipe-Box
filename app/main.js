@@ -188,7 +188,8 @@ function open(id,el){
   if(view==="pantry") pantryBack="recipes";
   if(view!=="detail"&&view!=="cook"){ from=view; scrollMem[view]=window.scrollY; }
   if(view==="cook"){ stayAwake=prevAwake; awakeMsg=""; }
-  cur=RECIPES.find(r=>r.id===id); serv=servs[id]?Math.min(maxServ(cur),servs[id]):cur.base; noteRecent(id);
+  const next=RECIPES.find(r=>r.id===id); if(!next) return;
+  cur=next; serv=servs[id]?Math.min(maxServ(cur),servs[id]):cur.base; noteRecent(id);
   if(askCtl){ askCtl.abort(); askCtl=null; } document.getElementById("ask-q").value=""; document.getElementById("ask-out").hidden=true; document.getElementById("d-ask").open=false;
   document.getElementById("d-share-msg").hidden=true; document.getElementById("d-share-fb").hidden=true;
   document.getElementById("d-menu").hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false");
@@ -223,7 +224,8 @@ function renderTbar(){
     tbarSig=sig;
     bar.hidden=!list.length; document.body.classList.toggle("tbar-on",list.length>0);
     bar.innerHTML=list.map(([k,T])=>{
-      const r=RECIPES.find(x=>x.id===T.rid), st=r.steps[T.step];
+      const r=RECIPES.find(x=>x.id===T.rid); if(!r) return "";
+      const st=r.steps[T.step];
       return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">${ICONS[r.id]||""} ${esc(st?st[0]:"Timer")}<small>${esc(r.title)}</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${T.ringing?`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1 min</button><button class="tb" data-t="${k}">Stop</button></span>`:"<span></span>"}</div>`;
     }).join("");
   } else {
@@ -373,7 +375,7 @@ document.addEventListener("click",e=>{
   else if(b.id==="k-stop"){ if(!armedK){ armedK=true; renderHousehold(); } else { armedK=false; b.disabled=true; stopKitchen().then(()=>{ setSync(true); renderHousehold(); }).catch(()=>startCloud().then(()=>{ if(cloud) setSync(true,"Couldn't stop sharing just now. Try again."); renderHousehold(); refreshView(); })); } }
   else if(b.id==="show-all") showEverything();
   else if(b.id==="d-share") shareRecipe();
-  else if(b.id==="d-photo-del"){ const id=cur.id, prev=photos[id]; delete photos[id]; savePhotos(); pushPhoto(id); renderDetail();
+  else if(b.id==="d-photo-del"){ const id=cur.id, prev=photos[id]; delete photos[id]; if(photoURLs[id]){ try{ URL.revokeObjectURL(photoURLs[id].u); }catch(e){} delete photoURLs[id]; } savePhotos(); pushPhoto(id); renderDetail();
     toast("Photo removed","Undo",()=>{ photos[id]=prev; if(!savePhotos()&&!cloud) delete photos[id]; else pushPhoto(id); if(view==="detail"&&cur&&cur.id===id) renderDetail(); }); }
   else if(b.dataset.restore){ setHidden(b.dataset.restore,false); renderList(); }
   else if(b.dataset.dtab){ setDTab(b.dataset.dtab,true); }
@@ -521,13 +523,20 @@ document.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.dataset&&e
 document.getElementById("d-mynote").addEventListener("input",e=>{ const v=e.target.value; if(v.trim()) notes[cur.id]=v; else delete notes[cur.id]; save(); renderMine(); });
 /* looks: apply the chosen look, and the picker that opens from the title card */
 const lookOf=id=>LOOKS.find(l=>l.id===id)||LOOKS[0];
+function syncThemeColor(){
+  try{ const m=document.querySelector('meta[name="theme-color"]'); if(!m) return;
+    const bg=getComputedStyle(document.documentElement).getPropertyValue("--ground").trim();
+    if(bg) m.setAttribute("content",bg); }catch(e){}
+}
 function applyLook(){
   const L=lookOf(me.look), root=document.documentElement;
   if(window.rbFont) window.rbFont(L.id);
   if(L.id==="classic") root.removeAttribute("data-look"); else root.setAttribute("data-look",L.id);
   const t=document.querySelector("#top .tagline"); if(t) t.textContent=L.tag;
   document.querySelectorAll("#looks .lk").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.lookPick===L.id)));
+  syncThemeColor();
 }
+try{ window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",syncThemeColor); }catch(e){}
 function renderLooks(){
   const cur=lookOf(me.look).id, groups=[...new Set(LOOKS.map(l=>l.group))];
   document.getElementById("looks").innerHTML=
@@ -563,8 +572,9 @@ function boot(d){
   if(typeof d.sb==="string"&&VIEWS[d.sb]&&!["staples","detail","cook"].includes(d.sb)) staplesBack=d.sb;
   if(d.pb==="detail"||d.pb==="recipes") pantryBack=d.pb;
   show("recipes");
-  const r=typeof d.id==="string"&&RECIPES.find(x=>x.id===d.id);
-  if(r&&(d.v==="detail"||d.v==="cook")){
+  const hashId=typeof location!=="undefined"&&location.hash?decodeURIComponent(location.hash.replace(/^#(?:recipe\/)?/,"")):"";
+  const r=(typeof d.id==="string"&&RECIPES.find(x=>x.id===d.id))||(!d.v&&hashId&&RECIPES.find(x=>x.id===hashId));
+  if(r&&((d.v==="detail"||d.v==="cook")||(!d.v&&hashId))){
     if(VIEWS[d.from]&&d.from!=="detail"&&d.from!=="cook") view=d.from;
     open(r.id); serv=Math.min(maxServ(r),Math.max(1,Math.round(+d.serv)||r.base)); if(serv!==r.base) servs[r.id]=serv;
     if(d.v==="cook"){ cookStep=Math.max(-1,Math.min(r.steps.length,Math.round(+d.step)||0)); prevAwake=false; stayAwake=true; show("cook"); keepAwake(); }

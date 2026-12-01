@@ -45,8 +45,9 @@ const LABELS=[
  ["olives",/olives/i,"Pick plain or pimiento-stuffed olives. Some are stuffed with anchovies (fish), almonds or other nuts."],
  ["bread & buns",/\bbuns\b|\brolls\b|\bbreads?\b(?! flour)|flatbreads?|\bpitas?\b/i,"Many are made with egg or brushed with egg wash, some are topped with sesame or other seeds, and some bakeries share lines with nuts. Brioche, challah and most Hawaiian rolls are made with egg. Our Soft Burger Buns & Sandwich Bread skip the guesswork."],
  ["tortillas",/tortillas|taco shells/i,"Look for egg, sesame and sunflower or other seeds. Plain flour tortillas are usually the safest. Hard taco shells and tortilla chips are often fried in sunflower or \"vegetable\" oil."],
- ["pasta",/spaghetti(?! squash)|fettuccine|penne|rigatoni|dried pasta|ditalini|elbows/i,"Plain dried pasta is usually just wheat and water. Skip egg noodles and fresh pasta, and anything labeled \"may contain egg\" or made on shared equipment with egg."],
- ["breadcrumbs",/breadcrumbs|panko/i,"Look for egg, sesame and seeds. Plain unseasoned crumbs are the safest."],
+ ["pasta",/spaghetti(?! squash)|fettuccine|penne|rigatoni|dried pasta|ditalini|elbows|macaroni|rotini|linguine|ziti/i,"Plain dried pasta is usually just wheat and water. Skip egg noodles and fresh pasta, and anything labeled \"may contain egg\" or made on shared equipment with egg."],
+ ["breadcrumbs",/bread\s?crumbs|panko/i,"Look for egg, sesame and seeds. Plain unseasoned crumbs are the safest."],
+ ["broth",/\bbroth\b/i,"Check store-bought broth for sunflower oil, \"natural flavors\" or seasonings outside her list. Plain bouillon cubes with water work too."],
  ["oats",/\boats\b/i,"Look for nut and sesame warnings, since oats are often packed on shared lines."],
  ["grits",/\bgrits\b/i,"Plain grits are just ground corn. Skip flavored packets."],
  ["masa harina",/masa harina/i,"Most are just corn and a little lime (calcium hydroxide). Some brands are packed on lines shared with nuts or seeds, so check the may contain line."],
@@ -102,6 +103,9 @@ const LABELS=[
 ];
 /* ingredients that aren't a label question but need her okay first */
 const CHECKS=[
+ ["mustard",/\bmustard\b(?!-free)/i,"She isn't confirmed on mustard yet. Check with her first, or use the mustard-free option noted in the recipe."],
+ ["lentils",/\blentils?\b/i,"Lentils are a close relative of peas. Check with her before using them."],
+ ["chickpeas",/\b(chickpeas?|garbanzo)\b/i,"Chickpeas are a close relative of peas. Check with her before using them."],
  ["raisins",/raisin/i,"Raisins are dried grapes, which aren't usually counted as berries, but check with her before adding them."],
  ["peaches",/peach/i,"Raw peaches can bother her birch pollen allergy. Canned and baked peaches are cooked, which usually helps, but check with her first if she's never had them."],
  ["allspice",/allspice/i,"Allspice is the dried berry of a tropical tree. It's a spice, not a fruit berry, but check with her before using it. To leave it out, use an equal mix of cinnamon, nutmeg and cloves instead."]

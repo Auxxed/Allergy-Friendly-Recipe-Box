@@ -253,7 +253,9 @@ const ALLERGY_Q=[[/shrimp|crab|lobster|shellfish|scallop|clam|mussel|oyster|craw
   [/peanut|\bnuts?\b|almond|cashew|pecan|walnut|pistachio|hazelnut|macadamia/,"peanuts and tree nuts"],[/coconut/,"coconut"],[/sesame|tahini/,"sesame"],[/sunflower/,"sunflower"],
   [/\bpeas?\b|pea protein|split pea/,"peas"],[/berr(?:y|ies)/,"berries"],[/\beggs?\b|omelet|frittata|quiche|meringue|deviled/,"eggs"]];
 function allergyNote(q){
-  const t=fold(q), hit=ALLERGY_Q.find(([re])=>re.test(t)); if(!hit) return "";
+  const t=fold(q);
+  if(/\bcilantro\b/.test(t)) return `<p class="footnote allergy-miss">🌿 Fresh cilantro tastes like soap to her, so no recipe here uses it. We use fresh parsley or leave the herb out instead.</p>`;
+  const hit=ALLERGY_Q.find(([re])=>re.test(t)); if(!hit) return "";
   const what=hit[1], plural=/s$/.test(what)&&what!=="sesame";
   return `<p class="footnote allergy-miss">🛡️ ${what[0].toUpperCase()+what.slice(1)} ${plural?"are":"is"} on her allergy list, so there's nothing with ${what==="eggs"?"egg":what} in the box${what==="eggs"?". Every recipe here is egg-free":""}. <button class="linkbtn" data-v="guide">See the full list</button></p>`;
 }

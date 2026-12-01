@@ -193,4 +193,4 @@ document.addEventListener("change",e=>{
   else if(e.target.dataset.hpdone){ const k=e.target.dataset.hpdone; if(e.target.checked) st.done[k]=1; else delete st.done[k]; hpSave(); e.target.closest("li").classList.toggle("ticked",e.target.checked); }
 });
 // recipes that use another of our recipes as an ingredient (their label checks and shopping follow it)
-Object.assign(MAKE_ID,{"buttermilk cornbread":"egg-free-cornbread","sweet & smoky bbq sauce":"bbq-sauce"});
+Object.assign(MAKE_ID,{"buttermilk cornbread":"egg-free-cornbread","pan of our buttermilk cornbread":"egg-free-cornbread","sweet & smoky bbq sauce":"bbq-sauce"});

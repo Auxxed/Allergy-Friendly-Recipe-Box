@@ -11,12 +11,19 @@ const fail = (m) => { bad++; console.log("✗ " + m); };
 
 // 1. syntax
 const jsFiles = ["app", "data"].flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith(".js")).map((f) => d + "/" + f));
+if (fs.existsSync(path.join(root, "sw.js"))) jsFiles.push("sw.js");
 for (const f of jsFiles) { try { new vm.Script(fs.readFileSync(path.join(root, f), "utf8"), { filename: f }); } catch (e) { fail(`${f} doesn't parse: ${e.message}`); } }
 
 // 2. load the data files in page order
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const order = [...html.matchAll(/<script src="(data\/[^"]+\.js)"/g)].map((m) => m[1]);
+const appOrder = [...html.matchAll(/<script src="(app\/[^"]+\.js)"/g)].map((m) => m[1]);
 for (const f of jsFiles.filter((f) => f.startsWith("data/"))) if (!order.includes(f)) fail(`${f} exists but index.html never loads it`);
+for (const f of jsFiles.filter((f) => f.startsWith("app/"))) if (!appOrder.includes(f)) fail(`${f} exists but index.html never loads it`);
+if (fs.existsSync(path.join(root, "sw.js"))) {
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  for (const f of [...order, ...appOrder]) if (!sw.includes(`./${f}`)) fail(`${f} is loaded in index.html but missing from sw.js ASSETS`);
+}
 const stub = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => "" : stub), apply: () => stub, construct: () => stub });
 const store = {};
 const ctx = vm.createContext({
@@ -27,8 +34,12 @@ const ctx = vm.createContext({
 ctx.window = ctx;
 for (const f of order) { try { vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f }); } catch (e) { fail(`${f} fails to load: ${e.message}`); } }
 const R = vm.runInContext("typeof RECIPES!=='undefined'?RECIPES.concat(typeof LIGHTER!=='undefined'?LIGHTER:[]):[]", ctx);
+const ICONS = vm.runInContext("typeof ICONS!=='undefined'?ICONS:{}", ctx);
+const NUTRI = vm.runInContext("typeof NUTRI!=='undefined'?NUTRI:{}", ctx);
+const SERV = vm.runInContext("typeof SERV!=='undefined'?SERV:{}", ctx);
+const STANDIN = vm.runInContext("typeof STANDIN!=='undefined'?STANDIN:{}", ctx);
 
-// 3. shape
+// 3. shape & metadata
 const ids = new Set();
 for (const r of R) {
   if (!r || typeof r.id !== "string") { fail("a recipe has no id"); continue; }
@@ -36,6 +47,10 @@ for (const r of R) {
   ids.add(r.id);
   const ingIds = new Set((r.ings || []).map((i) => i[0]));
   for (const s of r.steps || []) for (const m of String(s[1]).matchAll(/\{(\d{4})\}/g)) if (!ingIds.has(m[1])) fail(`${r.id}: step "${s[0]}" uses {${m[1]}} but there's no such ingredient`);
+  for (const p of r.pans || []) for (const s of Object.values(p.steps || {})) if (s) for (const m of String(s[0]).matchAll(/\{(\d{4})\}/g)) if (!ingIds.has(m[1])) fail(`${r.id}: pan "${p.n}" uses {${m[1]}} but there's no such ingredient`);
+  if (!ICONS[r.id]) fail(`${r.id}: missing emoji in ICONS (data/recipe-info.js)`);
+  if (!Array.isArray(NUTRI[r.id]) || NUTRI[r.id].length !== 2) fail(`${r.id}: missing [calories, protein] in NUTRI (data/recipe-info.js)`);
+  if (!SERV[r.id]) fail(`${r.id}: missing serving size in SERV (data/recipe-info.js)`);
 }
 
 // 4. allergens and avoid words. Words that look like a hit but are fine go in OK_WORDS.
@@ -56,8 +71,16 @@ const strip = (s) => s.replace(/\b[a-z]+-free(\s+[a-z]+)?/gi, ""); // "sesame-fr
 const hits = [];
 for (const r of R) for (const i of r.ings || []) {
   const name = String(i[3] || ""), test = strip(name);
+  if (/\bsoy sauce\b/i.test(name) && !/sesame-free/i.test(name)) fail(`${r.id}: "${name}" must specify sesame-free`);
   if (OK_WORDS.test(test)) continue;
   for (const [re, what] of AVOID) if (re.test(test)) hits.push(`${r.id}: "${name}" (${what})`);
+}
+for (const [k, subs] of Object.entries(STANDIN)) {
+  for (const s of subs.flat()) {
+    const test = strip(String(s || ""));
+    if (OK_WORDS.test(test)) continue;
+    for (const [re, what] of AVOID) if (re.test(test)) hits.push(`data/pantry.js STANDIN["${k}"]: "${s}" (${what})`);
+  }
 }
 
 console.log(`${R.length} recipes, ${ids.size} unique ids, ${order.length} data files`);
