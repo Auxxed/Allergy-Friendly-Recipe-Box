@@ -174,8 +174,8 @@ function dcMatches(activePer){
   });
 }
 function renderDecider(){
-  const activePer=typeof activePerishables==="function"?activePerishables():[];
-  const urgPer=typeof urgentPerishables==="function"?urgentPerishables():[];
+  const activePer=typeof activePerishables==="function"?activePerishables().filter(x=>!x.custom):[];
+  const urgPer=typeof urgentPerishables==="function"?urgentPerishables().filter(x=>!x.custom):[];
   document.getElementById("dc-vibes").innerHTML=DC_VIBES.map(([k,l])=>`<button class="pchip" type="button" data-dcvibe="${k}" aria-pressed="${dcVibe===k}">${k==="useup"&&activePer.length?`${l} (${activePer.length})`:l}</button>`).join("");
   document.getElementById("dc-mains").innerHTML=DC_MAINS.map(([k,l])=>`<button class="pchip" type="button" data-dcmain="${k}" aria-pressed="${dcMain===k}">${l}</button>`).join("");
   const deck=document.getElementById("dc-deck"), more=document.getElementById("dc-more");

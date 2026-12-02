@@ -387,6 +387,7 @@
                 </div>
               </div>
               <p class="ingyield" id="d-yield"></p>
+              <div class="scalebar" id="d-scalebar" role="group" aria-label="Quick scale and units"></div>
               <div class="pans" id="d-pans" role="group" aria-label="Pan size" hidden></div>
               <div class="havebar" id="d-have" hidden></div>
               <ul class="ings" id="d-ings"></ul>
@@ -440,7 +441,10 @@
     <div class="cookhead">
       <button class="act" id="c-exit">✕ Exit</button>
       <span class="cookttl" id="c-title"></span>
-      <button class="chipbtn" id="c-timer-btn" aria-expanded="false" aria-controls="c-timer-pop">+ Timer</button>
+      <div class="cookhead-r">
+        <button class="chipbtn" id="c-read" type="button" aria-pressed="false" aria-label="Read current step aloud" hidden>🔊 Read</button>
+        <button class="chipbtn" id="c-timer-btn" aria-expanded="false" aria-controls="c-timer-pop">+ Timer</button>
+      </div>
     </div>
     <div class="ctimer-pop" id="c-timer-pop" hidden>
       <div class="ctimer-presets">

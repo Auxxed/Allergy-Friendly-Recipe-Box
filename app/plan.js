@@ -114,6 +114,9 @@ function fillWeek(avoid){
     .map(r=>({r,s:fillScore(r),p:proteinOf(r),m:totalMins(r.time),wait:/\+/.test(r.time)})).sort((a,b)=>b.s-a.s);
   const prev=clone(week), protOn=d=>{ const ids=week[dkey(d)]||[]; return ids.map(id=>proteinOf(RECIPES.find(x=>x.id===id)||{ings:[]})); }, count={};
   Object.values(week).flat().forEach(id=>{ const r=RECIPES.find(x=>x.id===id); if(r){ const p=proteinOf(r); count[p]=(count[p]||0)+1; } });
+  // prioritize recipes that use up soon-to-spoil pantry items on the earliest days of the week
+  let leftPer=typeof activePerishables==="function"?activePerishables().filter(x=>!x.custom&&x.left<=5):[];
+  const rescued=new Set();
   let n=0; const picks={};
   for(const d of empty){
     if(bigDay(d)) continue; // the holiday planner has that day's menu
@@ -123,16 +126,31 @@ function fillWeek(avoid){
     const wk=d.getDay()>=1&&d.getDay()<=5, near=[-1,1].flatMap(o=>{ const x=new Date(d); x.setDate(x.getDate()+o); return protOn(x); });
     const ok=c=>(!wk||(c.m<=60&&!c.wait))&&c.m<=150&&(!eve||c.m<=30);
     const soupy=t=>/soup|stew|chili|bouyon/i.test(t), nearSoup=[-1,1].some(o=>{ const x=new Date(d); x.setDate(x.getDate()+o); return (week[dkey(x)]||[]).some(id=>soupy(titleOf(id))); });
-    const pick=pool.find(c=>ok(c)&&!near.includes(c.p)&&(count[c.p]||0)<3&&!(nearSoup&&soupy(c.r.title)))||pool.find(c=>ok(c)&&!near.includes(c.p))||pool.find(ok);
+    const dayIdx=days.indexOf(d);
+    const ranked=(dayIdx<=2&&leftPer.length&&typeof perishableHits==="function")
+      ?[...pool].sort((a,b)=>{
+          const mult=dayIdx===0?1.8:dayIdx===1?1.2:0.7;
+          const sa=a.s+rescueScore(perishableHits(a.r,leftPer))*mult;
+          const sb=b.s+rescueScore(perishableHits(b.r,leftPer))*mult;
+          return sb-sa;
+        })
+      :pool;
+    const pick=ranked.find(c=>ok(c)&&!near.includes(c.p)&&(count[c.p]||0)<3&&!(nearSoup&&soupy(c.r.title)))||ranked.find(c=>ok(c)&&!near.includes(c.p))||ranked.find(ok);
     if(!pick) continue;
     week[dkey(d)]=[pick.r.id]; picks[dkey(d)]=pick.r.id; count[pick.p]=(count[pick.p]||0)+1; n++;
+    if(leftPer.length&&typeof perishableHits==="function"){
+      const hits=perishableHits(pick.r,leftPer);
+      hits.forEach(x=>rescued.add(x.k));
+      if(hits.length) leftPer=leftPer.filter(x=>!hits.includes(x));
+    }
     pool=pool.filter(c=>c!==pick&&base(c.r)!==base(pick.r));
   }
   if(!n){ toast("No more recipes fit those days"); return; }
   const seen=new Set([...(avoid||[]),...Object.values(picks)]);
   lastFill={prev,picks,avoid:seen.size>40?new Set(Object.values(picks)):seen};
   save(); renderWeek();
-  toast(`Planned ${n} dinner${n>1?"s":""}`,"Undo",()=>{ week=prev; lastFill=null; save(); if(view==="plan") renderWeek(); });
+  const rNames=[...rescued].slice(0,3).map(nice).join(", ");
+  toast(`Planned ${n} dinner${n>1?"s":""}${rNames?` (using up ${rNames})`:""}`,"Undo",()=>{ week=prev; lastFill=null; save(); if(view==="plan") renderWeek(); });
 }
 // roll the last fill again with dinners it hasn't offered yet; only while those picks are still untouched
 const freshFill=()=>!!lastFill&&Object.entries(lastFill.picks).every(([k,id])=>(week[k]||[]).length===1&&week[k][0]===id);
@@ -141,7 +159,8 @@ function renderWeek(){
   renderGoal();
   const bigs=weekDays().map(d=>[d,holidayOn(d)]).filter(([d,H])=>H&&H.id!=="halloween"&&!(week[dkey(d)]||[]).length).map(([d,H])=>hpName(H,d));
   const free=weekDays().filter(d=>!(week[dkey(d)]||[]).length&&!(holidayOn(d)&&holidayOn(d).id!=="halloween")).length, nf=freshFill()?Object.keys(lastFill.picks).length:0;
-  document.getElementById("w-body").innerHTML=(nf&&!free?`<button class="cando" id="w-refill"><span class="cando-ico" aria-hidden="true">🔀</span><span><b>Different dinners</b><span>Swap ${nf===1?"the new pick":"all "+nf+" new picks"} for ones it hasn't suggested yet</span></span></button>`:"")+(free?`<button class="cando" id="w-fill"><span class="cando-ico" aria-hidden="true">✨</span><span><b>Fill ${free===7?"the week":free+" empty "+(free>1?"days":"day")} with dinners</b><span>Your favorites first, quick ones on weeknights, a different main every day${bigs.length?`. ${esc(bigs.join(" and "))} ${bigs.length>1?"stay":"stays"} with ${bigs.length>1?"their planners":"its planner"}`:""}</span></span></button>`:"")+weekDays().map((d,i)=>{
+  const soonPer=typeof activePerishables==="function"?activePerishables().filter(x=>!x.custom&&x.left<=5):[];
+  document.getElementById("w-body").innerHTML=(nf&&!free?`<button class="cando" id="w-refill"><span class="cando-ico" aria-hidden="true">🔀</span><span><b>Different dinners</b><span>Swap ${nf===1?"the new pick":"all "+nf+" new picks"} for ones it hasn't suggested yet</span></span></button>`:"")+(free?`<button class="cando" id="w-fill"><span class="cando-ico" aria-hidden="true">✨</span><span><b>Fill ${free===7?"the week":free+" empty "+(free>1?"days":"day")} with dinners</b><span>${soonPer.length?"Uses up your soonest pantry items first, then your favorites, ":"Your favorites first, "}quick ones on weeknights, a different main every day${bigs.length?`. ${esc(bigs.join(" and "))} ${bigs.length>1?"stay":"stays"} with ${bigs.length>1?"their planners":"its planner"}`:""}</span></span></button>`:"")+weekDays().map((d,i)=>{
     const k=dkey(d), ids=week[k]||[], label=dayLabel(d,i), t=dayTotals(ids), H=holidayOn(d);
     const hday=H?`<button class="hpday" data-v="holiday" data-hp="${H.id}"><span aria-hidden="true">${H.ico}</span> ${esc(hpName(H,d))} · open the planner</button>`:"";
     const meals=ids.map((id,j)=>{ const n=nut(RECIPES.find(x=>x.id===id)), to=weekDays().map((d2,i2)=>[dkey(d2),dayLabel(d2,i2)]).filter(([k2])=>k2!==k&&!(week[k2]||[]).includes(id)); return `<div class="dmeal"><button class="plname" data-id="${id}">${ICONS[id]||""} ${esc(titleOf(id))}</button>${me.show&&n?`<span class="mcal">${por(id)!==1?"×"+fmt(por(id))+" · ":""}${kcal(n[0]*por(id))} cal</span>`:"<span></span>"}<label class="mini movebtn"><span aria-hidden="true">⇄</span><select data-move="${k}|${id}" aria-label="Move ${esc(titleOf(id))} to another day"><option value="">Move to…</option>${to.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("")}</select></label><button class="mini" data-unplan="${k}|${j}" aria-label="Remove ${esc(titleOf(id))} from ${esc(label)}">✕</button></div>`; }).join("");

@@ -327,9 +327,32 @@ document.addEventListener("click",e=>{
     // marking an ingredient as at home from a recipe, the same as ticking it in What can I make?
     const k=b.dataset.gotit, prev=new Set(have), prevAt=clone(haveAt), was=haveInit, kept=document.activeElement===b;
     const li=b.closest("li"), ul=li&&li.parentElement, idx=ul?[...ul.children].indexOf(li):-1, uid=ul&&ul.id;
-    startHave(); addHave(k); save(); rerenderHave();
+    startHave(); addHave(k); save(); badge(); rerenderHave();
     const nl=kept&&uid&&document.getElementById(uid), inp=nl&&nl.children[idx]&&nl.children[idx].querySelector("input"); if(inp) try{ inp.focus({preventScroll:true}); }catch(err){}
-    toast(`Marked ${nice(k)} as at home`,"Undo",()=>{ have=prev; haveAt=prevAt; haveInit=was; save(); rerenderHave(); }); }
+    toast(`Marked ${nice(k)} as at home`,"Undo",()=>{ have=prev; haveAt=prevAt; haveInit=was; save(); badge(); rerenderHave(); }); }
+  else if(b.dataset.buyone!==undefined){
+    const k=b.dataset.buyone, txt=cap(nice(k));
+    if(cur&&inPlan(cur.id)){ toast(`${txt} is already on the list with this recipe`,"View list",()=>show("list")); }
+    else {
+      const target=stNorm(nice(k)), gone=extras.filter(x=>stNorm(x.txt)===target||extraKey(x)===k);
+      if(gone.length){
+        extras=extras.filter(x=>!gone.includes(x)); for(const x of gone) delete got["x:"+x.id];
+        save(); badge(); renderDetail(); toast(`Removed ${nice(k)} from shopping list`);
+      } else {
+        extras.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),txt});
+        save(); badge(); renderDetail(); toast(`Added ${nice(k)} to shopping list`,"View list",()=>show("list"));
+      }
+    }
+  }
+  else if(b.dataset.scale!==undefined){
+    if(cur){ serv=Math.max(1,Math.min(maxServ(cur),+b.dataset.scale||cur.base)); servs[cur.id]=serv; cooked(); renderDetail(); }
+  }
+  else if(b.id==="d-unit"){
+    me={...me,unit:me.unit==="metric"?"us":"metric"}; saveMe();
+    if(view==="detail") renderDetail(); else if(view==="cook") renderCook();
+    toast(me.unit==="metric"?"Switched to Metric (g, ml, °C)":"Switched to US (cups, oz, °F)");
+  }
+  else if(b.id==="c-read") toggleReadStep();
   else if(b.id==="d-needcart"){ const id=cur.id; startHave(); save(); if(!inPlan(id)) toggleCart(id,serv); renderDetail(); badge();
     toast("Added what's missing to the shopping list","View list",()=>show("list")); }
   else if(b.id==="p-back") show(pantryBack==="detail"&&cur?"detail":"recipes",true);
@@ -338,9 +361,17 @@ document.addEventListener("click",e=>{
   else if(b.dataset.pfocus!==undefined){ pFocus=b.dataset.pfocus; renderPantryResults(); jumpTo(document.getElementById("p-results-sec"),document.getElementById("p-sum")); }
   else if(b.id==="p-focus-clr"){ pFocus=""; renderPantryResults(); }
   else if(b.dataset.fadj!==undefined){ adjustFresh(b.dataset.fadj,+b.dataset.fdelta||0); save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); renderPantryResults(); }
-  else if(b.dataset.ffresh!==undefined){ const k=b.dataset.ffresh; if(have.has(k)){ haveAt[k]={t:Date.now()}; save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); renderPantryResults(); toast(`Marked ${nice(k)} fresh today`); } }
-  else if(b.dataset.ffreeze!==undefined){ const k=b.dataset.ffreeze; if(have.has(k)){ const fr=toggleFreeze(k); save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); renderPantryResults(); toast(fr?`Marked ${nice(k)} as frozen`:`Moved ${nice(k)} back to fridge`); } }
-  else if(b.dataset.fused!==undefined){ const k=b.dataset.fused; if(have.has(k)){ const prev=new Set(have), prevAt=clone(haveAt); dropHave(k); save(); badge(); renderPantry(); toast(`Removed ${nice(k)} from pantry`,"Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); if(view==="pantry") renderPantry(); }); } }
+  else if(b.dataset.ffresh!==undefined){ const k=b.dataset.ffresh;
+    if(k.startsWith("c:")){ const x=customFresh.find(c=>c.id===k.slice(2)); if(x){ x.t=Date.now(); delete x.f; save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); toast(`Marked ${x.name} fresh today`); } }
+    else if(have.has(k)){ haveAt[k]={t:Date.now()}; save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); renderPantryResults(); toast(`Marked ${nice(k)} fresh today`); } }
+  else if(b.dataset.ffreeze!==undefined){ const k=b.dataset.ffreeze;
+    const nm=k.startsWith("c:")?(customFresh.find(c=>c.id===k.slice(2))||{}).name:nice(k);
+    if(nm&&(k.startsWith("c:")||have.has(k))){ const fr=toggleFreeze(k); save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); renderPantryResults(); toast(fr?`Marked ${nm} as frozen`:`Moved ${nm} back to fridge`); } }
+  else if(b.dataset.fused!==undefined){ const k=b.dataset.fused;
+    if(k.startsWith("c:")){
+      const id=k.slice(2), x=customFresh.find(c=>c.id===id);
+      if(x){ const prevC=clone(customFresh); customFresh=customFresh.filter(c=>c.id!==id); save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); toast(`Removed ${x.name}`,"Undo",()=>{ customFresh=prevC; save(); badge(); if(view==="pantry"){ renderPantryZones(); renderUrgentBanner(); renderFreshness(); } }); }
+    } else if(have.has(k)){ const prev=new Set(have), prevAt=clone(haveAt); dropHave(k); save(); badge(); renderPantry(); toast(`Removed ${nice(k)} from pantry`,"Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); if(view==="pantry") renderPantry(); }); } }
   else if(b.id==="p-basics"){ const prev=new Set(have), prevAt=clone(haveAt), add=BASICS.filter(k=>!have.has(k)); BASICS.forEach(k=>addHave(k)); save(); badge(); renderPantry();
     if(add.length) toast(`Ticked ${add.length} ${add.length>1?"basics":"basic"}`,"Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); if(view==="pantry") renderPantry(); });
     else toast("All the basics are already ticked"); }
@@ -491,6 +522,15 @@ document.addEventListener("change",e=>{
     const i=weekDays().findIndex(d=>dkey(d)===k); toast("Planned for "+(i<0?k:dayWord(weekDays()[i],i)),"See the week",()=>show("plan")); }
 });
 document.addEventListener("submit",e=>{
+  if(e.target.id==="fr-add"){
+    e.preventDefault();
+    const inp=document.getElementById("fr-name"), sel=document.getElementById("fr-days");
+    const rec=addCustomFresh(inp&&inp.value,sel&&sel.value);
+    if(!rec) return;
+    inp.value=""; save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness();
+    toast(`Tracking ${rec.name} (${rec.d} days)`);
+    return;
+  }
   if(e.target.id==="ap-form"){
     e.preventDefault(); const inp=document.getElementById("ap-in"), val=inp.value.trim(); if(!val) return;
     const curC=customAllergens();

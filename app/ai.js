@@ -249,7 +249,7 @@ function buildAIContext() {
     ctx.pantrySample = [...have].slice(0, 35);
     if (typeof urgentPerishables === "function") {
       const urg = urgentPerishables();
-      if (urg.length) ctx.useSoon = urg.map((u) => `${nice(u.k)} (${u.label})`);
+      if (urg.length) ctx.useSoon = urg.map((u) => `${u.custom ? u.name : nice(u.k)} (${u.label})`);
     }
   }
   return ctx;

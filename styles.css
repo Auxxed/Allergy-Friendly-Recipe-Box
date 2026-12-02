@@ -1544,10 +1544,24 @@ button.eyebrow:hover{text-decoration:underline;text-underline-offset:3px}
 .fr-cook b{color:var(--accent);font-size:.94rem}
 .fr-cook span{color:var(--ink);font-size:.84rem;line-height:1.35}
 .fr-cook .act{min-height:38px;padding:7px 14px;font-size:.86rem;flex:none}
+.fr-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fr-add .search{flex:1 1 180px;min-width:0;padding:9px 14px;font-size:.92rem}
+.fr-add .fr-days{flex:0 0 auto;width:auto;padding:9px 12px}
+.fr-add .act{min-height:40px;padding:8px 14px;flex:none}
+/* Quick-scale & US/Metric bar + single-item +Buy + Cook Mode Read step */
+.scalebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.sbtn{min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:.8rem;font-weight:700}
+.sbtn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.sbtn.unit{margin-left:auto;font-weight:600}
+.needacts{display:inline-flex;gap:4px;align-items:center;flex:none}
+.needpill.buy{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.needpill.buy.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.cookhead-r{display:flex;align-items:center;gap:6px;flex:none}
+#c-read.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 
 @media print{
   body{background:#fff!important;color:#000!important;padding:0!important}
-  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.wstrip,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop,.ap-box{display:none!important}
+  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.needacts,.scalebar,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.wstrip,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop,.ap-box{display:none!important}
   #detail .dleft{position:static!important;max-height:none!important;overflow:visible!important}
   .wrap,.dwrap{max-width:none!important}
   .rcard,.ings,.step,.notes,.chefcard{box-shadow:none!important;background:#fff!important;color:#000!important;border-color:#999!important}

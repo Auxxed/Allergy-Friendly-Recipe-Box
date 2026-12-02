@@ -141,23 +141,32 @@ let pantryBack="recipes";
 const dayNum=ts=>{ const d=new Date(ts); return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5); };
 function addHave(k,fresh){ have.add(k); if(typeof SHELF!=="undefined"&&SHELF[k]&&(fresh||!haveAt[k])) haveAt[k]={t:Date.now()}; }
 function dropHave(k){ have.delete(k); delete haveAt[k]; }
+const freshLabel=(left,frozen)=>frozen?"Frozen":left<0?(left===-1?"1d past — check it":`${-left}d past — check it`):left===0?"Use today":left===1?"Use by tomorrow":`${left} days left`;
 function freshInfo(k,now=Date.now()){
   if(!have.has(k)||typeof SHELF==="undefined"||!SHELF[k]) return null;
   const rec=haveAt[k]||{t:now}, total=rec.d||SHELF[k];
   if(rec.f) return {k,frozen:true,left:Infinity,age:0,total,status:"frozen",label:"Frozen",cat:catOf(k)};
   const age=Math.max(0,dayNum(now)-dayNum(rec.t)), left=total-age;
   const status=left<=0?"over":left<=2?"soon":"ok";
-  const label=left<0?(left===-1?"1d past — check it":`${-left}d past — check it`):left===0?"Use today":left===1?"Use by tomorrow":`${left} days left`;
-  return {k,frozen:false,left,age,total,status,label,cat:catOf(k)};
+  return {k,frozen:false,left,age,total,status,label:freshLabel(left,false),cat:catOf(k)};
 }
+function customFreshInfo(x,now=Date.now()){
+  const total=x.d||3, k="c:"+x.id;
+  if(x.f) return {k,id:x.id,name:x.name,custom:true,frozen:true,left:Infinity,age:0,total,status:"frozen",label:"Frozen",cat:"Custom"};
+  const age=Math.max(0,dayNum(now)-dayNum(x.t)), left=total-age;
+  const status=left<=0?"over":left<=2?"soon":"ok";
+  return {k,id:x.id,name:x.name,custom:true,frozen:false,left,age,total,status,label:freshLabel(left,false),cat:"Custom"};
+}
+const freshName=item=>item.custom?item.name:nice(item.k);
 function trackedPerishables(){
   const now=Date.now(), out=[];
   for(const k of have){ const info=freshInfo(k,now); if(info) out.push(info); }
-  return out.sort((a,b)=>(a.frozen?1:0)-(b.frozen?1:0)||a.left-b.left||nice(a.k).localeCompare(nice(b.k)));
+  for(const x of (customFresh||[])) out.push(customFreshInfo(x,now));
+  return out.sort((a,b)=>(a.frozen?1:0)-(b.frozen?1:0)||a.left-b.left||freshName(a).localeCompare(freshName(b)));
 }
-function urgentPerishables(){ return haveInit?trackedPerishables().filter(x=>!x.frozen&&x.left<=1):[]; }
-function activePerishables(){ return haveInit?trackedPerishables().filter(x=>!x.frozen):[]; }
-function perishableHits(r,items){ return items.filter(x=>recipeUsesKey(r,x.k)); }
+function urgentPerishables(){ return (haveInit||(customFresh&&customFresh.length))?trackedPerishables().filter(x=>!x.frozen&&x.left<=1):[]; }
+function activePerishables(){ return (haveInit||(customFresh&&customFresh.length))?trackedPerishables().filter(x=>!x.frozen):[]; }
+function perishableHits(r,items){ return items.filter(x=>!x.custom&&recipeUsesKey(r,x.k)); }
 function rescueScore(hits){
   if(!hits.length) return 0;
   let s=0;
@@ -165,17 +174,41 @@ function rescueScore(hits){
   return s+(hits.length-1)*3; // bonus for knocking out multiple perishables in one dish
 }
 function adjustFresh(k,delta){
+  const now=Date.now();
+  if(k.startsWith("c:")){
+    const x=customFresh.find(c=>c.id===k.slice(2)); if(!x) return;
+    const cur=customFreshInfo(x,now), base=x.d||3;
+    const nextLeft=Math.max(-14,Math.min(60,(cur.frozen?base:cur.left)+delta));
+    delete x.f;
+    if(nextLeft>=base){ x.t=now; x.d=nextLeft; }
+    else { x.t=now-(base-nextLeft)*864e5; }
+    return;
+  }
   if(!have.has(k)||typeof SHELF==="undefined"||!SHELF[k]) return;
-  const now=Date.now(), base=SHELF[k], cur=freshInfo(k,now);
+  const base=SHELF[k], cur=freshInfo(k,now);
   const nextLeft=Math.max(-14,Math.min(60,(cur&&!cur.frozen?cur.left:base)+delta));
   if(nextLeft>=base) haveAt[k]={t:now,d:nextLeft};
   else haveAt[k]={t:now-(base-nextLeft)*864e5};
 }
 function toggleFreeze(k){
+  if(k.startsWith("c:")){
+    const x=customFresh.find(c=>c.id===k.slice(2)); if(!x) return false;
+    if(x.f){ delete x.f; x.t=Date.now(); return false; }
+    x.f=1; return true;
+  }
   if(!have.has(k)||typeof SHELF==="undefined"||!SHELF[k]) return false;
   const rec=haveAt[k]||{t:Date.now()};
   if(rec.f){ haveAt[k]={t:Date.now()}; return false; }
   haveAt[k]={t:rec.t||Date.now(),f:1}; return true;
+}
+function addCustomFresh(name,days){
+  const nm=String(name||"").trim().slice(0,40); if(!nm) return null;
+  const d=Math.max(1,Math.min(60,Math.round(+days)||3));
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const rec={id,name:nm,t:Date.now(),d};
+  customFresh.unshift(rec);
+  if(customFresh.length>30) customFresh.length=30;
+  return rec;
 }
 const haveSet=()=>haveInit?have:new Set([...have,...BASICS]);
 function startHave(){ if(!haveInit){ BASICS.forEach(k=>addHave(k)); haveInit=true; } }
@@ -283,9 +316,9 @@ function renderUrgentBanner(){
   const el=document.getElementById("p-urgent"); if(!el) return;
   const urg=urgentPerishables();
   if(!urg.length){ el.hidden=true; el.innerHTML=""; return; }
-  const shownList=RECIPES.filter(shown), urgKeys=urg.map(x=>x.k);
-  const recCnt=shownList.filter(r=>urgKeys.some(k=>recipeUsesKey(r,k))).length;
-  const summary=urg.slice(0,4).map(x=>`${nice(x.k)} (${x.left<=0?"today":x.left===1?"tomorrow":x.left+"d"})`).join(", ")+(urg.length>4?` + ${urg.length-4} more`:"");
+  const shownList=RECIPES.filter(shown), urgPantry=urg.filter(x=>!x.custom);
+  const recCnt=urgPantry.length?shownList.filter(r=>urgPantry.some(x=>recipeUsesKey(r,x.k))).length:0;
+  const summary=urg.slice(0,4).map(x=>`${freshName(x)} (${x.left<=0?"today":x.left===1?"tomorrow":x.left+"d"})`).join(", ")+(urg.length>4?` + ${urg.length-4} more`:"");
   el.hidden=false;
   el.innerHTML=`<div class="urg-txt"><b>⏰ Use soon (${urg.length})</b><span>${esc(cap(summary))}</span></div>`+
     `<div class="urg-acts">${recCnt?`<button class="act primary" data-pfocus="__urgent">🍳 Recipes (${recCnt})</button>`:""}${pZone!=="__fresh"?`<button class="act" data-pzone="__fresh">Manage →</button>`:""}</div>`;
@@ -293,30 +326,32 @@ function renderUrgentBanner(){
 function renderFreshness(){
   const el=document.getElementById("p-fresh"); if(!el) return;
   const tracked=trackedPerishables();
+  const addForm=`<form class="fr-add" id="fr-add" autocomplete="off"><input class="search" id="fr-name" type="text" maxlength="40" placeholder="Track a fridge item (leftovers, rotisserie chicken…)" aria-label="Custom fridge item to track"><select class="search fr-days" id="fr-days" aria-label="Days until use by"><option value="2">2 days</option><option value="3" selected>3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="7">7 days</option><option value="14">14 days</option></select><button class="act primary" type="submit">+ Track</button></form>`;
   if(!tracked.length){
-    el.innerHTML=`<div class="fr-empty"><b>Nothing perishable ticked yet</b><p class="footnote">Check off produce, meat, dairy, bread, or homemade items in the other tabs and their freshness countdowns will appear here so nothing goes to waste.</p></div>`;
+    el.innerHTML=addForm+`<div class="fr-empty"><b>Nothing perishable tracked yet</b><p class="footnote">Check off produce, meat, dairy, or bread in the other tabs — or add leftovers above — and their freshness countdowns will appear here.</p></div>`;
     return;
   }
   const shownList=RECIPES.filter(shown);
-  const active=tracked.filter(x=>!x.frozen);
-  const comboCnt=active.length?shownList.filter(r=>active.some(x=>recipeUsesKey(r,x.k))).length:0;
-  const topNames=active.slice(0,3).map(x=>nice(x.k)).join(", ")+(active.length>3?` + ${active.length-3} more`:"");
+  const activePantry=tracked.filter(x=>!x.frozen&&!x.custom);
+  const comboCnt=activePantry.length?shownList.filter(r=>activePantry.some(x=>recipeUsesKey(r,x.k))).length:0;
+  const topNames=activePantry.slice(0,3).map(x=>nice(x.k)).join(", ")+(activePantry.length>3?` + ${activePantry.length-3} more`:"");
   const cookCard=comboCnt?`<div class="fr-cook"><div><b>Cook before it goes bad</b><span>Prioritizes recipes using the most soon-to-spoil items (${esc(topNames)})</span></div><button class="act primary" type="button" data-pfocus="__fresh">🍳 Best recipes (${comboCnt})</button></div>`:"";
   const row=item=>{
-    const cnt=shownList.filter(r=>recipeUsesKey(r,item.k)).length;
-    const base=SHELF[item.k]||5;
+    const nm=freshName(item);
+    const cnt=item.custom?0:shownList.filter(r=>recipeUsesKey(r,item.k)).length;
+    const base=item.custom?item.total:(SHELF[item.k]||5);
     const canFresh=!item.frozen&&(item.age>0||item.left<base);
     return `<li class="fr-row fr-${item.status}">`+
-      `<div class="fr-top"><div class="fr-info"><b>${esc(cap(nice(item.k)))}</b><span class="fr-cat">${esc(PZONE_SHORT[item.cat]||item.cat)}</span></div><span class="fr-pill ${item.status}">${esc(item.label)}</span></div>`+
+      `<div class="fr-top"><div class="fr-info"><b>${esc(cap(nm))}</b><span class="fr-cat">${esc(PZONE_SHORT[item.cat]||item.cat)}</span></div><span class="fr-pill ${item.status}">${esc(item.label)}</span></div>`+
       `<div class="fr-acts">`+
       (cnt?`<button class="fr-btn primary" type="button" data-pfocus="${esc(item.k)}">🍳 ${cnt} recipe${cnt===1?"":"s"}</button>`:"")+
-      (!item.frozen?`<button class="fr-btn" type="button" data-fadj="${esc(item.k)}" data-fdelta="-1" aria-label="1 day less for ${esc(nice(item.k))}">−1d</button><button class="fr-btn" type="button" data-fadj="${esc(item.k)}" data-fdelta="2" aria-label="2 days more for ${esc(nice(item.k))}">+2d</button>`:"")+
-      (canFresh?`<button class="fr-btn" type="button" data-ffresh="${esc(item.k)}" aria-label="Reset ${esc(nice(item.k))} to fresh today">↻ Fresh</button>`:"")+
+      (!item.frozen?`<button class="fr-btn" type="button" data-fadj="${esc(item.k)}" data-fdelta="-1" aria-label="1 day less for ${esc(nm)}">−1d</button><button class="fr-btn" type="button" data-fadj="${esc(item.k)}" data-fdelta="2" aria-label="2 days more for ${esc(nm)}">+2d</button>`:"")+
+      (canFresh?`<button class="fr-btn" type="button" data-ffresh="${esc(item.k)}" aria-label="Reset ${esc(nm)} to fresh today">↻ Fresh</button>`:"")+
       `<button class="fr-btn" type="button" data-ffreeze="${esc(item.k)}" aria-pressed="${item.frozen}">${item.frozen?"☀️ Thaw":"❄️ Freeze"}</button>`+
-      `<button class="fr-btn done" type="button" data-fused="${esc(item.k)}" aria-label="Mark ${esc(nice(item.k))} used up">✓ Used</button>`+
+      `<button class="fr-btn done" type="button" data-fused="${esc(item.k)}" aria-label="Mark ${esc(nm)} used up">✓ Used</button>`+
       `</div></li>`;
   };
-  el.innerHTML=cookCard+`<p class="footnote">Estimated fridge/counter life from when you ticked each item (or put groceries away). Tap a recipe count to cook with it, adjust days, or freeze it.</p>`+
+  el.innerHTML=cookCard+addForm+`<p class="footnote">Estimated fridge/counter life from when you ticked each item (or put groceries away). Tap a recipe count to cook with it, adjust days, or freeze it.</p>`+
     `<ul class="fr-list">${tracked.map(row).join("")}</ul>`;
 }
 function renderPantry(){
@@ -376,7 +411,7 @@ function shortOf(r,H){
 }
 function renderPantryResults(){
   markCovered(); // ticking one thing can cover others, so the ≈ marks are redrawn along with the results
-  const active=activePerishables(), urg=urgentPerishables();
+  const active=activePerishables().filter(x=>!x.custom), urg=urgentPerishables().filter(x=>!x.custom);
   if(pFocus==="__urgent"&&!urg.length) pFocus="";
   else if(pFocus==="__fresh"&&!active.length) pFocus="";
   else if(pFocus&&pFocus!=="__urgent"&&pFocus!=="__fresh"&&!have.has(pFocus)) pFocus="";

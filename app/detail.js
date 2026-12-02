@@ -69,13 +69,46 @@ function syncPan(r){
   const p=activePan(r), ov=p&&p.steps;
   r.steps=ov?r._o.steps.map((s,i)=>ov[i]?[s[0],ov[i][0],ov[i][1]]:s):r._o.steps;
 }
+const METRIC_DENSITY=[
+  [/powdered sugar|confectioners/i,120],
+  [/brown sugar/i,215],
+  [/\bsugar\b/i,200],
+  [/\bflour\b/i,120],
+  [/\bbutter\b/i,227,/peanut|apple|cocoa|butternut/i],
+  [/\boats\b/i,90],
+  [/cocoa powder/i,85],
+  [/\brice\b/i,185,/vinegar|cereal|flour|noodle/i],
+  [/cornmeal|masa harina|grits/i,150],
+  [/breadcrumbs/i,110],
+  [/chocolate chips/i,170],
+  [/cheddar|mozzarella|parmigiano|parmesan|pecorino|feta|monterey|cheese/i,115,/cream cheese|sauce/i]
+];
+function metricAmt(x,u,n){
+  if(!x||!u) return null;
+  const gFmt=g=>g>=1000?(Math.round(g/50)/20)+" kg":(g>=25?Math.round(g/5)*5:Math.max(1,Math.round(g)))+" g";
+  const mlFmt=ml=>ml>=1000?(Math.round(ml/50)/20)+" L":(ml>=50?Math.round(ml/5)*5:Math.max(1,Math.round(ml)))+" ml";
+  if(u==="lb") return gFmt(x*453.592);
+  if(u==="oz") return gFmt(x*28.3495);
+  if(u==="fl oz") return mlFmt(x*29.5735);
+  if(u==="stick"||u==="sticks") return gFmt(x*113.4);
+  if(u in VOL){
+    const t=x*VOL[u];
+    if(t<1) return null; // keep fractions like ¼ tsp or ½ tsp natural
+    if(t>=3){
+      for(const [re,gpc,no] of METRIC_DENSITY) if(re.test(n)&&(!no||!no.test(n))) return gFmt((t/48)*gpc);
+    }
+    return mlFmt(t*5);
+  }
+  return null;
+}
 function amounts(r,s){
-  const k=(s||serv)/r.base, m={}, p=(s&&s!==serv)?{}:activePan(r)||{};
+  const k=(s||serv)/r.base, m={}, p=(s&&s!==serv)?{}:activePan(r)||{}, met=me.unit==="metric";
   r.ings.forEach(g=>{
     const [id,a,u,n,o]=g, fixed=p.fixed&&p.fixed[id]!=null, x=fixed?p.fixed[id]:qtyFor(g,k), same=fixed||Math.abs(x-a)<1e-9;
     let amt=same?(fmt(x)+" "+unitLabel(u,x)).trim():scaledAmt(x,u,n), name=(p.names&&p.names[id])||(o&&o.pl&&x>a+1e-9?o.pl:n);
     // bitters: past a few dashes, measure with a spoon (a dash is about 1/8 tsp)
     if(!u&&!same&&/^dash(es)?\s/i.test(n)){ if(x>=8){ amt=scaledAmt(x/8,"tsp",n); name=n.replace(/^dash(es)?\s+/i,""); } else if(x>1.0001) name=n.replace(/^dash\s/i,"dashes "); }
+    else if(met){ const ma=metricAmt(x,u,name); if(ma) amt=ma; }
     m[id]={amt,name};
   });
   return m;
@@ -203,6 +236,17 @@ function renderDetail(){
   document.getElementById("d-serv").textContent=serv;
   document.getElementById("minus").disabled=serv<=1; document.getElementById("plus").disabled=serv>=maxServ(r);
   document.getElementById("d-yield").textContent=serv===r.base?r.yield:(pan&&pan.yield)||(r.kind==="cocktail"?"Makes "+serv+" drinks · scaled from "+r.base:"Scaled from "+r.base+" · pan size and times may change");
+  { const sb=document.getElementById("d-scalebar");
+    if(sb){
+      const half=Math.max(1,Math.round(r.base/2)), dbl=Math.min(maxServ(r),r.base*2), met=me.unit==="metric";
+      const btns=[];
+      if(r.base>1&&half<r.base) btns.push(`<button class="sbtn" type="button" data-scale="${half}" aria-pressed="${serv===half}">½×</button>`);
+      btns.push(`<button class="sbtn" type="button" data-scale="${r.base}" aria-pressed="${serv===r.base}">1×</button>`);
+      if(dbl>r.base) btns.push(`<button class="sbtn" type="button" data-scale="${dbl}" aria-pressed="${serv===dbl}">2×</button>`);
+      btns.push(`<button class="sbtn unit" type="button" id="d-unit" aria-pressed="${met}" aria-label="Switch between US and Metric units">${met?"Metric (g/ml/°C)":"US (cups/°F)"}</button>`);
+      sb.innerHTML=btns.join("");
+    }
+  }
   { const h=document.getElementById("d-steps-hint"), on=perGlass(r); h.hidden=!on; h.textContent=on?"Steps show one drink. The ingredients above are for all "+serv+"; to mix a pitcher, see Party batch in the notes.":""; }
   const SA=stepAmts(r,A);
   document.getElementById("d-ings").innerHTML=ingsHTML(r,A,"i");
@@ -297,12 +341,27 @@ function addPhoto(file){
   img.src=url;
 }
 function fillStep(c,A){
-  return esc(c).replace(/\*\*(.+?)\*\*/g,'<b class="flag">$1</b>').replace(/\{(\d{4})\}/g,(_,id)=>`<b>${esc(A[id].amt)}</b> ${esc(A[id].name.replace(/\s*\([^)]*\)\s*$/,""))}`);
+  let out=esc(c).replace(/\*\*(.+?)\*\*/g,'<b class="flag">$1</b>').replace(/\{(\d{4})\}/g,(_,id)=>`<b>${esc(A[id].amt)}</b> ${esc(A[id].name.replace(/\s*\([^)]*\)\s*$/,""))}`);
+  if(me.unit==="metric") out=out.replace(/\b(\d{3})\s*°\s*F\b/g,(_,f)=>{ const fv=+f, cv=(fv-32)*5/9; return (fv>=250?Math.round(cv/5)*5:Math.round(cv))+"°C"; });
+  return out;
+}
+function isBuyingOne(kItem){
+  if(cur&&inPlan(cur.id)) return true;
+  const target=stNorm(nice(kItem));
+  return extras.some(x=>stNorm(x.txt)===target||extraKey(x)===kItem);
 }
 function ingsHTML(r,A,pre){
   const H=haveSet();
   return r.ings.map(([id,,,n])=>{ const key=r.id+id, hk=homeKey(n), f=hk&&filledBy(hk,H), miss=hk&&!f, o=miss&&isOpt(n);
-    const pill=miss?`<button class="needpill${o?" opt":""}" data-gotit="${esc(itemOf(hk))}" aria-label="Missing: ${esc(nice(hk))}${o?" (optional)":""}. Tap to mark it as at home">Missing</button>`:"";
+    let pill="";
+    if(miss){
+      const kItem=itemOf(hk), gotBtn=`<button class="needpill${o?" opt":""}" data-gotit="${esc(kItem)}" aria-label="Missing: ${esc(nice(hk))}${o?" (optional)":""}. Tap to mark it as at home">Missing</button>`;
+      if(pre==="i"){
+        const bought=isBuyingOne(kItem);
+        const buyBtn=`<button class="needpill buy${bought?" on":""}" data-buyone="${esc(kItem)}" aria-pressed="${bought}" aria-label="${bought?"Remove "+esc(nice(kItem))+" from shopping list":"Add "+esc(nice(kItem))+" to shopping list"}">${bought?"✓ On list":"+ Buy"}</button>`;
+        pill=`<span class="needacts">${gotBtn}${buyBtn}</span>`;
+      } else pill=gotBtn;
+    }
     const swap=f&&f.swap?`<small class="swapnote">↔ Swap: use ${esc(listOf(f.by))}${f.tip?". "+esc(f.tip):""}</small>`:"";
     const ah=ingAllergenHits(n);
     const aswap=ah.length&&showAllergySwaps?ah.map(h=>`<small class="ap-swapnote">↳ Safe swap (${esc(h.name)}): ${esc(h.swap)}</small>`).join(""):"";
@@ -311,7 +370,30 @@ function ingsHTML(r,A,pre){
 }
 
 /* cooking mode: one step at a time, big text */
-let cookStep=-1, prevAwake=false;
+let cookStep=-1, prevAwake=false, speaking=false;
+function stopRead(){
+  speaking=false;
+  try{ if(typeof speechSynthesis!=="undefined") speechSynthesis.cancel(); }catch(e){}
+  const rb=document.getElementById("c-read");
+  if(rb){ rb.textContent="🔊 Read"; rb.classList.remove("on"); rb.setAttribute("aria-pressed","false"); }
+}
+function toggleReadStep(){
+  if(typeof speechSynthesis==="undefined"||typeof SpeechSynthesisUtterance==="undefined") return;
+  if(speaking){ stopRead(); return; }
+  const t=document.getElementById("c-step")?.textContent||"", body=document.getElementById("c-text")?.textContent||"";
+  const txt=(t&&body?t+". "+body:body||t).trim();
+  if(!txt) return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(txt);
+    u.rate=0.98;
+    u.onend=u.onerror=()=>{ stopRead(); };
+    speaking=true;
+    const rb=document.getElementById("c-read");
+    if(rb){ rb.textContent="⏹ Stop"; rb.classList.add("on"); rb.setAttribute("aria-pressed","true"); }
+    speechSynthesis.speak(u);
+  }catch(e){ stopRead(); }
+}
 function startCook(){
   const n=cur.steps.length; let i=0;
   while(i<n&&checked[cur.id+"s"+i]) i++;
@@ -326,11 +408,13 @@ function startCook(){
   });
 }
 function exitCook(){
+  stopRead();
   stayAwake=prevAwake; awakeMsg="";
   if(!stayAwake&&!activeTimers()) releaseWake();
   show("detail");
 }
 function cookGo(d){
+  stopRead();
   const n=cur.steps.length;
   if(d>0&&cookStep>=0&&cookStep<n){ checked[cur.id+"s"+cookStep]=true; cooked(); }
   cookStep=Math.max(-1,Math.min(n,cookStep+d));
@@ -368,6 +452,8 @@ function renderCook(){
   const up=document.getElementById("c-upnext"), nxt=i<n-1?r.steps[i+1]:null;
   up.hidden=!nxt; up.textContent=nxt?(i<0?"First up: ":"Up next: ")+nxt[0]:"";
   const aw=document.getElementById("c-awake"); aw.hidden=!awakeMsg; aw.textContent=awakeMsg;
+  const rb=document.getElementById("c-read");
+  if(rb){ const canRead=typeof speechSynthesis!=="undefined"&&typeof SpeechSynthesisUtterance!=="undefined"&&i>=0&&i<n; rb.hidden=!canRead; }
   renderTbar();
 }
 

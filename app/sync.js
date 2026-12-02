@@ -1,6 +1,6 @@
 /* Local storage for favorites, shopping list, week plan, notes, ratings, photos, and personal preferences */
 const STORE="recipebox.v1", RSTORE="recipebox.ratings", PSTORE="recipebox.photos", MSTORE="recipebox.me", HOUR=3600e3;
-let fav=[], plan=[], got={}, cookAt=0, notes={}, made={}, ratings={}, have=new Set(), haveInit=false, haveAt={}, week={}, brands=[], hidden=[], sortBy="", photos={}, lastPick=null, extras=[], servs={};
+let fav=[], plan=[], got={}, cookAt=0, notes={}, made={}, ratings={}, have=new Set(), haveInit=false, haveAt={}, customFresh=[], week={}, brands=[], hidden=[], sortBy="", photos={}, lastPick=null, extras=[], servs={};
 let badgeT=null;
 
 const okId=id=>RECIPES.some(r=>r.id===id);
@@ -42,6 +42,7 @@ function applySaved(s){
     haveAt[k]=rec;
   }
   if(typeof SHELF!=="undefined"){ const now=Date.now(); for(const k of have) if(SHELF[k]&&!haveAt[k]) haveAt[k]={t:now}; }
+  customFresh=Array.isArray(s.customFresh)?s.customFresh.filter(x=>x&&typeof x.id==="string"&&/^[a-z0-9]{1,24}$/.test(x.id)&&typeof x.name==="string"&&x.name.trim()&&typeof x.t==="number").slice(0,30).map(x=>({id:x.id,name:x.name.trim().slice(0,40),t:x.t,d:Math.max(1,Math.min(60,Math.round(+x.d)||3)),...(x.f?{f:1}:{})})):[];
   if(Array.isArray(s.hidden)) hidden=s.hidden.filter(ok);
   if(Array.isArray(s.brands)) brands=s.brands.filter(x=>x&&typeof x.i==="string"&&typeof x.b==="string"&&typeof x.t==="number");
   if(s.week&&typeof s.week==="object"){
@@ -91,7 +92,7 @@ function saveLocal(){
   const tm={};
   for(const k in timers){ const T=timers[k]; if(T.running||T.ringing||T.left<T.total) tm[k]=T; }
   try{
-    localStorage.setItem(STORE,JSON.stringify({fav,plan,got,cookAt,checked,timers:tm,notes,made,have:[...have],haveInit,haveAt,week,brands,hidden,extras,servs}));
+    localStorage.setItem(STORE,JSON.stringify({fav,plan,got,cookAt,checked,timers:tm,notes,made,have:[...have],haveInit,haveAt,customFresh,week,brands,hidden,extras,servs}));
     localStorage.setItem(RSTORE,JSON.stringify(ratings));
   }catch(e){}
 }
@@ -146,7 +147,7 @@ const normDoc=d=>{
 /* personal preferences: calorie/protein goal, display theme (auto/light/dark), look, per-recipe portion, and custom allergy profile */
 const VALID_ALLERGY_IDS=new Set(ALLERGEN_CATALOG.map(a=>a.id));
 const defaultAllergy=()=>({on:[...DEFAULT_ALLERGY_IDS],custom:[],hide:true});
-let me={goal:0,pgoal:0,show:true,look:"editorial",theme:"auto",por:{},allergy:defaultAllergy()}, goalEdit=false, goalMsg="";
+let me={goal:0,pgoal:0,show:true,look:"editorial",theme:"auto",unit:"us",por:{},allergy:defaultAllergy()}, goalEdit=false, goalMsg="";
 let _allergyCache=new Map(), _allergySig="";
 function allergySig(){ const a=me.allergy||defaultAllergy(); return a.on.join(",")+"|"+a.custom.join(",")+"|"+(a.hide?1:0); }
 function clearAllergenCache(){ _allergyCache.clear(); _allergySig=""; }
@@ -230,7 +231,8 @@ function setMe(d){
   d=isObj(d)?d:{}; const por={};
   if(isObj(d.por)) for(const k in d.por){ const v=Math.round(+d.por[k]*2)/2; if(v>=.5&&v<=4&&v!==1) por[k]=v; }
   const theme=d.theme==="light"||d.theme==="dark"?d.theme:"auto";
-  me={goal:Math.round(+d.goal)||0,pgoal:Math.round(+d.pgoal)||0,show:d.show!==false,look:LOOKS.some(l=>l.id===d.look)?d.look:"editorial",theme,por,allergy:normAllergy(d.allergy)};
+  const unit=d.unit==="metric"?"metric":"us";
+  me={goal:Math.round(+d.goal)||0,pgoal:Math.round(+d.pgoal)||0,show:d.show!==false,look:LOOKS.some(l=>l.id===d.look)?d.look:"editorial",theme,unit,por,allergy:normAllergy(d.allergy)};
   clearAllergenCache();
   applyLook();
 }
