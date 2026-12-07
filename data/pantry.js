@@ -14,7 +14,7 @@
    AISLE    items the category rules in data/shopping.js put in the wrong place.
 
    Before adding a pair, check it against the allergy rules in data/safety.js (ASK_RULES). Only pair things that are
-   already ingredients in this box, and never pair across one of her allergens: Egg-Free Mayo is never store mayo.
+   already ingredients in this box, and never pair across one of the household's allergens: Egg-Free Mayo is never store mayo.
    A stand-in's own label check is added to Before you cook on the recipe. */
 
 const SAME={
@@ -34,7 +34,7 @@ const SAME={
  "apple":"apples","Pink Lady apple":"apples",
  "ears corn":"ears of corn",
  "shredded carrots":"carrot",
- "parsley or cilantro":"parsley","parsley leaves":"parsley", // no recipe uses cilantro now (it tastes like soap to her); an old tick on this line is parsley
+ "parsley or cilantro":"parsley","parsley leaves":"parsley", // no recipe uses cilantro now (it tastes like soap); an old tick on this line is parsley
  // meat
  "beef stew meat":"beef chuck","boneless beef chuck roast":"beef chuck",
  "boneless rib-eye steak":"ribeye steak",
@@ -110,7 +110,7 @@ const STANDIN={
  "flank steak":["sirloin steak","ribeye steak"],
  "pork tenderloin":["pork chop"],
  "ham":["fully cooked spiral-cut ham"],
- // broth: bouillon cubes are fine for her, and the recipes say how many
+ // broth: bouillon cubes are fine for the household's allergies, and the recipes say how many
  "low-sodium chicken broth":["bouillon cube"],
  "turkey stock":["bouillon cube"],
  // dairy and fats
@@ -142,7 +142,7 @@ const STANDIN={
  "cayenne pepper":["red pepper flakes"], "red pepper flakes":["cayenne pepper"],
  "dried basil":["dried oregano or Italian seasoning"],
  "dried marjoram":["dried oregano or Italian seasoning"],
- "ground allspice":[["ground cinnamon","ground nutmeg","ground cloves"]], // the swap our Check with her note gives
+ "ground allspice":[["ground cinnamon","ground nutmeg","ground cloves"]], // the swap the check-first note gives
  "graham crackers":["shortbread cookies"],
  "pure maple syrup":["honey"],
  // vinegar
