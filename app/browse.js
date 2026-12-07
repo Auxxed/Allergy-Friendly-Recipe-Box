@@ -33,39 +33,59 @@ const DATEF=[new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"}),ne
 function shortDate(ts){ const d=new Date(ts); return DATEF[d.getFullYear()===new Date().getFullYear()?0:1].format(d); }
 // search matches titles, cuisines, sections and ingredients, ignores accents (jalapeno finds jalapeño),
 // and lets a plural find the singular (potatoes finds potato)
-const fold=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
-const HAY={};
+const _NON_ASCII=/[^\x00-\x7f]/;
+const fold=s=>{ const t=String(s==null?"":s); return _NON_ASCII.test(t)?t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase():t.toLowerCase(); };
+const HAY=Object.create(null), TITLE_FOLD=Object.create(null);
+const titleFold=r=>TITLE_FOLD[r.id]||(TITLE_FOLD[r.id]=fold(r.title));
 const hay=r=>HAY[r.id]||(HAY[r.id]=fold([r.title,r.cuisine||"",MEAL_LABEL[r.kind]||"",...(r.also||[]).map(a=>MEAL_LABEL[a]||""),...MEALS.filter(([k])=>inSec(r,k)).map(m=>m[1]),SUB[r.id]||"",r.lite||isLight(r)?"lighter healthy":"",...r.ings.map(i=>i[3])].join(" ")));
 const hit=(h,w)=>h.includes(w)||(w.length>4&&w.endsWith("es")&&h.includes(w.slice(0,-2)))||(w.length>3&&w.endsWith("s")&&h.includes(w.slice(0,-1)));
 /* search: a word counts if it's in the name, the ingredients and sections, or what the description and our notes say.
    Filler words are dropped, and a word nothing contains is read as the closest word in the box, so "parmesean" finds parmesan */
 const NOISE=new Set("a an and the of with for that this thing things recipe recipes some my our".split(" "));
-const DESC={}, more=r=>(DESC[r.id]||(DESC[r.id]=fold(r.desc||"")))+" "+(notes[r.id]?fold(notes[r.id]):"");
-let VOCAB=null;
+const DESC=Object.create(null), more=r=>(DESC[r.id]||(DESC[r.id]=fold(r.desc||"")))+(notes[r.id]?" "+fold(notes[r.id]):"");
+let VOCAB=null, VOCAB_BY_FIRST=null;
 function vocab(){
-  if(!VOCAB){ VOCAB=new Map(); for(const r of RECIPES) for(const w of (hay(r)+" "+fold(r.desc||"")).split(/[^a-z]+/)) if(w.length>3) VOCAB.set(w,(VOCAB.get(w)||0)+1); }
+  if(!VOCAB){
+    VOCAB=new Map(); VOCAB_BY_FIRST=Object.create(null);
+    for(const r of RECIPES) for(const w of (hay(r)+" "+fold(r.desc||"")).split(/[^a-z]+/)) if(w.length>3) VOCAB.set(w,(VOCAB.get(w)||0)+1);
+    for(const [v,n] of VOCAB){ const c=v[0]; (VOCAB_BY_FIRST[c]||(VOCAB_BY_FIRST[c]=[])).push([v,n]); }
+  }
   return VOCAB;
 }
+// Reusable flat row buffers for Damerau-Levenshtein (zero per-row allocations)
+let _edP2=new Int32Array(64), _edP=new Int32Array(64), _edC=new Int32Array(64);
 // how many edits apart two words are (swapping two letters counts as one), or 9 when it's more than max
 function edits(a,b,max){
-  if(Math.abs(a.length-b.length)>max) return 9;
-  let p2=null, p=Array.from({length:b.length+1},(_,j)=>j);
-  for(let i=1;i<=a.length;i++){
-    const c=[i]; let low=i;
-    for(let j=1;j<=b.length;j++){
-      let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));
-      if(p2&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,p2[j-2]+1);
+  const la=a.length, lb=b.length;
+  if(Math.abs(la-lb)>max) return 9;
+  if(lb+1>_edP.length){ const sz=lb+16; _edP2=new Int32Array(sz); _edP=new Int32Array(sz); _edC=new Int32Array(sz); }
+  let p2=_edP2, p=_edP, c=_edC;
+  for(let j=0;j<=lb;j++) p[j]=j;
+  let hasP2=false;
+  for(let i=1;i<=la;i++){
+    c[0]=i; let low=i;
+    const ai=a.charCodeAt(i-1), ai2=i>1?a.charCodeAt(i-2):0;
+    for(let j=1;j<=lb;j++){
+      const bj=b.charCodeAt(j-1);
+      let v=p[j]+1;
+      const ins=c[j-1]+1; if(ins<v) v=ins;
+      const sub=p[j-1]+(ai===bj?0:1); if(sub<v) v=sub;
+      if(hasP2&&j>1&&ai===b.charCodeAt(j-2)&&ai2===bj){ const tr=p2[j-2]+1; if(tr<v) v=tr; }
       c[j]=v; if(v<low) low=v;
     }
     if(low>max) return 9;
-    p2=p; p=c;
+    const tmp=p2; p2=p; p=c; c=tmp; hasP2=true;
   }
-  return p[b.length];
+  return p[lb];
 }
 function closest(w){
+  if(!w) return null;
+  vocab();
+  const bucket=VOCAB_BY_FIRST[w[0]];
+  if(!bucket) return null;
   const max=w.length>7?2:1; let best=null, bd=max+1, bn=0;
   // a typo keeps its first letter: without that "dairy" turns into "airy" and "wheat" into "heat"
-  for(const [v,n] of vocab()){ if(v[0]!==w[0]) continue; const d=edits(w,v,max); if(d>max) continue; if(d<bd||(d===bd&&n>bn)){ best=v; bd=d; bn=n; } }
+  for(let i=0;i<bucket.length;i++){ const v=bucket[i][0], n=bucket[i][1]; const d=edits(w,v,max); if(d>max) continue; if(d<bd||(d===bd&&n>bn)){ best=v; bd=d; bn=n; } }
   return best;
 }
 /* other names people type for things in the box, swapped in before typo-fixing */
@@ -84,7 +104,7 @@ const fixedNote=(S,typed)=>S.changed?`<p class="footnote">No exact match for “
 // a short word only counts at the start of a word, so "ham" finds ham but not graham crackers
 const found=(h,w)=>w.length>3?hit(h,w):(" "+h.replace(/[^a-z0-9]+/g," ")).includes(" "+w);
 // 0: in the name, 1: in the ingredients or sections, 2: only the description or our notes, -1: no match
-const wordTier=(r,w)=>found(fold(r.title),w)?0:found(hay(r),w)?1:found(more(r),w)?2:-1;
+const wordTier=(r,w)=>found(titleFold(r),w)?0:found(hay(r),w)?1:found(more(r),w)?2:-1;
 function matchTier(r,words){ let t=0; for(const w of words){ const v=wordTier(r,w); if(v<0) return -1; if(v>t) t=v; } return t; }
 function narrowPool(){
   const words=searchWords(q).words;

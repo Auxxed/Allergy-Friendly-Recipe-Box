@@ -54,16 +54,43 @@ The user currently has NO active food allergies selected in their profile, so he
   return lines.join("\n");
 }
 
+function _isPrivateIPv4(h) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (!m) return false;
+  const a = +m[1], b = +m[2], c = +m[3], d = +m[4];
+  if (a > 255 || b > 255 || c > 255 || d > 255) return true;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
 function isPrivateHost(host) {
-  const h = String(host || "").toLowerCase().replace(/^\[|\]$/g, "");
-  if (!h || h === "localhost" || h.endsWith(".local") || h.endsWith(".internal")) return true;
-  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return true;
-  if (h === "::1" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80")) return true;
+  const h = String(host || "").toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (!h || h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  if (/^\d+$/.test(h) || /^0x[0-9a-f]+$/.test(h)) return true; // integer / hex IPv4 shorthand
+  if (_isPrivateIPv4(h)) return true;
+  // IPv4-mapped IPv6: ::ffff:a.b.c.d or URL-normalized ::ffff:xxxx:yyyy
+  const mappedDec = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(h);
+  if (mappedDec) return _isPrivateIPv4(mappedDec[1]);
+  const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(h);
+  if (mappedHex) {
+    const hi = parseInt(mappedHex[1], 16), lo = parseInt(mappedHex[2], 16);
+    return _isPrivateIPv4(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+  }
+  if (h === "::" || h === "::1" || /^0{0,4}(:0{0,4})*:0{0,3}[01]$/.test(h)) return true;
+  if (/^(fc|fd|fe[89ab])[0-9a-f]{0,2}:/.test(h)) return true;
   return false;
 }
 
 function checkRate(ip) {
   const now = Date.now(), slot = RATE.get(ip);
+  if (RATE.size > 500) {
+    for (const [k, v] of RATE) if (now > v.reset) RATE.delete(k);
+  }
   if (!slot || now > slot.reset) {
     RATE.set(ip, { n: 1, reset: now + 10 * 60 * 1000 });
     return true;
@@ -73,11 +100,20 @@ function checkRate(ip) {
   return true;
 }
 
+const MAX_BODY_BYTES = 512 * 1024;
 async function readBody(req) {
   if (req.body && typeof req.body === "object") return req.body;
-  if (typeof req.body === "string") return JSON.parse(req.body || "{}");
+  if (typeof req.body === "string") {
+    if (req.body.length > MAX_BODY_BYTES) throw new Error("Request too large");
+    return JSON.parse(req.body || "{}");
+  }
   const chunks = [];
-  for await (const c of req) chunks.push(c);
+  let total = 0;
+  for await (const c of req) {
+    total += c.length;
+    if (total > MAX_BODY_BYTES) throw new Error("Request too large");
+    chunks.push(c);
+  }
   const raw = Buffer.concat(chunks).toString("utf8");
   return raw ? JSON.parse(raw) : {};
 }
@@ -103,7 +139,7 @@ function extractRecipeFromHTML(html) {
       const rec = findRecipe(json);
       if (rec) {
         const steps = Array.isArray(rec.recipeInstructions)
-          ? rec.recipeInstructions.flatMap((s) => typeof s === "string" ? [s] : Array.isArray(s.itemListElement) ? s.itemListElement.map((x) => x.text || x.name || "") : [s.text || s.name || ""]).filter(Boolean)
+          ? rec.recipeInstructions.flatMap((s) => !s ? [] : typeof s === "string" ? [s] : Array.isArray(s.itemListElement) ? s.itemListElement.map((x) => (x && (x.text || x.name)) || "") : [s.text || s.name || ""]).filter(Boolean)
           : typeof rec.recipeInstructions === "string" ? [rec.recipeInstructions] : [];
         return {
           title: rec.name || "",
@@ -143,20 +179,30 @@ function extractRecipeFromHTML(html) {
 async function fetchRecipeURL(rawUrl) {
   let u;
   try { u = new URL(rawUrl); } catch (e) { throw new Error("Please enter a valid http:// or https:// link."); }
-  if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("Only http:// and https:// recipe links are supported.");
-  if (isPrivateHost(u.hostname)) throw new Error("That link cannot be fetched.");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8500);
   try {
-    const r = await fetch(u.toString(), {
-      signal: ctrl.signal,
-      redirect: "follow",
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9"
+    let r;
+    for (let hop = 0; hop <= 5; hop++) {
+      if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("Only http:// and https:// recipe links are supported.");
+      if (isPrivateHost(u.hostname)) throw new Error("That link cannot be fetched.");
+      r = await fetch(u.toString(), {
+        signal: ctrl.signal,
+        redirect: "manual",
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9"
+        }
+      });
+      if (r.status >= 300 && r.status < 400) {
+        const loc = r.headers.get("location");
+        if (!loc || hop === 5) throw new Error("That link redirected too many times.");
+        u = new URL(loc, u);
+        continue;
       }
-    });
+      break;
+    }
     if (!r.ok) throw new Error(`That website blocked automatic reading (HTTP ${r.status}). Copy & paste the recipe text below instead!`);
     const html = (await r.text()).slice(0, 500000);
     const out = extractRecipeFromHTML(html);
