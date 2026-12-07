@@ -28,7 +28,7 @@ const MEAL_LABEL={simple:"Simple",cocktail:"Cocktail",breakfast:"Breakfast",lunc
 const SUBS=["Chicken","Pork","Beef","Turkey","Pasta","Wings","Pizza"];
 
 const nut=r=>r&&NUTRI[r.id]||null;
-// lighter picks are real meals only: [most calories, least protein] per serving, so a pick still keeps her full.
+// lighter picks are real meals only: [most calories, least protein] per serving, so a pick still stays filling.
 // Fried food, treats, drinks, snacks and sauces never count, however low their calories.
 const LIGHT_RULES={breakfast:[400,15],main:[550,20],side:[150,0]};
 const isFried=r=>r.ings.some(i=>/for (deep[- ])?frying/i.test(i[3]));

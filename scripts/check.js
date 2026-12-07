@@ -64,7 +64,7 @@ const AVOID = [
   [/\bfish\b|anchov|bass\b|salmon|tuna|cod\b|tilapia|worcestershire/i, "fish"],
   [/strawberr|blueberr|raspberr|blackberr|cranberr|\bberr(y|ies)\b/i, "berries"],
   [/shrimp|prawn|crab|lobster|clam|oyster|scallop|squid|mussel/i, "shellfish"],
-  [/cilantro/i, "cilantro (soap gene)"],
+  [/cilantro/i, "fresh cilantro"],
 ];
 const OK_WORDS = /eggplant/i;
 const strip = (s) => s.replace(/\b[a-z]+-free(\s+[a-z]+)?/gi, ""); // "sesame-free soy sauce", "egg-free noodles" are the safe versions
@@ -86,7 +86,7 @@ for (const [k, subs] of Object.entries(STANDIN)) {
 console.log(`${R.length} recipes, ${ids.size} unique ids, ${order.length} data files`);
 if (hits.length) {
   bad += hits.length;
-  console.log(`\n${hits.length} ingredient(s) look like something she can't have:`);
+  console.log(`\n${hits.length} ingredient(s) look like something on the avoid list:`);
   for (const h of hits) console.log("  ✗ " + h);
   console.log("  Swap them for a safe ingredient. Only if one is truly a false alarm (checked against data/safety.js), add the word to OK_WORDS in this script.");
 }

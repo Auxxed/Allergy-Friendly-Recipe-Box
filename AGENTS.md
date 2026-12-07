@@ -1,10 +1,10 @@
-# Our Recipe Box: instructions for AI helpers
+# Allergy-Friendly Recipe Box: instructions for AI helpers
 
 Read this whole file before changing anything. It applies to every AI that works on this project (Grok, Claude, Codex, Cursor, anything else).
 
 ## What this is
 
-A phone-first recipe app for a couple. Every recipe is built around her food allergies. It is a plain static website: no framework, no build step, no package installs. Open `index.html` and it runs.
+A phone-first recipe app. Every built-in recipe is written around the household's food allergies. It is a plain static website: no framework, no build step, no package installs. Open `index.html` and it runs.
 
 It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 
@@ -19,7 +19,7 @@ It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 
 | Path | What's in it |
 |---|---|
-| `data/safety.js` | **Her allergy and avoid rules. The source of truth. Read it before any recipe change.** Also store-bought label warnings and the allergy guide. |
+| `data/safety.js` | **The household allergy and avoid rules. The source of truth. Read it before any recipe change.** Also store-bought label warnings and the allergy guide. |
 | `data/recipes-1.js` … `recipes-8.js`, `additions.js`, `staples.js`, `thanksgiving.js`, `holidays.js` | Recipes |
 | `data/lighter.js` | Lighter versions of existing recipes |
 | `data/recipe-info.js` | Per-recipe extras keyed by recipe id: `ICONS` (emoji), `NUTRI` ([calories, protein g] per serving), `SUB` (group like "Chicken"), `SERV` |
@@ -36,8 +36,8 @@ To find a recipe, search for its id or title across `data/` instead of reading e
 
 ## Food safety rules (never bend these)
 
-1. **Never add an ingredient that `data/safety.js` says to avoid.** Read its `ASK_RULES` and `GUIDE` first. In short: no eggs, peas or pea protein, coconut, peanuts or tree nuts, sunflower, sesame, fish, berries or shellfish. Apples only peeled and fully cooked. Things marked "check with her" (mustard, allspice, lentils, chickpeas, raisins, raw peaches) must be flagged in the recipe with a safe option.
-2. **No fresh cilantro, ever, not even as a garnish.** She has the soap gene. Use fresh parsley or leave it out. Ground coriander, adobo and sazón are fine.
+1. **Never add an ingredient that `data/safety.js` says to avoid.** Read its `ASK_RULES` and `GUIDE` first. In short: no eggs, peas or pea protein, coconut, peanuts or tree nuts, sunflower, sesame, fish, berries or shellfish. Apples only peeled and fully cooked. Things marked "check first" (mustard, allspice, lentils, chickpeas, raisins, raw peaches) must be flagged in the recipe with a safe option.
+2. **No fresh cilantro, ever, not even as a garnish.** It tastes like soap. Use fresh parsley or leave it out. Ground coriander, adobo and sazón are fine.
 3. Store-bought items that can hide allergens (mayo, bread, tortillas, chocolate chips, soy sauce, broth, spice blends) must name the safe version, like "egg-free mayo" or "soy sauce, sesame-free".
 4. Substitutions in `data/pantry.js` must never swap a safe item for an unsafe one.
 5. Meals are regular meals with vegetables mixed in, not vegetable-focused dishes.
@@ -73,7 +73,7 @@ Favorites, shopping-list ticks, notes, photos, pantry and plans are saved in the
 node scripts/check.js
 ```
 
-It checks that every file parses, that the data files load in page order, that recipe ids are unique, that every `{0001}` in a step points at a real ingredient, and it fails on any ingredient that looks like one of her allergens or cilantro. Fix anything it reports. Never edit the check just to make it pass. To see the page, run `python3 -m http.server` in this folder and open http://localhost:8000.
+It checks that every file parses, that the data files load in page order, that recipe ids are unique, that every `{0001}` in a step points at a real ingredient, and it fails on any ingredient that looks like one of the household's allergens or cilantro. Fix anything it reports. Never edit the check just to make it pass. To see the page, run `python3 -m http.server` in this folder and open http://localhost:8000.
 
 Also look at your diff: only the lines you meant to change should change.
 
