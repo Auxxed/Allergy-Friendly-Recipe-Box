@@ -37,6 +37,7 @@ const LITE_OF={}; for(const r of RECIPES) if(r.lite) LITE_OF[r.lite]=r.id;
 const NUMF=new Intl.NumberFormat(), kcal=n=>NUMF.format(Math.round(n));
 const FR=[[0,""],[1/8,"⅛"],[1/4,"¼"],[1/3,"⅓"],[3/8,"⅜"],[1/2,"½"],[5/8,"⅝"],[2/3,"⅔"],[3/4,"¾"],[7/8,"⅞"],[1,""]];
 function fmt(x){
+  if(!Number.isFinite(x)||x<=0) return "0";
   let w=Math.floor(x+1e-9), f=x-w, best=FR[0];
   for(const c of FR) if(Math.abs(c[0]-f)<Math.abs(best[0]-f)) best=c;
   if(best[0]===1){w+=1;best=FR[0];}
@@ -52,8 +53,8 @@ function unitLabel(u,x){
   if(x>1.0001){ if(u==="cup") return "cups"; if(u==="pinch") return "pinches"; }
   return u;
 }
-const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const clock=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clock=s=>{ const n=Math.max(0,Math.floor(Number(s)||0)); return Math.floor(n/60)+":"+String(n%60).padStart(2,"0"); };
 const MAXS=24; // most servings on the recipe page; the shopping list and the week stop at planMax
 const maxServ=r=>r&&r.kind==="cocktail"?Math.max(60,r.base*8):MAXS;
 const planMax=r=>r?Math.max(maxServ(r),r.base*4):MAXS;
