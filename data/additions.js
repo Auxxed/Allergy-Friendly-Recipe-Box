@@ -240,6 +240,26 @@ RECIPES.push(
   notes:["Adobo is salty, so there's no extra salt here. Taste the onions before adding any.","Thicker chops work too. Sear ¾–1 inch chops about 4–5 minutes per side, until they reach 145°F.","Don't marinate longer than 4 hours. The vinegar starts to make the meat mushy.","Serve with white rice and Habichuelas Guisadas for the classic plate. Bannann Peze are great with them too. They're made just like tostones."]},
 
 { id:"buffalo-chicken-pizza", kind:"dinner", also:["gameday"], title:"Buffalo Chicken Pizza", base:4,
+  optsLabel:"Base sauce",
+  opts:[
+    { id:"ranch", n:"Ranch" },
+    { id:"garlic-butter", n:"Garlic butter",
+      desc:"Store-bought pizza dough baked crisp with a rich garlic butter base, tender skillet-seared buffalo chicken, melty mozzarella and sharp cheddar, finished with green onions and a brush of garlic butter on the crust.",
+      nutri:[765,47],
+      ings:[
+        ["0006",1,"tbsp","olive oil (for the chicken)"],
+        ["0009",3,"tbsp","butter, melted (for the garlic butter base)"],
+        ["0015",2,"","garlic cloves, minced (for the base)"],
+        ["0016",1,"tbsp","fresh parsley, finely chopped (optional, or ½ tsp dried oregano)"]
+      ],
+      steps:{
+        1:["Cook the chicken","Pat {0002} dry and toss with {0003}, {0004} and half of {0005}. Heat {0006} in a large skillet over medium-high heat and sear the chicken until browned and 165°F inside, about 5–6 minutes.",330],
+        3:["Shape and brush the dough","Dust a sheet of parchment paper with {0014}. Stretch or press the dough into a 12-to-14-inch round (or a rectangle to fit your sheet pan), leaving a slightly thicker rim. Stir {0009}, {0015} and {0016} if using in a small bowl, and brush two-thirds of it over the dough and outer rim.",0],
+        4:["Build the pizza","Scatter half of {0010} over the garlic butter base, pile on the buffalo chicken and any sauce from the pan, add {0012} if using, and finish with the rest of {0010} and all of {0011}.",0],
+        6:["Rest and finish","Let the pizza rest for 2 minutes so the cheese sets, then brush the hot crust edge with the remaining garlic butter, scatter {0013} over the top, slice into 8 pieces and serve.",120]
+      }
+    }
+  ],
   yield:"1 twelve-to-fourteen-inch pizza, 8 slices", time:"30 min",
   desc:"Store-bought pizza dough baked crisp with a cool egg-free ranch base, tender skillet-seared buffalo chicken, melty mozzarella and sharp cheddar, finished with green onions and a ranch drizzle.",
   ings:[["0001",1,"lb","pizza dough, store-bought (egg-free, sesame-free), at room temperature"],["0002",1,"lb","boneless skinless chicken breasts, cut into ½-inch pieces"],["0003",.5,"tsp","salt"],["0004",.25,"tsp","black pepper"],["0005",.5,"tsp","garlic powder"],["0006",1.5,"tbsp","olive oil, divided"],["0007",2,"tbsp","butter"],["0008",.33,"cup","cayenne pepper hot sauce (such as Frank's RedHot Original)"],["0009",.5,"cup","ranch-style dressing, divided"],["0010",1.5,"cup","shredded mozzarella"],["0011",.5,"cup","shredded cheddar"],["0012",.5,"","small red onion, thinly sliced (optional)"],["0013",2,"","green onions, sliced"],["0014",2,"tbsp","all-purpose flour (for dusting)"]],
@@ -250,7 +270,7 @@ RECIPES.push(
   ["Build the pizza","Spread half of {0009} in a thin, even layer over the dough, staying inside the rim. Scatter half of {0010} over the ranch, pile on the buffalo chicken and any sauce from the pan, add {0012} if using, and finish with the rest of {0010} and all of {0011}.",0],
   ["Bake","Slide the pizza on its parchment onto the hot sheet pan or stone and bake until the crust is deeply golden and the cheese is bubbling and browned in spots, about 12–14 minutes.",780],
   ["Rest and drizzle","Let the pizza rest for 2 minutes so the cheese sets, then drizzle with the rest of {0009}, scatter {0013} over the top, slice into 8 pieces and serve.",120]],
-  notes:["Bottled ranch and blue cheese dressings usually contain egg. Make a batch of our Ranch-Style Dressing in Sauces & basics ahead — or in a pinch, whisk ¼ cup sour cream, 2 tablespoons milk, ½ teaspoon lemon juice, ¼ teaspoon garlic powder, ¼ teaspoon dried dill and a pinch of salt.","Already have cooked or leftover shredded chicken? Skip searing — just warm the butter, hot sauce and garlic powder in a pan and toss about 2 cups of cooked chicken right in.","Check store-bought pizza dough for egg, sesame, seeds and sunflower or \"vegetable\" oil blends. Plain bakery or refrigerated dough is usually just flour, water, yeast, salt and olive oil, or use half a batch of our Pizza Night dough.","Putting half the mozzarella underneath the chicken protects the crust from turning soggy and locks the toppings to every slice.","Want it spicier? Add an extra drizzle of hot sauce or a pinch of cayenne right after it comes out of the oven. Milder? Add an extra tablespoon of butter to the buffalo sauce."]}
+  notes:["Use the Base sauce buttons above to switch between our egg-free Ranch base and a rich Garlic butter base (which also updates the steps and shopping list).","Bottled ranch and blue cheese dressings usually contain egg. For the Ranch version, make a batch of our Ranch-Style Dressing in Sauces & basics ahead — or in a pinch, whisk ¼ cup sour cream, 2 tablespoons milk, ½ teaspoon lemon juice, ¼ teaspoon garlic powder, ¼ teaspoon dried dill and a pinch of salt.","Already have cooked or leftover shredded chicken? Skip searing — just warm the butter, hot sauce and garlic powder in a pan and toss about 2 cups of cooked chicken right in.","Check store-bought pizza dough for egg, sesame, seeds and sunflower or \"vegetable\" oil blends. Plain bakery or refrigerated dough is usually just flour, water, yeast, salt and olive oil, or use half a batch of our Pizza Night dough.","Putting half the mozzarella underneath the chicken protects the crust from turning soggy and locks the toppings to every slice.","Want it spicier? Add an extra drizzle of hot sauce or a pinch of cayenne right after it comes out of the oven. Milder? Add an extra tablespoon of butter to the buffalo sauce."]}
 );
 NUTRI["haitian-epis-pork-chops"]=[401,37];
 SERV["haitian-epis-pork-chops"]="1 chop with sòs and pikliz (without rice)";

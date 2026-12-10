@@ -480,6 +480,7 @@ document.addEventListener("click",e=>{
   else if(b.id==="pa-all") putAway(true);
   else if(b.id==="l-clear"){ const prev={plan,got,extras}; plan=[]; got={}; extras=[]; save(); badge(); renderShop();
     toast("Cleared the shopping list","Undo",()=>{ plan=[...prev.plan,...plan.filter(p=>!prev.plan.some(x=>x.id===p.id))]; got={...prev.got,...got}; extras=[...prev.extras,...extras]; save(); badge(); if(view==="list") renderShop(); }); }
+  else if(b.dataset.opt!==undefined&&cur&&cur.opts){ setOpt(cur,b.dataset.opt); }
   else if(b.dataset.pan!==undefined&&cur&&cur.pans){ const p=cur.pans[+b.dataset.pan]; if(p) setServ(Math.min(maxServ(cur),Math.max(1,Math.round(cur.base*p.k)))); }
   else if(b.id==="minus"&&serv>1) setServ(serv-1);
   else if(b.id==="plus"&&serv<maxServ(cur)) setServ(serv+1);

@@ -48,6 +48,11 @@ for (const r of R) {
   const ingIds = new Set((r.ings || []).map((i) => i[0]));
   for (const s of r.steps || []) for (const m of String(s[1]).matchAll(/\{(\d{4})\}/g)) if (!ingIds.has(m[1])) fail(`${r.id}: step "${s[0]}" uses {${m[1]}} but there's no such ingredient`);
   for (const p of r.pans || []) for (const s of Object.values(p.steps || {})) if (s) for (const m of String(s[0]).matchAll(/\{(\d{4})\}/g)) if (!ingIds.has(m[1])) fail(`${r.id}: pan "${p.n}" uses {${m[1]}} but there's no such ingredient`);
+  for (const o of r.opts || []) {
+    const oIds = new Set([...ingIds, ...(o.ings || []).map((i) => i[0])]);
+    for (const d of o.drop || []) oIds.delete(d);
+    for (const s of Object.values(o.steps || {})) if (s) for (const m of String(s[1]).matchAll(/\{(\d{4})\}/g)) if (!oIds.has(m[1])) fail(`${r.id}: option "${o.n}" uses {${m[1]}} but there's no such ingredient`);
+  }
   if (!ICONS[r.id]) fail(`${r.id}: missing emoji in ICONS (data/recipe-info.js)`);
   if (!Array.isArray(NUTRI[r.id]) || NUTRI[r.id].length !== 2) fail(`${r.id}: missing [calories, protein] in NUTRI (data/recipe-info.js)`);
   if (!SERV[r.id]) fail(`${r.id}: missing serving size in SERV (data/recipe-info.js)`);
@@ -69,7 +74,7 @@ const AVOID = [
 const OK_WORDS = /eggplant/i;
 const strip = (s) => s.replace(/\b[a-z]+-free(\s+[a-z]+)?/gi, ""); // "sesame-free soy sauce", "egg-free noodles" are the safe versions
 const hits = [];
-for (const r of R) for (const i of r.ings || []) {
+for (const r of R) for (const i of [...(r.ings || []), ...(r.opts || []).flatMap((o) => o.ings || [])]) {
   const name = String(i[3] || ""), test = strip(name);
   if (/\bsoy sauce\b/i.test(name) && !/sesame-free/i.test(name)) fail(`${r.id}: "${name}" must specify sesame-free`);
   if (OK_WORDS.test(test)) continue;

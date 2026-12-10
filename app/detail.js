@@ -69,6 +69,41 @@ function syncPan(r){
   const p=activePan(r), ov=p&&p.steps;
   r.steps=ov?r._o.steps.map((s,i)=>ov[i]?[s[0],ov[i][0],ov[i][1]]:s):r._o.steps;
 }
+/* recipe options: a recipe with `opts` gets a pill switcher (e.g. Base sauce: Ranch vs. Garlic butter).
+   Switching updates the recipe's ingredients, steps, description, nutrition, tools, pantry index and shopping list. */
+const OSTORE="recipebox.opts";
+let optPick={};
+try{ const o=JSON.parse(localStorage.getItem(OSTORE)||"{}"); if(o&&typeof o==="object"&&!Array.isArray(o)) optPick=o; }catch(e){}
+function saveOpts(){ try{ localStorage.setItem(OSTORE,JSON.stringify(optPick)); }catch(e){} }
+function activeOpt(r){ return r&&r.opts?(r.opts.find(o=>o.id===optPick[r.id])||r.opts[0]):null; }
+function syncOpt(r){
+  if(!r||!r.opts) return;
+  if(!r._base) r._base={ings:r.ings,steps:r.steps,desc:r.desc,nutri:NUTRI[r.id]};
+  const o=activeOpt(r);
+  let ings=r._base.ings.map(g=>g.slice());
+  if(o&&o.drop) ings=ings.filter(g=>!o.drop.includes(g[0]));
+  if(o&&o.ings){
+    for(const g of o.ings){
+      const idx=ings.findIndex(x=>x[0]===g[0]);
+      if(idx>=0) ings[idx]=g.slice(); else ings.push(g.slice());
+    }
+  }
+  r.ings=ings;
+  r.steps=o&&o.steps?r._base.steps.map((s,i)=>o.steps[i]?o.steps[i]:s):r._base.steps;
+  r.desc=(o&&o.desc)||r._base.desc;
+  if(r._base.nutri||(o&&o.nutri)) NUTRI[r.id]=(o&&o.nutri)||r._base.nutri;
+  delete toolCache[r.id];
+  if(typeof indexRecipePantry==="function") indexRecipePantry(r);
+  if(typeof clearAllergenCache==="function") clearAllergenCache();
+}
+function setOpt(r,id){
+  if(!r||!r.opts) return;
+  const o=r.opts.find(x=>x.id===id); if(!o) return;
+  if(o===r.opts[0]) delete optPick[r.id]; else optPick[r.id]=o.id;
+  saveOpts(); syncOpt(r);
+  if(cur&&cur.id===r.id) renderDetail();
+}
+RECIPES.forEach(r=>{ if(r.opts) syncOpt(r); });
 const METRIC_DENSITY=[
   [/powdered sugar|confectioners/i,120],
   [/brown sugar/i,215],
@@ -189,6 +224,15 @@ function renderDetail(){
       } else aw.innerHTML="";
     }
   }
+  { const oe=document.getElementById("d-opts");
+    if(oe){
+      const opt=activeOpt(r); oe.hidden=!r.opts;
+      if(r.opts){
+        const lbl=r.optsLabel||"Style";
+        oe.setAttribute("aria-label",lbl);
+        oe.innerHTML=`<span class="plbl">${esc(lbl)}</span>`+r.opts.map(o=>`<button class="pchip" data-opt="${esc(o.id)}" aria-pressed="${opt===o}">${esc(o.n)}</button>`).join("");
+      } else oe.innerHTML="";
+    } }
   { const pe=document.getElementById("d-pans"); pe.hidden=!r.pans;
     pe.innerHTML=r.pans?`<span class="plbl">Pan size</span>`+r.pans.map((p,i)=>`<button class="pchip" data-pan="${i}" aria-pressed="${pan===p}">${esc(p.n)} pan</button>`).join(""):""; }
   { const im=document.getElementById("d-photo"), p=photos[r.id]; im.hidden=!p; if(p) im.src=photoURL(r.id); else im.removeAttribute("src");
@@ -295,8 +339,8 @@ function renderSwaps(){
 function recipeText(r,A){
   const SA=stepAmts(r,A), plain=c=>c.replace(/\*\*(.+?)\*\*/g,"$1").replace(/\{(\d{4})\}/g,(_,id)=>SA[id].amt+" "+SA[id].name.replace(/\s*\([^)]*\)\s*$/,""));
   const n=nut(r);
-  const pn=activePan(r);
-  return [r.title, serv===r.base?r.yield+" · "+r.time:pn&&pn.yield?pn.yield+" · "+(pn.time||r.time):"Makes "+serv+(r.kind==="cocktail"?" drinks":" servings")+" (scaled from "+r.base+")"+(perGlass(r)?" · steps are for one drink":""), ...(n&&me.show?["About "+kcal(n[0])+" cal and "+n[1]+" g protein per serving"+(SERV[r.id]?" ("+SERV[r.id]+")":"")]:[]), "",
+  const pn=activePan(r), opt=activeOpt(r);
+  return [r.title+(opt?" ("+opt.n+")":""), serv===r.base?r.yield+" · "+r.time:pn&&pn.yield?pn.yield+" · "+(pn.time||r.time):"Makes "+serv+(r.kind==="cocktail"?" drinks":" servings")+" (scaled from "+r.base+")"+(perGlass(r)?" · steps are for one drink":""), ...(n&&me.show?["About "+kcal(n[0])+" cal and "+n[1]+" g protein per serving"+(SERV[r.id]?" ("+SERV[r.id]+")":"")]:[]), "",
     "Allergy-friendly recipe from Our Recipe Box.", "",
     "INGREDIENTS", ...r.ings.map(([id])=>"• "+(A[id].amt?A[id].amt+" ":"")+A[id].name), "",
     "STEPS", ...r.steps.map(([t,c],i)=>(i+1)+". "+t+": "+plain(c)),
