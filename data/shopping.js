@@ -50,6 +50,7 @@ const BUY=[
  {id:"hoagie",name:"hoagie rolls",k:{"hoagie rolls":{ct:1}},packs:[[6,"pack","6 rolls"]]},
  {id:"sliders",name:"slider buns or dinner rolls",k:{"slider buns or dinner rolls":{ct:1}},packs:[[12,"pack","12 rolls"]]},
  {id:"pita",name:"pita breads",k:{"pita breads":{ct:1}},packs:[[6,"pack","6 pitas"]]},
+ {id:"pizza-dough",name:"store-bought pizza dough",k:{"pizza dough":{wt:1}},packs:[[16,"ball","1 lb"]]},
  {id:"corn-tortillas",name:"corn tortillas",k:{"corn tortillas":{ct:1}},packs:[[12,"pack","12 count"],[30,"pack","30 count"]]},
  {id:"8in-tortillas",name:"8-inch flour tortillas",k:{"8-inch flour tortillas":{ct:1}},packs:[[10,"pack","10 count"]]},
  {id:"pink-lady",k:{"Pink Lady apple":{ct:1,wt:5.33}},each:["Pink Lady apple","Pink Lady apples"],note:"about 3 per pound",as:{"Pink Lady apple|wt":"apples","Pink Lady apple|ct":"apples"}},

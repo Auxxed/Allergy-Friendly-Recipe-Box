@@ -237,7 +237,20 @@ RECIPES.push(
   ["Cook the onions","Turn the heat to medium. Add {0008}, {0009}, {0010} and {0011}, and cook, stirring and scraping up the browned bits, until the onions are soft and golden, about 8–10 minutes.",540],
   ["Finish","Add {0012} and {0013} and let it bubble until the liquid is mostly gone, about 1–2 minutes. Return the chops and their juices to the pan and pile the onions on top to warm through for 1 minute.",150],
   ["Serve","Serve the chops topped with the onions and peppers, with {0014} for squeezing.",0]],
-  notes:["Adobo is salty, so there's no extra salt here. Taste the onions before adding any.","Thicker chops work too. Sear ¾–1 inch chops about 4–5 minutes per side, until they reach 145°F.","Don't marinate longer than 4 hours. The vinegar starts to make the meat mushy.","Serve with white rice and Habichuelas Guisadas for the classic plate. Bannann Peze are great with them too. They're made just like tostones."]}
+  notes:["Adobo is salty, so there's no extra salt here. Taste the onions before adding any.","Thicker chops work too. Sear ¾–1 inch chops about 4–5 minutes per side, until they reach 145°F.","Don't marinate longer than 4 hours. The vinegar starts to make the meat mushy.","Serve with white rice and Habichuelas Guisadas for the classic plate. Bannann Peze are great with them too. They're made just like tostones."]},
+
+{ id:"buffalo-chicken-pizza", kind:"dinner", also:["gameday"], title:"Buffalo Chicken Pizza", base:4,
+  yield:"1 twelve-to-fourteen-inch pizza, 8 slices", time:"30 min",
+  desc:"Store-bought pizza dough baked crisp with a cool egg-free ranch base, tender skillet-seared buffalo chicken, melty mozzarella and sharp cheddar, finished with green onions and a ranch drizzle.",
+  ings:[["0001",1,"lb","pizza dough, store-bought (egg-free, sesame-free), at room temperature"],["0002",1,"lb","boneless skinless chicken breasts, cut into ½-inch pieces"],["0003",.5,"tsp","salt"],["0004",.25,"tsp","black pepper"],["0005",.5,"tsp","garlic powder"],["0006",1.5,"tbsp","olive oil, divided"],["0007",2,"tbsp","butter"],["0008",.33,"cup","cayenne pepper hot sauce (such as Frank's RedHot Original)"],["0009",.5,"cup","ranch-style dressing, divided"],["0010",1.5,"cup","shredded mozzarella"],["0011",.5,"cup","shredded cheddar"],["0012",.5,"","small red onion, thinly sliced (optional)"],["0013",2,"","green onions, sliced"],["0014",2,"tbsp","all-purpose flour (for dusting)"]],
+  steps:[["Heat the oven","Put a sheet pan or pizza stone in the oven and heat it to 475°F so the bottom gets crisp. If {0001} is cold from the fridge, let it sit on the counter for 20–30 minutes so it stretches without snapping back.",900],
+  ["Cook the chicken","Pat {0002} dry and toss with {0003}, {0004} and half of {0005}. Heat 1 tablespoon of {0006} in a large skillet over medium-high heat and sear the chicken until browned and 165°F inside, about 5–6 minutes.",330],
+  ["Toss in buffalo sauce","Lower the heat to low. Add {0007}, {0008} and the rest of {0005} right into the skillet and stir until the butter melts and coats every piece in glossy buffalo sauce. Take off the heat.",60],
+  ["Shape the dough","Dust a sheet of parchment paper with {0014}. Stretch or press the dough into a 12-to-14-inch round (or a rectangle to fit your sheet pan), leaving a slightly thicker rim, and brush the outer edge with the remaining {0006}.",0],
+  ["Build the pizza","Spread half of {0009} in a thin, even layer over the dough, staying inside the rim. Scatter half of {0010} over the ranch, pile on the buffalo chicken and any sauce from the pan, add {0012} if using, and finish with the rest of {0010} and all of {0011}.",0],
+  ["Bake","Slide the pizza on its parchment onto the hot sheet pan or stone and bake until the crust is deeply golden and the cheese is bubbling and browned in spots, about 12–14 minutes.",780],
+  ["Rest and drizzle","Let the pizza rest for 2 minutes so the cheese sets, then drizzle with the rest of {0009}, scatter {0013} over the top, slice into 8 pieces and serve.",120]],
+  notes:["Bottled ranch and blue cheese dressings usually contain egg. Make a batch of our Ranch-Style Dressing in Sauces & basics ahead — or in a pinch, whisk ¼ cup sour cream, 2 tablespoons milk, ½ teaspoon lemon juice, ¼ teaspoon garlic powder, ¼ teaspoon dried dill and a pinch of salt.","Already have cooked or leftover shredded chicken? Skip searing — just warm the butter, hot sauce and garlic powder in a pan and toss about 2 cups of cooked chicken right in.","Check store-bought pizza dough for egg, sesame, seeds and sunflower or \"vegetable\" oil blends. Plain bakery or refrigerated dough is usually just flour, water, yeast, salt and olive oil, or use half a batch of our Pizza Night dough.","Putting half the mozzarella underneath the chicken protects the crust from turning soggy and locks the toppings to every slice.","Want it spicier? Add an extra drizzle of hot sauce or a pinch of cayenne right after it comes out of the oven. Milder? Add an extra tablespoon of butter to the buffalo sauce."]}
 );
 NUTRI["haitian-epis-pork-chops"]=[401,37];
 SERV["haitian-epis-pork-chops"]="1 chop with sòs and pikliz (without rice)";
@@ -259,6 +272,11 @@ SERV["chuletas-encebolladas"]="2 thin chops with onions and peppers (without ric
 ICONS["chuletas-encebolladas"]="🧅";
 SUB["chuletas-encebolladas"]="Pork";
 PREP["chuletas-encebolladas"]=[false,P3,null,"Thin chops dry out fast, so warm leftovers covered with the onions and a splash of water for just a minute or two."];
+NUTRI["buffalo-chicken-pizza"]=[735,48];
+SERV["buffalo-chicken-pizza"]="2 slices (¼ of the pizza)";
+ICONS["buffalo-chicken-pizza"]="🍕";
+SUB["buffalo-chicken-pizza"]="Pizza";
+PREP["buffalo-chicken-pizza"]=[false,"3–4 days",null,"Reheat leftover slices in a 400°F oven, air fryer or covered skillet for 4–5 minutes so the crust crisps back up. Keep extra ranch on the side for drizzling after reheating."];
 /* our Sweet & Smoky BBQ Sauce as an ingredient (the ribs and the BBQ pork chops): one batch makes about 1½ cups.
    Without this, putting either recipe on the shopping list stopped the list from drawing. */
 MAKE["sweet & smoky bbq sauce"]=[C(1.5),"recipe in Sauces & basics"];

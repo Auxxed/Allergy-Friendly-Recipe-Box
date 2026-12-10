@@ -31,7 +31,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"gluten",name:"Wheat / Gluten",group:"top",def:false,
-    re:/\b(wheat|flour|bread|buns?|rolls?|pasta|spaghetti(?! squash)|fettuccine|penne|rigatoni|macaroni|elbows|rotini|linguine|ziti|ditalini|orzo|lasagna|noodles?|ramen|udon|breadcrumbs?|panko|crackers?|graham crackers?|pretzels?|tortillas?|pitas?|flatbreads?|naan|biscuits?|croutons?|couscous|barley|rye|semolina|seitan|soy sauce|teriyaki|cake mix|pie crust|puff pastry|wonton|dumpling wrapper|shortbread|oreos?)\b/i,
+    re:/\b(wheat|flour|bread|buns?|rolls?|pasta|spaghetti(?! squash)|fettuccine|penne|rigatoni|macaroni|elbows|rotini|linguine|ziti|ditalini|orzo|lasagna|noodles?|ramen|udon|breadcrumbs?|panko|crackers?|graham crackers?|pretzels?|tortillas?|pitas?|flatbreads?|naan|biscuits?|croutons?|couscous|barley|rye|semolina|seitan|soy sauce|teriyaki|cake mix|pie crust|pizza dough|puff pastry|wonton|dumpling wrapper|shortbread|oreos?)\b/i,
     okRe:/gluten-free|wheat-free|rice flour|corn flour|almond flour|rice noodles?|glass noodles?|corn tortillas?|tamari|pasta water/i,
     chef:{en:"Wheat and gluten (flour, bread, pasta, soy sauce, barley, rye)",es:"Trigo y gluten (harina, pan, pasta, salsa de soya, cebada, centeno)",ht:"Ble ak gluten (farin, pen, pasta, sòs soya)"},
     h:"All-purpose flour, bread, buns, pasta, breadcrumbs, panko, crackers, flour tortillas, standard soy sauce, beer, malt vinegar, gravies thickened with flour, and many spice packets or bouillons.",
@@ -270,7 +270,7 @@ const ALLERGY_SWAPS=[
     ["100% corn tortillas (or crisp lettuce wraps)",["corn"]],
     ["cassava or gluten-free tortillas (or crisp lettuce wraps)",[]]
   ]},
-  {aid:"gluten",re:/\b(bread|buns?|rolls?|pitas?|flatbreads?|naan|biscuits?|crackers?|graham crackers?|pretzels?|pie crust|puff pastry|shortbread|oreos?)\b/i,options:[
+  {aid:"gluten",re:/\b(bread|buns?|rolls?|pitas?|flatbreads?|naan|biscuits?|crackers?|graham crackers?|pretzels?|pie crust|pizza dough|puff pastry|shortbread|oreos?)\b/i,options:[
     ["certified gluten-free version (check label for egg/sesame/nuts)",[]]
   ]},
   {aid:"gluten",re:/\b(flour|wheat|semolina|barley|rye|cake mix)\b/i,options:[
@@ -404,6 +404,7 @@ const LABELS=[
  ["salsa",/\bsalsa\b/i,"Some salsas have mustard or cilantro. Look for a clean label that fits your profile."],
  ["marinara",/marinara/i,"Some contain sunflower oil or hidden allergens."],
  ["pizza sauce",/pizza sauce/i,"Some jarred pizza sauces contain \"vegetable\" oil blends with sunflower. Look for one with just tomatoes, olive oil, salt and herbs, or make our Simple Pizza Sauce."],
+ ["pizza dough",/pizza dough/i,"Check store-bought pizza dough for egg, sesame, seeds and sunflower or \"vegetable\" oil blends. Plain bakery or refrigerated dough is usually just flour, water, yeast, salt and olive oil, or use our Pizza Night dough."],
  ["canned biscuits",/biscuits/i,"Canned biscuit dough can contain egg or oil blends with sunflower. Check the label, or make our Southern Buttermilk Biscuits."],
  ["canned tomatoes",/canned (crushed tomatoes|tomato sauce)/i,"Plain ones with just salt or citric acid are fine. Skip seasoned or Italian-style kinds, which add other ingredients."],
  ["refried beans",/refried beans/i,"Some are made with \"vegetable\" oil blends that can include sunflower. Check for canola, lard or soybean oil."],
