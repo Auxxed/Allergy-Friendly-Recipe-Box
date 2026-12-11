@@ -46,6 +46,7 @@ const BUY=[
  {id:"mozzarella",name:"shredded mozzarella",k:{"shredded mozzarella":{vol:1,wt:1/12}},packs:[[C(2),"bag","8 oz"],[C(4),"bag","16 oz"]]},
  {id:"parm",k:{"grated Parmigiano-Reggiano":{vol:16}},say:n=>[Math.max(1,Math.ceil(n-.1))+" oz","Parmigiano-Reggiano","a wedge to grate, or pre-grated"]},
  {id:"cheese-slices",name:"cheese slices",k:{"cheese slices":{ct:1}},packs:[[12,"pack","about 12 slices"],[24,"pack","about 24 slices"]]},
+ {id:"string-cheese",name:"mozzarella string cheese sticks",k:{"mozzarella string cheese sticks":{ct:1}},packs:[[12,"pack","12 count"]]},
  {id:"buns",name:"hamburger buns",k:{"hamburger buns":{ct:1}},packs:[[8,"pack","8 buns"]]},
  {id:"hoagie",name:"hoagie rolls",k:{"hoagie rolls":{ct:1}},packs:[[6,"pack","6 rolls"]]},
  {id:"sliders",name:"slider buns or dinner rolls",k:{"slider buns or dinner rolls":{ct:1}},packs:[[12,"pack","12 rolls"]]},
@@ -101,6 +102,7 @@ const BUY=[
  {id:"pineapple-juice",name:"pineapple juice",k:{"pineapple juice":{vol:1}},packs:[[36,"can","6 oz"],[C(5.75),"can","46 oz"]]},
  {id:"cider",name:"apple cider",k:{"apple cider":{vol:1}},packs:[[C(8),"½ gallon"],[C(16),"gallon"]]},
  {id:"chips",name:"chocolate chips",k:{"chocolate chips":{vol:1,wt:1/8}},packs:[[C(2),"bag","12 oz"]]},
+ {id:"oreos",name:"Oreo Original cookies",k:{"oreo original cookies":{ct:1}},packs:[[36,"pack","14.3 oz pack"]]},
  {id:"cocoa",name:"unsweetened cocoa powder",k:{"unsweetened cocoa powder":{vol:1}},packs:[[C(2.5),"can","8 oz"]]},
  {id:"dutch-cocoa",name:"Dutch-process cocoa powder",k:{"Dutch-process cocoa powder":{vol:1}},packs:[[C(2.5),"can","8 oz"]]},
  {id:"marshmallows",name:"mini marshmallows",k:{"mini marshmallows":{wt:1}},packs:[[10,"bag","10 oz"]]},
@@ -132,4 +134,4 @@ const BUY=[
 ];
 // homemade items: [one batch in tsp or pieces, where the recipe is]
 const MAKE={"Haitian epis":[C(1),"recipe in Sauces & basics"],"homemade taco seasoning":[9,"recipe in Sauces & basics"],"biscuits":[12,"Southern Buttermilk Biscuits in Breakfast, or buy a can"],"burger sauce":[36,"recipe in Sauces & basics"],"simple syrup":[C(1.5),"recipe in Cocktails"],
-  "ranch-style dressing":[C(1),"Ranch-Style Dressing in Sauces & basics (bottled ranch has egg)"],"egg-free mayo":[C(1.5),"Egg-Free Mayo in Sauces & basics (store mayo has egg)"],"pikliz":[C(4),"recipe in Sauces & basics"],"Sòs Ti Malice":[C(1.5),"recipe in Sauces & basics"]};
+  "ranch-style dressing":[C(1),"Ranch-Style Dressing in Sauces & basics (bottled ranch has egg)"],"caesar dressing":[C(1),"Egg- & Anchovy-Free Caesar Dressing in Sauces & basics"],"nut-free basil pesto":[C(1),"Nut-Free Basil Pesto in Sauces & basics"],"egg-free mayo":[C(1.5),"Egg-Free Mayo in Sauces & basics (store mayo has egg)"],"pikliz":[C(4),"recipe in Sauces & basics"],"Sòs Ti Malice":[C(1.5),"recipe in Sauces & basics"]};

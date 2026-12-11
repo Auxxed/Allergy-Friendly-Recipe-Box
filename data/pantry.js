@@ -59,7 +59,7 @@ const SAME={
  "mild curry powder":"curry powder",
  "sazón seasoning":"packet sazón with achiote",
  "Dutch-process cocoa powder":"unsweetened cocoa powder",
- "dried penne":"short pasta","penne or rigatoni pasta":"short pasta","elbow macaroni":"short pasta",
+ "dried penne":"short pasta","dried ziti":"short pasta","penne or rigatoni pasta":"short pasta","elbow macaroni":"short pasta",
  "fettuccine or wide dried pasta":"dried fettuccine",
  "drops red food coloring":"food coloring","green food coloring":"food coloring",
  // bar
@@ -224,7 +224,7 @@ const HOMEMORE={
 const AISLE={
  "asparagus":"Produce","beets":"Produce","brussels sprouts":"Produce","collard greens":"Produce","malanga":"Produce",
  "dill":"Produce","thyme sprigs":"Produce","bag coleslaw mix":"Produce",
- "celery seed":"Pantry","dried corn husks":"Pantry","low-sodium chicken broth":"Pantry","low-sodium beef broth":"Pantry","turkey stock":"Pantry",
+ "celery seed":"Pantry","dried corn husks":"Pantry","low-sodium chicken broth":"Pantry","low-sodium beef broth":"Pantry","sun-dried tomatoes":"Pantry","turkey stock":"Pantry",
  "pan of our buttermilk cornbread":"Make first","pizza dough":"Bread & tortillas","taco shells":"Bread & tortillas"
 };
 
@@ -254,13 +254,13 @@ const SHELF={
  // perishable dairy (7–14 days)
  "crumbled feta":7,"heavy cream":7,"milk":7,"shredded mozzarella":7,"whole-milk ricotta":7,
  "buttermilk":10,"plain yogurt":10,
- "cheese slices":14,"cream cheese":14,"provolone cheese":14,"shredded cheddar":14,"sour cream":14,
+ "cheese slices":14,"cream cheese":14,"mozzarella string cheese sticks":14,"provolone cheese":14,"shredded cheddar":14,"sour cream":14,
  // fresh bread & tortillas (3–10 days)
  "crusty sub rolls":3,"loaf Italian or French bread":4,
  "hamburger buns":5,"hoagie rolls":5,"hot dog buns":5,"pita breads":5,"pizza dough":5,"slider buns or dinner rolls":5,
  "slices sandwich bread":6,"corn tortillas":10,"flour tortillas":10,
  // homemade & fresh drinks (3–14 days)
  "biscuits":3,"pan of our buttermilk cornbread":4,
- "apple cider":7,"burger sauce":7,"egg-free mayo":7,"ranch-style dressing":7,
+ "apple cider":7,"burger sauce":7,"caesar dressing":7,"egg-free mayo":7,"nut-free basil pesto":7,"ranch-style dressing":7,
  "Haitian epis":14,"sweet & smoky bbq sauce":14
 };

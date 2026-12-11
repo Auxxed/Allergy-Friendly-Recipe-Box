@@ -18,6 +18,7 @@ const ASSETS = [
   "./data/recipes-7.js",
   "./data/recipes-8.js",
   "./data/recipes-9.js",
+  "./data/recipes-10.js",
   "./data/lighter.js",
   "./data/recipe-info.js",
   "./data/safety.js",

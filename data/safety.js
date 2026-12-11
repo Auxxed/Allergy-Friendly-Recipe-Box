@@ -407,6 +407,7 @@ const LABELS=[
  ["pizza dough",/pizza dough/i,"Check store-bought pizza dough for egg, sesame, seeds and sunflower or \"vegetable\" oil blends. Plain bakery or refrigerated dough is usually just flour, water, yeast, salt and olive oil, or use our Pizza Night dough."],
  ["canned biscuits",/biscuits/i,"Canned biscuit dough can contain egg or oil blends with sunflower. Check the label, or make our Southern Buttermilk Biscuits."],
  ["canned tomatoes",/canned (crushed tomatoes|tomato sauce)/i,"Plain ones with just salt or citric acid are fine. Skip seasoned or Italian-style kinds, which add other ingredients."],
+ ["sun-dried tomatoes",/sun-dried tomatoes/i,"Pick dry-packed sun-dried tomatoes or ones packed in 100% olive oil — skip jars packed in sunflower or \"vegetable\" oil blends."],
  ["refried beans",/refried beans/i,"Some are made with \"vegetable\" oil blends that can include sunflower. Check for canola, lard or soybean oil."],
  ["tomatoes & green chiles",/tomatoes with green chiles/i,"Pick the original kind. Flavored versions can add other seasonings."],
  ["Italian seasoning",/italian seasoning/i,"Most blends are just dried herbs. Check for any extra spices outside your safe list."],
