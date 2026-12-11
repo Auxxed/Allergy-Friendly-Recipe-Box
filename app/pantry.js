@@ -95,7 +95,7 @@ function renderGuide(){
    `<li>Check the may contain and made in a facility lines too.</li>`+
    `<li>Hidden names: lysozyme and albumin (egg), casein and whey (milk), lecithin (sunflower or soy), pea protein, MCT oil (often coconut), tahini (sesame), natural flavors, spices and vegetable oil.</li></ul></div>`+
    `<details class="gd"><summary>🏷️ What to check, item by item</summary><div class="gdb"><p class="footnote">Each recipe lists the store-bought items it uses under Before you cook. Here's what to look for on each one.</p><ul class="labtbl">${[...LABELS].sort((a,b)=>a[0].localeCompare(b[0])).map(([n,,why])=>`<li><b>${esc(cap(n))}.</b> ${esc(why)}</li>`).join("")}</ul></div></details>`+
-   `<div class="gnote"><h3>Built-in box baseline</h3><p>All 307 built-in recipes are crafted without eggs, peas, coconut, peanuts, tree nuts, sunflower, sesame, fish, berries, shellfish, or fresh cilantro — and automatically filter or flag any extra allergens you enable above. Always check labels on the brands you buy.</p></div>`+
+   `<div class="gnote"><h3>Built-in box baseline</h3><p>All ${RECIPES.filter(r=>!r.custom).length} built-in recipes are crafted without eggs, peas, coconut, peanuts, tree nuts, sunflower, sesame, fish, berries, shellfish, or fresh cilantro — and automatically filter or flag any extra allergens you enable above. Always check labels on the brands you buy.</p></div>`+
    `<button class="n-link" data-v="staples">🧂 Pantry staples and what to check on each label<span>Our staples →</span></button>`+
    `<p class="footnote">This is a kitchen guide, not medical advice. An allergist can confirm what is and isn't safe for you.</p>`;
 }

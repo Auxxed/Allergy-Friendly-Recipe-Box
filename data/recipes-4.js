@@ -36,6 +36,16 @@ wingRecipe({ id:"teriyaki-wings", title:"Teriyaki Wings",
   notes:["Teriyaki wings are usually sprinkled with sesame seeds. These skip them."] }),
 
 { id:"jerk-wings", kind:"dinner", title:"Jerk Wings", base:4,
+  optsLabel:"Method",
+  opts:[
+    { id:"oven", n:"Oven baked" },
+    { id:"air-fryer", n:"Air fryer", time:"30 min + 2 hr marinating",
+      steps:{
+        2:["Air fry","Heat the air fryer to 380°F. Shake extra marinade off the wings and arrange in a single layer in the basket (work in 2 batches if crowded). Air fry 20 minutes, flipping halfway.",1200],
+        3:["Char and serve","Raise the air fryer to 400°F and cook until charred at the edges, crisp and at least 165°F inside, 5–8 minutes more. Serve hot.",390]
+      }
+    }
+  ],
   yield:"About 3 lb of wings, 4 servings", time:"1 hr + 2 hr marinating",
   desc:"Wings marinated in a spicy blend of hot pepper, green onion, allspice and thyme, then roasted until charred at the edges.",
   ings:[["0001",3,"lb","chicken wings (flats and drumettes)"],["0002",3,"","green onions, roughly chopped"],["0003",.5,"","habanero or Scotch bonnet pepper (seeded; use less for milder heat)"],["0004",3,"","garlic cloves"],["0005",2,"tsp","fresh ginger, chopped"],["0006",2,"tbsp","soy sauce, sesame-free"],["0007",1,"tbsp","fresh lime juice"],["0008",1,"tbsp","olive or canola oil"],["0009",1,"tbsp","packed light brown sugar"],["0010",1.5,"tsp","ground allspice"],["0011",1.5,"tsp","dried thyme"],["0012",.5,"tsp","black pepper"],["0013",.25,"tsp","ground cinnamon"],["0014",.75,"tsp","salt"]],
@@ -91,7 +101,7 @@ wingRecipe({ id:"dry-rub-wings", title:"Brown Sugar Dry-Rub Wings",
   ings:[["0001",1.5,"lb","ribeye steak"],["0002",1,"tsp","salt"],["0003",.5,"tsp","black pepper"],["0004",2,"tbsp","olive or canola oil"],["0005",1,"","large onion, thinly sliced"],["0006",1,"","bell pepper, thinly sliced (optional)"],["0007",8,"","provolone or American cheese slices"],["0008",4,"","hoagie rolls"],["0009",1,"tbsp","butter (for toasting)"]],
   steps:[["Slice the steak","Freeze {0001} for 30 minutes so it firms up, then slice it as thin as you can.",1800],
   ["Cook the onions","Heat half of {0004} in a large skillet over medium heat and cook {0005} and {0006} if using until soft and golden, about 8–10 minutes. Move them to a plate.",540],
-  ["Sear the steak","Turn the heat to high, add the rest of the oil, and cook the steak in a thin layer, seasoning with {0002} and {0003}, until browned, about 2–3 minutes. Chop it up with your spatula as it cooks.",150],
+  ["Sear the steak","Turn the heat to high, add the rest of the oil, and cook the steak in a thin layer, seasoning with {0002} and {0003}, until browned and cooked through (145°F), about 2–3 minutes. Chop it up with your spatula as it cooks.",150],
   ["Melt the cheese","Stir the onions back in, divide into 4 piles, lay {0007} on top, and cover the pan for 1 minute to melt.",60],
   ["Fill the rolls","Toast {0008} with {0009}, then slide each pile of cheesy steak into a roll.",0]],
   lab:["ketchup"],
@@ -106,7 +116,7 @@ wingRecipe({ id:"dry-rub-wings", title:"Brown Sugar Dry-Rub Wings",
   ["Add the wet ingredients","Add {0005}, {0006}, {0007}, and {0008} and whisk just until smooth. Pour it into the pan right away, since the vinegar and baking soda start working immediately.",0],
   ["Bake","Bake until a toothpick in the center comes out clean and the top springs back, about 30–35 minutes.",1950],
   ["Cool","Let the cake cool completely in the pan, about 1 hour.",3600],
-  ["Frost","Beat {0009} until creamy, then beat in {0010}, {0011}, {0012}, and {0013} until fluffy, about 3 minutes. Spread it over the cake and decorate.",0]],
+  ["Frost","Beat {0009} until creamy, then beat in {0010}, {0011}, {0012}, and {0013} until fluffy, about 3 minutes. Spread it over the cake and decorate.",180]],
   lab:["sprinkles"],
   notes:["The cake rises from vinegar and baking soda, the same trick as the wacky cake, so it never needs eggs."]},
 

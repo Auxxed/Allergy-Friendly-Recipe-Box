@@ -1,11 +1,27 @@
 function wingRecipe(o){
-  return { id:o.id, kind:"dinner", title:o.title, base:4, yield:"About 3 lb of wings, 4 servings", time:"1 hr 30 min", desc:o.desc,
+  const coatTxt=o.coat||"Toss the wings with {0002}, {0003}, and {0004} until evenly coated. Spread them out on the rack, skin-side up, without touching.";
+  const afCoat=coatTxt.replace(/(?:then )?spread them out on the rack, skin-side up, without touching\.?/i,"Arrange them in a single layer in the air fryer basket (cook in 2 batches if crowded).");
+  const methodGroup={ key:"method", label:"Method", opts:[
+    { id:"oven", n:"Oven baked" },
+    { id:"air-fryer", n:"Air fryer", time:"30 min",
+      stepTitles:{
+        "Prep":["Prep","Heat the air fryer to 380°F. Pat {0001} very dry with paper towels.",0],
+        "Coat":["Coat",afCoat,0],
+        "Low bake":["Air fry","Air fry at 380°F for 20 minutes, flipping halfway, to render the fat.",1200],
+        "Crisp":["Crisp","Raise the air fryer to 400°F and cook until deeply golden, crisp and at least 165°F inside, 5–8 minutes more.",390]
+      }
+    }
+  ]};
+  const rec={ id:o.id, kind:"dinner", title:o.title, base:4, yield:"About 3 lb of wings, 4 servings", time:"1 hr 30 min", desc:o.desc,
     ings:[["0001",3,"lb","chicken wings (flats and drumettes)"],["0002",1,"tbsp","baking powder (aluminum-free)"],["0003",1,"tsp","salt"],["0004",.5,"tsp","black pepper"]].concat(o.ings),
     steps:[["Prep","Heat the oven to 250°F. Line a sheet pan with foil and set a wire rack on top. Pat {0001} very dry with paper towels.",0],
-      ["Coat",o.coat||"Toss the wings with {0002}, {0003}, and {0004} until evenly coated. Spread them out on the rack, skin-side up, without touching.",0],
+      ["Coat",coatTxt,0],
       ["Low bake","Bake on a lower-middle rack for 30 minutes. This slowly melts the fat under the skin.",1800],
       ["Crisp","Raise the oven to 425°F and bake until the skin is golden and crisp and the wings reach at least 165°F, about 40–50 minutes.",2700]].concat(o.steps),
     notes:o.notes };
+  if(o.extraOptGroups&&o.extraOptGroups.length) rec.optGroups=[methodGroup,...o.extraOptGroups];
+  else { rec.optsLabel=methodGroup.label; rec.opts=methodGroup.opts; }
+  return rec;
 }
 const RECIPES = [
 { id:"lemon-squares", kind:"dessert", title:"Small-Batch Lemon Squares", base:3,
@@ -344,6 +360,18 @@ const RECIPES = [
   notes:["Don't overbake: pull them when the centers still look a little underdone and they'll finish setting on the pan.","Melted butter and brown sugar make them chewy, and the milk stands in for the egg."]},
 
 { id:"beef-tacos", kind:"dinner", title:"Beef Tacos", base:4,
+  optsLabel:"Protein",
+  opts:[
+    { id:"beef", n:"Ground beef" },
+    { id:"turkey", n:"Ground turkey", nutri:[615,49],
+      desc:"Browned ground turkey with a homemade paprika and garlic seasoning, piled into warm tortillas with cheese, lettuce and tomato.",
+      ings:[["0001",1.5,"lb","ground turkey"]],
+      steps:{
+        0:["Brown the turkey","Heat {0002} in a large skillet over medium-high heat. Add {0001} and cook, breaking it up with a spoon, until no pink remains and it reaches 165°F, about 7–8 minutes.",480],
+        4:["Build the tacos","Fill them with the seasoned turkey and top with {0014}, {0015}, and {0016}.",0]
+      }
+    }
+  ],
   yield:"8 tacos", time:"30 min",
   desc:"Browned ground beef with a homemade paprika and garlic seasoning, piled into warm tortillas with cheese, lettuce and tomato.",
   ings:[["0001",1.5,"lb","ground beef (85% lean)"],["0002",1,"tbsp","olive oil"],["0003",1,"","small onion, diced"],["0004",3,"","garlic cloves, minced"],["0005",2,"tsp","smoked paprika"],["0006",1,"tsp","garlic powder"],["0007",1,"tsp","onion powder"],["0008",1,"tsp","salt"],["0009",.5,"tsp","black pepper"],["0010",1,"tsp","packed light brown sugar"],["0011",1,"tbsp","tomato paste"],["0012",.25,"cup","water"],["0013",8,"","small tortillas or taco shells"],["0014",1.5,"cup","shredded cheddar"],["0015",2,"cup","shredded lettuce"],["0016",2,"","tomatoes, diced"]],

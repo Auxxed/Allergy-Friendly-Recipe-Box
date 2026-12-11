@@ -90,6 +90,18 @@ RECIPES.push(
   notes:["Most vinaigrettes use Dijon mustard to keep the oil and lemon blended. Without it, it separates, so shake it again before each use.","Olive oil turns cloudy and firm in the fridge. Let it sit out for 10 minutes before using.","Keeps about 1 week in the fridge."]},
 
 { id:"loaded-nachos", kind:"gameday", title:"Loaded Sheet-Pan Nachos", base:4,
+  optsLabel:"Protein",
+  opts:[
+    { id:"beef", n:"Seasoned beef" },
+    { id:"chicken", n:"Shredded chicken", time:"25 min", nutri:[745,48],
+      desc:"Homemade baked tortilla chips piled with taco-seasoned shredded chicken, beans and melted cheese, then topped with sour cream, salsa and green onions.",
+      ings:[["0004",2.5,"cup","cooked chicken, shredded"]],
+      steps:{
+        1:["Season the chicken","Warm {0004} in a skillet over medium heat with {0005} and {0006} until hot and coated in sauce, about 3–4 minutes.",210],
+        2:["Pile it up","Crowd all the chips onto one sheet pan. Top with the seasoned chicken, {0007}, {0008}, and {0009} if using.",0]
+      }
+    }
+  ],
   yield:"1 big sheet pan", time:"35 min",
   desc:"Homemade baked tortilla chips piled with taco beef, beans and melted cheese, then topped with sour cream, salsa and green onions.",
   ings:[["0001",12,"","corn tortillas, each cut into 6 wedges"],["0002",3,"tbsp","canola oil"],["0003",.5,"tsp","salt (for the chips)"],["0004",1,"lb","ground beef"],["0005",2,"tbsp","homemade taco seasoning"],["0006",.33,"cup","water"],["0007",15,"oz","canned black or pinto beans, drained and rinsed"],["0008",2,"cup","shredded cheddar or Monterey Jack"],["0009",1,"","jalapeño, sliced (optional)"],["0010",.5,"cup","sour cream"],["0011",.5,"cup","salsa"],["0012",2,"","green onions, sliced"],["0013",1,"","tomato, diced"]],
@@ -183,8 +195,8 @@ RECIPES.push(
   desc:"No-cook creamy oats you stir together the night before, topped with banana in the morning. No berries.",
   ings:[["0001",1,"cup","old-fashioned rolled oats"],["0002",1,"cup","milk"],["0003",.5,"cup","plain or vanilla yogurt"],["0004",1,"tbsp","honey or maple syrup"],["0005",.25,"tsp","ground cinnamon"],["0006",1,"pinch","salt"],["0007",1,"","ripe banana, sliced"]],
   steps:[["Mix","Divide {0001}, {0002}, {0003}, {0004}, {0005}, and {0006} between two jars and stir well.",0],
-  ["Chill","Cover and refrigerate overnight, or at least 4 hours.",0],
-  ["Top and eat","Stir, top with {0007}, and eat cold, or microwave for about 1 minute.",0]],
+  ["Chill","Cover and refrigerate overnight, or at least 4 hours.",14400],
+  ["Top and eat","Stir, top with {0007}, and eat cold, or microwave for about 1 minute.",60]],
   notes:["Many overnight oats recipes use berries, nut butter or chia and hemp mixes. This one skips all of them.","Keeps 3 days in the fridge, so make a few at once."]},
 
 { id:"cheesy-grits", kind:"breakfast", title:"Cheesy Grits", base:4,
@@ -259,6 +271,16 @@ RECIPES.push(
   ["Glaze (optional)","Whisk {0014} and {0015} into a thick glaze and drizzle it over the cooled cake.",0]],
   notes:["Haitian cake is traditionally made with lots of eggs and often almond extract. This version uses neither: soured evaporated milk, baking soda and a little oil give it lift and keep it moist, and almond extract is left out because almonds are a tree nut.","No Bundt pan? Bake it in a buttered 9×13-inch pan for about 35–40 minutes.","Bakery Haitian cakes are often filled with pineapple jam. You can split the cooled cake and spread on pineapple jam. Check the label for berries.","The rum is optional. Most of the alcohol bakes off, but leave it out if you'd rather."]},
 { id:"chicken-nuggets", kind:"takeout", title:"Crispy Chicken Nuggets with Honey BBQ Dip", base:4,
+  optsLabel:"Method",
+  opts:[
+    { id:"fried", n:"Pan-fried" },
+    { id:"air-fryer", n:"Air fryer", time:"50 min", nutri:[395,41],
+      ings:[["0010",2,"tbsp","canola oil (for brushing)"]],
+      steps:{
+        3:["Air fry","Heat the air fryer to 400°F. Arrange the coated nuggets in a single layer in the basket (work in 2 batches if needed) and brush or drizzle lightly with {0010}. Air fry 10–12 minutes, shaking halfway, until golden and 165°F inside.",660]
+      }
+    }
+  ],
   yield:"About 40 nuggets", time:"1 hr",
   desc:"Chick-fil-A-style nuggets: buttermilk-soaked chicken in a lightly sweet, peppery coating, fried golden, with a quick honey BBQ dip.",
   ings:[["0001",1.5,"lb","boneless, skinless chicken breasts, cut into 1-inch pieces"],["0002",1,"cup","buttermilk"],["0003",1,"tsp","salt (for the soak)"],["0004",1,"cup","all-purpose flour"],["0005",2,"tbsp","powdered sugar"],["0006",1,"tsp","salt (for the coating)"],["0007",.5,"tsp","black pepper"],["0008",.5,"tsp","smoked paprika"],["0009",.5,"tsp","garlic powder"],["0010",2,"cup","canola oil (for frying)"],["0011",3,"tbsp","honey"],["0012",3,"tbsp","ketchup"],["0013",1,"tsp","white vinegar"],["0014",1,"pinch","smoked paprika (for the dip)"]],
@@ -312,6 +334,19 @@ RECIPES.push(
   notes:["Keeps about 1 month in the fridge.","For a richer syrup, use light brown sugar instead of white."]},
 
 { id:"margarita", kind:"cocktail", title:"Classic Margarita", base:1,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[75,0],
+      desc:"Fresh lime and orange juice shaken cold with simple syrup, topped with bubbly club soda over ice with a salted rim.",
+      drop:["0003","0004"],
+      ings:[["0007",2,"tbsp","fresh orange juice"],["0008",3,"fl oz","club soda"]],
+      steps:{
+        1:["Shake","Shake {0005}, {0006}, and {0007} with a handful of ice for 15 seconds.",0],
+        2:["Serve","Strain into the ice-filled glass and top with {0008}.",0]
+      }
+    }
+  ],
   yield:"1 drink", time:"5 min",
   desc:"Tequila, fresh lime and orange liqueur, shaken cold and served over ice with a salted rim.",
   ings:[["0001",1,"tbsp","coarse salt (for the rim, optional)",{max:4}],["0002",1,"","lime wedge",{pl:"lime wedges"}],["0003",2,"fl oz","blanco tequila"],["0004",1,"fl oz","orange liqueur (such as Cointreau or triple sec)"],["0005",2,"tbsp","fresh lime juice"],["0006",1,"tbsp","simple syrup"]],
@@ -321,6 +356,18 @@ RECIPES.push(
   notes:["Skip strawberry, raspberry and other berry margaritas, and berry-flavored mixes.","No shaker? A jar with a tight lid works.","Mocktail: skip the tequila and liqueur, add 2 tbsp orange juice and top with club soda.","Party batch: stir the tequila, liqueur, lime juice and syrup in a pitcher with 1 cup of cold water for every 5 cups of mix (that stands in for the melt from shaking). Chill well, then pour into salted, ice-filled glasses. Rim salt doesn't scale: ¼ cup on a plate rims a crowd."]},
 
 { id:"mojito", kind:"cocktail", title:"Mojito", base:1,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[60,0],
+      desc:"Fresh muddled mint, lime and simple syrup topped with crisp, bubbly club soda — zero alcohol.",
+      drop:["0004"],
+      ings:[["0005",4,"fl oz","club soda"]],
+      steps:{
+        1:["Build","Fill the glass with ice and top with {0005}.",0]
+      }
+    }
+  ],
   yield:"1 drink", time:"5 min",
   desc:"White rum, fresh mint, lime and a little sugar, topped with bubbly club soda.",
   ings:[["0001",8,"","fresh mint leaves, plus a sprig to garnish",{pl:"fresh mint leaves, plus sprigs to garnish"}],["0002",1.5,"tbsp","simple syrup"],["0003",1.5,"tbsp","fresh lime juice"],["0004",2,"fl oz","white rum"],["0005",2,"fl oz","club soda"]],
@@ -330,6 +377,19 @@ RECIPES.push(
   notes:["Skip berry mojitos and flavored rums. Coconut rum, like Malibu, contains coconut.","Mocktail: leave out the rum and add a little more club soda.","Party batch: in a pitcher, gently press the mint with the syrup and lime juice, then stir in the rum and chill. Pour over ice and top each glass with club soda so it stays fizzy."]},
 
 { id:"rum-punch", kind:"cocktail", also:["world"], cuisine:"Haitian", title:"Haitian Rum Punch", base:8,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[80,0],
+      desc:"A bright Caribbean fruit punch of lime, orange and pineapple with a hint of grenadine, bitters, nutmeg and bubbly club soda — zero alcohol.",
+      drop:["0001"],
+      ings:[["0009",1,"cup","club soda"]],
+      steps:{
+        0:["Mix","Stir {0002}, {0003}, {0004}, {0005}, {0006}, and {0007} in a pitcher.",0],
+        2:["Serve","Stir in {0009} right before serving, pour over ice, and grate a little {0008} on top.",0]
+      }
+    }
+  ],
   yield:"About 8 drinks", time:"10 min + 1 hr chilling",
   desc:"A big pitcher of Caribbean-style punch with aged Haitian rum, lime, orange and pineapple, finished with bitters and nutmeg.",
   ings:[["0001",1,"cup","aged rum (such as Barbancourt)"],["0002",.5,"cup","fresh lime juice"],["0003",.5,"cup","simple syrup"],["0004",1,"cup","fresh orange juice"],["0005",1,"cup","pineapple juice"],["0006",2,"tbsp","grenadine"],["0007",.25,"tsp","Angostura bitters"],["0008",1,"pinch","ground nutmeg"]],
@@ -339,6 +399,18 @@ RECIPES.push(
   notes:["Barbancourt is Haiti's famous rum. Any aged or dark rum works.","Store-bought orange juice works fine if you don't want to squeeze 3 oranges.","Mocktail: skip the rum and add 1 cup of club soda just before serving."]},
 
 { id:"moscow-mule", kind:"cocktail", title:"Moscow Mule", base:1,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[65,0],
+      desc:"Sparkling ginger limeade: spicy ginger beer and fresh lime over lots of ice — zero alcohol.",
+      drop:["0001"],
+      ings:[["0003",6,"fl oz","ginger beer"]],
+      steps:{
+        0:["Build","Fill a mug or glass with ice. Add {0002} and top with {0003}.",0]
+      }
+    }
+  ],
   yield:"1 drink", time:"3 min",
   desc:"Vodka, spicy ginger beer and fresh lime over lots of ice.",
   ings:[["0001",2,"fl oz","vodka"],["0002",1,"tbsp","fresh lime juice"],["0003",4,"fl oz","ginger beer"],["0004",1,"","lime wedge",{pl:"lime wedges"}]],
@@ -347,6 +419,17 @@ RECIPES.push(
   notes:["Mocktail: skip the vodka for a sparkling ginger limeade.","Party batch: stir the vodka and lime juice in a pitcher and chill. Pour over ice and top each glass with ginger beer."]},
 
 { id:"alton-miami-mule", kind:"cocktail", title:"Alton-Style Miami Mule", base:1,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[95,0],
+      desc:"A tropical zero-proof mule: fresh lemon and blood orange juice topped with spicy ginger beer and grapefruit bitters.",
+      drop:["0001"],
+      steps:{
+        1:["Pour","Add {0002} and {0003}.",0]
+      }
+    }
+  ],
   yield:"1 drink (about 8 oz)", time:"5 min",
   desc:"Alton's tropical spin on the Moscow mule: vodka, lemon and blood orange juice topped with ginger beer and a few dashes of grapefruit bitters.",
   ings:[["0001",2,"fl oz","vodka"],["0002",1,"tbsp","fresh lemon juice"],["0003",1,"tbsp","blood orange juice"],["0004",6,"fl oz","ginger beer (not ginger ale)"],["0005",4,"","dashes grapefruit bitters"]],
@@ -356,6 +439,20 @@ RECIPES.push(
   notes:["From Alton Brown's Miami Mule on altonbrown.com, written up in our own words.","Blood oranges are in season in winter. Regular orange juice works the rest of the year.","Mocktail: skip the vodka.","Party batch: stir the vodka, both juices and the bitters in a pitcher and chill. Pour over ice and top each glass with ginger beer."]},
 
 { id:"alton-martini", kind:"cocktail", title:"Alton-Style Martini", base:1,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[5,0],
+      desc:"Ice-cold sparkling water kissed with fresh lemon juice and a fragrant lemon twist in a chilled coupe — zero alcohol and juniper-free.",
+      drop:["0001","0002","0003"],
+      ings:[["0005",4,"fl oz","club soda, very cold"],["0006",1,"tsp","fresh lemon juice"]],
+      stepTitles:{
+        "Double-check first":null,
+        "Stir":["Mix","Stir {0005} and {0006} gently with ice to chill.",0],
+        "Serve":["Serve","Dump the ice from the glass. Rub the peel around the rim, twist it over the glass to release its oils, and drop it in. Strain the sparkling lemon drink into the glass and serve right away.",0]
+      }
+    }
+  ],
   yield:"1 drink", time:"5 min",
   desc:"Alton's classic gin martini: very cold gin and dry vermouth stirred, never shaken, with a dash of orange bitters and a lemon twist instead of an olive.",
   ings:[["0001",2.5,"fl oz","London dry gin, very cold"],["0002",.75,"fl oz","dry vermouth"],["0003",1,"","dash orange bitters"],["0004",1,"","lemon (for the twist)",{per:4,pl:"lemons (for the twists)"}]],
@@ -367,6 +464,18 @@ RECIPES.push(
   notes:["From Alton Brown's \"The AB Martini\" on altonbrown.com, written up in our own words.","Store lemons are often waxed. Soak the lemon in hot water for 3 minutes, then rinse and dry it before peeling.","Keep opened vermouth in the fridge.","Alton skips the olive. In his words, a martini with an olive is a dirty martini.","Mocktail: very cold sparkling water with a squeeze of lemon and the lemon twist, served in the chilled glass.","Party batch: stir the gin, vermouth and bitters in a pitcher or clean bottle with 1 cup of cold water for every 4 cups of mix (that stands in for stirring with ice), then chill it in the freezer for at least 2 hours. Pour straight into chilled glasses. One lemon gives about 4 twists."]},
 
 { id:"paloma", kind:"cocktail", title:"Paloma", base:1,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[55,0],
+      desc:"Crisp grapefruit soda brightened with fresh lime and a pinch of salt over ice — zero alcohol.",
+      drop:["0001"],
+      ings:[["0004",6,"fl oz","grapefruit soda"]],
+      steps:{
+        0:["Build","Fill a tall glass with ice. Add {0002} and {0003}.",0]
+      }
+    }
+  ],
   yield:"1 drink", time:"3 min",
   desc:"Mexico's favorite tequila highball: grapefruit soda, lime and a pinch of salt.",
   ings:[["0001",2,"fl oz","blanco tequila"],["0002",1,"tbsp","fresh lime juice"],["0003",1,"pinch","salt"],["0004",4,"fl oz","grapefruit soda"],["0005",1,"","lime wedge",{pl:"lime wedges"}]],
@@ -375,6 +484,19 @@ RECIPES.push(
   notes:["Grapefruit sodas like Jarritos or Squirt work well.","Mocktail: skip the tequila.","Party batch: stir the tequila, lime juice and salt in a pitcher and chill. Pour over ice and top each glass with grapefruit soda."]},
 
 { id:"whiskey-sour", kind:"cocktail", title:"Whiskey Sour", base:1,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[65,0],
+      desc:"Fresh lemon and simple syrup shaken ice-cold and topped with club soda for a tart, bright alcohol-free sour.",
+      drop:["0001"],
+      ings:[["0005",3,"fl oz","club soda"]],
+      steps:{
+        0:["Shake","Shake {0002} and {0003} hard with ice for 15 seconds.",0],
+        1:["Serve","Strain into a glass over fresh ice, top with {0005}, and garnish with a slice of {0004} if using.",0]
+      }
+    }
+  ],
   yield:"1 drink", time:"5 min",
   desc:"Bourbon shaken hard with fresh lemon and simple syrup, served over ice. Bright, tart and smooth.",
   ings:[["0001",2,"fl oz","bourbon"],["0002",2,"tbsp","fresh lemon juice"],["0003",1.5,"tbsp","simple syrup"],["0004",1,"","orange (for a slice, optional)",{per:8,pl:"oranges (for slices, optional)"}]],
@@ -383,6 +505,18 @@ RECIPES.push(
   notes:["Many bars shake whiskey sours with raw egg white for foam. This one leaves it out. Aquafaba, the usual vegan swap, comes from chickpeas, so double-check tolerance before using it.","Classic sours get a cherry on top. Cherries can bother people with birch pollen allergy, so the orange slice is the safer garnish.","Party batch: stir the bourbon, lemon juice and syrup in a pitcher with 1 cup of cold water for every 5 cups of mix, and chill. Pour over fresh ice. One orange gives about 8 slices."]},
 
 { id:"citrus-sangria", kind:"cocktail", title:"Citrus Sangria", base:6,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[115,1],
+      desc:"Chilled white grape juice soaked with oranges, lemon, lime and pineapple, finished with bubbly club soda — zero alcohol, berries or raw apple.",
+      drop:["0001","0002","0003"],
+      ings:[["0011",3,"cup","white grape juice"]],
+      steps:{
+        1:["Add everything else","Add {0011}, {0006}, {0007}, {0008}, and {0009}.",0]
+      }
+    }
+  ],
   yield:"About 6 glasses", time:"15 min + 2 hr chilling",
   desc:"Wine, brandy and orange liqueur soaked with oranges, lemon, lime and pineapple. No berries and no raw apple.",
   ings:[["0001",1,"","bottle dry red or white wine (750 ml)",{pl:"bottles dry red or white wine (750 ml)"}],["0002",.25,"cup","brandy"],["0003",.25,"cup","orange liqueur"],["0004",.5,"cup","fresh orange juice"],["0005",.25,"cup","granulated sugar"],["0006",1,"","orange, thinly sliced",{pl:"oranges, thinly sliced"}],["0007",1,"","lemon, thinly sliced",{pl:"lemons, thinly sliced"}],["0008",1,"","lime, thinly sliced",{pl:"limes, thinly sliced"}],["0009",1,"cup","pineapple chunks"],["0010",1,"cup","club soda"]],
@@ -393,6 +527,18 @@ RECIPES.push(
   notes:["Most sangria recipes use berries and raw apple. This one sticks to citrus and pineapple.","Mocktail: use white grape juice instead of the wine, and skip the brandy and liqueur."]},
 
 { id:"hot-toddy", kind:"cocktail", title:"Hot Toddy", base:1,
+  optsLabel:"Drink",
+  opts:[
+    { id:"cocktail", n:"Cocktail" },
+    { id:"mocktail", n:"Mocktail", nutri:[65,0],
+      desc:"A soothing cold-night mug of hot tea, honey, fresh lemon and a cinnamon stick — zero alcohol.",
+      drop:["0001"],
+      ings:[["0004",.75,"cup","hot black tea (or chamomile, berry-free)"]],
+      steps:{
+        0:["Build","Stir {0002} and {0003} in a mug.",0]
+      }
+    }
+  ],
   yield:"1 mug", time:"5 min",
   desc:"A cozy cold-night mug of bourbon, honey, lemon and hot water with a cinnamon stick.",
   ings:[["0001",1.5,"fl oz","bourbon"],["0002",1,"tbsp","honey"],["0003",1,"tbsp","fresh lemon juice"],["0004",.75,"cup","hot water"],["0005",1,"","cinnamon stick",{pl:"cinnamon sticks"}]],

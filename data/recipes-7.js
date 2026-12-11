@@ -1,5 +1,16 @@
 RECIPES.push(
 { id:"hot-honey-chicken-wraps", kind:"lunch", title:"Hot Honey Chicken Wraps", base:4,
+  optsLabel:"Method",
+  opts:[
+    { id:"oven", n:"Oven baked" },
+    { id:"air-fryer", n:"Air fryer", time:"25 min",
+      steps:{
+        0:["Heat the air fryer","Heat the air fryer to 400°F.",0],
+        1:["Bread the chicken","Mix {0003}, {0004}, {0005}, and {0006} on a plate. Dip each piece of {0001} in {0002}, then press it into the crumbs on all sides. Brush or drizzle evenly with {0007}.",0],
+        2:["Air fry","Arrange the tenders in a single layer in the basket and air fry 10–12 minutes, flipping halfway, until crisp, golden and 165°F inside.",660]
+      }
+    }
+  ],
   yield:"4 wraps", time:"35 min",
   desc:"Crispy oven-baked chicken tenders drizzled with sweet-spicy hot honey and wrapped up with lettuce, tomato, cheddar and ranch.",
   ings:[["0001",1.5,"lb","chicken tenderloins"],["0002",.5,"cup","milk"],["0003",1,"cup","plain panko breadcrumbs"],["0004",1,"tsp","garlic powder"],["0005",1,"tsp","paprika"],["0006",.75,"tsp","salt"],["0007",2,"tbsp","olive oil"],["0008",3,"tbsp","honey"],["0009",1,"tbsp","hot sauce (cayenne pepper sauce)"],["0010",.25,"tsp","red pepper flakes"],["0011",4,"","large flour tortillas (10-inch)"],["0012",2,"cup","shredded romaine lettuce"],["0013",1,"","tomato, diced"],["0014",.5,"cup","shredded sharp cheddar"],["0015",.25,"cup","Ranch-Style Dressing (from our Sauces)"]],
@@ -149,6 +160,16 @@ RECIPES.push(
   notes:["Real shawarma spice blends often include allspice. This one swaps in cinnamon so it stays berry-free.","Shawarma is usually served with tahini, which is sesame. The yogurt sauce takes its place.","Pitas and flatbreads can have sesame seeds, egg or sunflower oil, so check the label.","Thighs stay juicy at 175°F. Breasts work too: pull them at 165°F."]},
 
 { id:"ropa-vieja", kind:"world", also:["veggie"], cuisine:"Cuban", title:"Ropa Vieja (Cuban Shredded Beef)", base:6,
+  optsLabel:"Method",
+  opts:[
+    { id:"stovetop", n:"Dutch oven" },
+    { id:"slow-cooker", n:"Slow cooker", time:"8 hr 20 min",
+      steps:{
+        3:["Slow cook","Transfer the seared beef, softened peppers and onions, and sauce to a slow cooker. Cover and cook on low for 8 hours (or high for 4 hours) until the beef pulls apart easily with a fork.",28800],
+        4:["Shred","Pull out the beef, shred it with two forks, and stir it back into the slow cooker with {0015} and the rest of the salt. Let sit on warm 10 minutes to blend. Remove the bay leaves.",600]
+      }
+    }
+  ],
   yield:"About 6 cups", time:"2 hr 30 min",
   desc:"Flank steak simmered low and slow with peppers, onions and tomatoes until it falls apart into tender shreds. Bright with cumin, oregano and sazón, and naturally lean.",
   ings:[["0001",2,"lb","flank steak, cut into 3 pieces"],["0002",1.5,"tsp","salt, divided"],["0003",2,"tsp","ground cumin, divided"],["0004",1.5,"tbsp","olive oil"],["0005",1,"","large onion, thinly sliced"],["0006",2,"","bell peppers (1 red, 1 green), thinly sliced"],["0007",5,"","garlic cloves, minced"],["0008",2,"tsp","dried oregano"],["0009",1,"","packet sazón with achiote (optional)"],["0010",2,"tbsp","tomato paste"],["0011",15,"oz","canned crushed tomatoes (plain)"],["0012",1.5,"cup","water"],["0013",1,"","beef bouillon cube, crumbled"],["0014",2,"","bay leaves"],["0015",1,"tbsp","apple cider vinegar"],["0017",1.5,"cup","long-grain white rice (optional, for serving)"]],

@@ -69,6 +69,19 @@ RECIPES.push(
   notes:["Store Cajun and Creole seasoning blends vary a lot, and some contain mustard, so this one mixes its own from spices you already have.","The cayenne brings the heat. Use a pinch for mild, or ½ teaspoon if you like it spicy.","Use real Parmigiano-Reggiano. Grana Padano and some \"parmesan\" blends are made with egg lysozyme.","Cream sauces thicken as they sit. Loosen leftovers with a splash of milk when reheating."]},
 
 { id:"korean-beef-bowls", kind:"world", cuisine:"Korean", title:"Korean-Style Ground Beef Bowls", base:4,
+  optsLabel:"Protein",
+  opts:[
+    { id:"beef", n:"Ground beef" },
+    { id:"turkey", n:"Ground turkey", nutri:[525,31],
+      desc:"Ground turkey glazed with soy sauce, brown sugar, garlic and ginger, spooned over rice with broccoli and green onions. Ready in about 25 minutes, with no sesame.",
+      ings:[["0004",1,"lb","ground turkey"]],
+      steps:{
+        2:["Brown the turkey","Cook {0004} in a large skillet over medium-high heat (with a drizzle of oil if very lean), breaking it up, until browned and 165°F, about 6 minutes.",360],
+        4:["Glaze","Stir in {0009} and {0010} and simmer until the sauce is mostly absorbed and the turkey looks glossy, about 2–3 minutes.",150],
+        5:["Serve","Spoon the turkey over the rice with the broccoli alongside, and scatter the green parts of the onions on top.",0]
+      }
+    }
+  ],
   yield:"4 bowls", time:"25 min",
   desc:"Ground beef glazed with soy sauce, brown sugar, garlic and ginger, spooned over rice with broccoli and green onions. Ready in about 25 minutes, with no sesame.",
   ings:[["0001",1.5,"cup","long-grain white rice"],["0002",3,"cup","water (for the rice)"],["0003",12,"oz","broccoli florets"],["0004",1,"lb","ground beef (85% lean)"],["0005",4,"","garlic cloves, minced"],["0006",1,"tbsp","fresh ginger, grated"],["0007",.25,"tsp","red pepper flakes (more for heat)"],["0008",4,"","green onions, sliced, whites and greens kept apart"],["0009",.25,"cup","soy sauce, sesame-free"],["0010",3,"tbsp","packed light brown sugar"]],

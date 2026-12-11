@@ -75,6 +75,17 @@ RECIPES.push(
   notes:["Flour, then milk, then crumbs is what holds the coating on without egg.","Drying the cut potatoes well is the secret to crisp oven fries.","Frozen fries and tenders are often fried in sunflower or other oils to avoid, so homemade is the safer bet.","For Cane's-style dipping, make the Cane's-Style Sauce in Sauces & basics."]},
 
 { id:"bbq-chicken-sandwiches", kind:"lunch", title:"Pulled BBQ Chicken Sandwiches", base:4,
+  optsLabel:"Method",
+  opts:[
+    { id:"stovetop", n:"Stovetop" },
+    { id:"slow-cooker", n:"Slow cooker", time:"4 hr 30 min",
+      steps:{
+        0:["Make the sauce","In a slow cooker, whisk {0001}, {0002}, {0003}, {0004}, {0005}, {0006}, {0007}, {0008}, and {0009} together.",0],
+        1:["Slow cook","Nestle {0010} into the sauce, turning to coat. Cover and cook on low until the chicken reaches 165°F and pulls apart easily, 4–5 hours.",16200],
+        2:["Shred","Shred the chicken with two forks right in the slow cooker and stir it into the sauce. Let sit on warm 5 minutes so it soaks up the sauce.",300]
+      }
+    }
+  ],
   yield:"4 sandwiches", time:"45 min",
   desc:"Chicken simmered in a homemade brown sugar BBQ sauce with no mustard or Worcestershire, then shredded and piled on toasted buns.",
   ings:[["0001",1,"cup","ketchup"],["0002",.33,"cup","packed light brown sugar"],["0003",2,"tbsp","white vinegar"],["0004",.25,"cup","water"],["0005",1,"tsp","smoked paprika"],["0006",1,"tsp","garlic powder"],["0007",.5,"tsp","onion powder"],["0008",.5,"tsp","salt"],["0009",.25,"tsp","black pepper"],["0010",2,"lb","boneless, skinless chicken thighs or breasts"],["0011",4,"","hamburger buns"],["0012",1,"tbsp","butter (for toasting the buns)"],["0013",.5,"","small red onion, thinly sliced (optional)"]],
@@ -134,6 +145,17 @@ RECIPES.push(
   notes:["Classic pot pie has peas and an egg-wash crust. This version uses potatoes and corn instead of peas and brushes the crust with milk. Add a diced carrot and celery rib with the onion if you like.","Need cooked chicken? Simmer 1½ lb of chicken breasts in salted water for about 15 minutes, or use leftovers. Store rotisserie chickens often have broth and seasonings added, so check the label.","Store-bought pie crust works too; check the label for egg and for sunflower or coconut oil."]},
 
 { id:"beef-stew", kind:"dinner", title:"Classic Beef Stew", base:6,
+  optsLabel:"Method",
+  opts:[
+    { id:"stovetop", n:"Dutch oven" },
+    { id:"slow-cooker", n:"Slow cooker", time:"8 hr 20 min",
+      stepTitles:{
+        "Simmer":["Slow cook","Transfer the browned beef, onions, garlic, tomato paste, {0013} and {0014} if using to a slow cooker. Pour in {0009}, crumble in {0010}, and add {0011}, {0012} and {0015} if using. Cover and cook on low until the beef is fork-tender and potatoes are soft, about 8 hours.",28800],
+        "Add the vegetables":null,
+        "Finish":["Finish","Remove the bay leaves, stir well, taste for salt and serve with our Buttermilk Cornbread or Garlic Bread.",0]
+      }
+    }
+  ],
   yield:"About 10 cups", time:"2 hr 45 min",
   desc:"Fall-apart chunks of beef chuck, potatoes and carrots in a rich, thick brown gravy. No wine and no Worcestershire.",
   ings:[["0001",2.5,"lb","beef chuck, cut into 1½-inch cubes"],["0002",1,"tsp","salt"],["0003",.5,"tsp","black pepper"],["0004",.25,"cup","all-purpose flour"],["0005",2,"tbsp","olive or canola oil"],["0006",1,"","large onion, diced"],["0007",4,"","garlic cloves, minced"],["0008",2,"tbsp","tomato paste"],["0009",4,"cup","water"],["0010",2,"","beef bouillon cubes"],["0011",1,"tsp","dried thyme"],["0012",2,"","bay leaves"],["0013",1.5,"lb","russet or Yukon Gold potatoes, cut into 1-inch chunks"],["0014",3,"","carrots, cut into 1-inch pieces (optional)"],["0015",1,"tsp","soy sauce, sesame-free (optional, for depth)"]],
@@ -146,6 +168,17 @@ RECIPES.push(
   notes:["Most beef stews use red wine, Worcestershire (anchovies) and sometimes frozen peas. This one uses none of them.","Slow cooker: brown the beef and onions, then cook everything on low 8 hours, adding the potatoes at the start.","It tastes even better the next day."]},
 
 { id:"smash-burgers", kind:"dinner", title:"Smash Burgers", base:4,
+  optsLabel:"Sauce",
+  opts:[
+    { id:"classic", n:"Classic" },
+    { id:"burger-sauce", n:"With Burger Sauce", nutriDelta:[45,0],
+      drop:["0010"],
+      ings:[["0011",.33,"cup","burger sauce (our egg-free recipe)"]],
+      steps:{
+        5:["Stack and serve","Spread {0011} on the toasted buns, stack 2 patties on each, and add {0007}, {0008}, and {0009} as you like. Repeat with the rest of the beef.",0]
+      }
+    }
+  ],
   yield:"4 double cheeseburgers", time:"25 min",
   desc:"Thin, crispy-edged double cheeseburgers smashed in a hot cast-iron pan.",
   ings:[["0001",1.5,"lb","ground beef (80% lean)"],["0002",1,"tsp","salt"],["0003",.5,"tsp","black pepper"],["0004",8,"","American or cheddar cheese slices"],["0005",4,"","hamburger buns"],["0006",1,"tbsp","butter (for toasting the buns)"],["0007",1,"","small onion, thinly sliced (optional)"],["0008",4,"","lettuce leaves (optional)"],["0009",1,"","tomato, sliced (optional)"],["0010",.25,"cup","ketchup (optional)"]],
@@ -158,6 +191,25 @@ RECIPES.push(
   notes:["Burger sauce and many spreads are made with mayonnaise, which contains egg. Ketchup or our Egg-Free Mayo are easy swaps.","Loose balls of meat and a very hot pan give the crisp, lacy edges. Open a window, because it makes some smoke."]},
 
 { id:"chicken-alfredo", kind:"dinner", cuisine:"Italian", title:"Chicken Alfredo", base:4,
+  optsLabel:"Style",
+  opts:[
+    { id:"classic", n:"Classic" },
+    { id:"cajun", n:"Cajun / Blackened",
+      desc:"Fettuccine in a spiced cream and Parmigiano-Reggiano sauce with garlic, topped with smoky Cajun-seared sliced chicken.",
+      ings:[
+        ["0012",1.5,"tsp","smoked paprika"],
+        ["0013",1,"tsp","garlic powder"],
+        ["0014",1,"tsp","onion powder"],
+        ["0015",1,"tsp","dried oregano"],
+        ["0016",.5,"tsp","dried thyme"],
+        ["0017",.25,"tsp","cayenne pepper (use less for milder)"]
+      ],
+      steps:{
+        1:["Sear Cajun chicken","Meanwhile, stir {0012}, {0013}, {0014}, {0015}, {0016}, {0017}, {0004}, and {0005} together. Rub most of it onto {0003} (save ½ teaspoon for the sauce). Heat {0006} in a large skillet over medium-high heat and sear until deeply spiced and 165°F inside, about 5–6 minutes per side. Let rest, then slice.",660],
+        2:["Start the sauce","Lower the heat to medium-low. Melt {0007} in the same skillet, add {0008} and the reserved Cajun spice, and stir for 30 seconds.",30]
+      }
+    }
+  ],
   yield:"4 bowls", time:"35 min",
   desc:"Fettuccine in a from-scratch cream and Parmigiano-Reggiano sauce with garlic, topped with golden sliced chicken.",
   ings:[["0001",12,"oz","dried fettuccine"],["0002",1,"tbsp","salt (for the pasta water)"],["0003",2,"","boneless, skinless chicken breasts (about 1 lb)"],["0004",.75,"tsp","salt (for the chicken)"],["0005",.5,"tsp","black pepper"],["0006",1,"tbsp","olive oil"],["0007",4,"tbsp","butter"],["0008",3,"","garlic cloves, minced"],["0009",1.5,"cup","heavy cream"],["0010",1,"cup","grated Parmigiano-Reggiano"],["0011",.5,"cup","reserved pasta water"]],
@@ -331,6 +383,17 @@ RECIPES.push(
 ,
 
 wingRecipe({ id:"buffalo-wings", title:"Buffalo Wings with Cool Sour Cream Dip",
+  extraOptGroups:[{ key:"dip", label:"Dip", opts:[
+    { id:"sour-cream", n:"Cool sour cream dip" },
+    { id:"ranch", n:"Ranch-style dressing", nutriDelta:[-15,0],
+      drop:["0008","0009","0010","0011","0012"],
+      ings:[["0013",.75,"cup","ranch-style dressing"]],
+      stepTitles:{
+        "Make the dip":["Chill the ranch","Spoon {0013} into a dipping bowl and keep chilled until the wings are ready.",0],
+        "Toss and serve":["Toss and serve","Toss the hot wings in the sauce in a large bowl and serve with {0013}.",0]
+      }
+    }
+  ]}],
   desc:"Crispy baked wings tossed in classic buttery hot sauce, with a cool, garlicky sour cream dip on the side.",
   ings:[["0005",.5,"cup","cayenne pepper hot sauce (such as Frank's RedHot Original)"],["0006",4,"tbsp","butter (for the sauce)"],["0007",.25,"tsp","garlic powder (for the sauce)"],["0008",.75,"cup","sour cream (for the dip)"],["0009",1,"tbsp","lemon juice (for the dip)"],["0010",.25,"tsp","garlic powder (for the dip)"],["0011",.25,"tsp","salt (for the dip)"],["0012",1,"","green onion, finely sliced (for the dip)"]],
   steps:[["Make the dip","While the wings bake, stir {0008}, {0009}, {0010}, {0011}, and {0012} together and chill.",0],

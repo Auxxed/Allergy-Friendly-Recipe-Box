@@ -27,6 +27,33 @@
 
 RECIPES.push(
 { id:"cinnamon-delights", kind:"dessert", also:["takeout"], title:"Taco Bell-Style Cinnamon Delights", base:6,
+  optGroups:[
+    { key:"dough", label:"Dough", opts:[
+      { id:"homemade", n:"Homemade yeast dough" },
+      { id:"biscuits", n:"Canned biscuit shortcut", time:"30 min", nutriDelta:[-25,-1],
+        drop:["0001","0002","0003","0004","0005","0006"],
+        ings:[["0015",16,"oz","refrigerated canned biscuits (egg-free, sunflower-free, check label)"]],
+        stepTitles:{
+          "Wake up the yeast":null,
+          "Make the dough":null,
+          "Rise":null,
+          "Shape":["Shape","Cut each biscuit from {0015} into quarters (or 24 pieces total) and roll each piece into a smooth ball.",0]
+        }
+      }
+    ]},
+    { key:"method", label:"Method", opts:[
+      { id:"fried", n:"Deep-fried" },
+      { id:"air-fryer", n:"Air fryer", nutriDelta:[-120,0],
+        drop:["0012"],
+        ings:[["0016",2,"tbsp","butter, melted (for brushing)"]],
+        stepTitles:{
+          "Heat the oil":["Prep air fryer","Heat the air fryer to 350°F. Mix {0013} and {0014} in a bowl.",0],
+          "Fry":["Air fry","Brush the dough balls with half of {0016} and arrange in a single layer in the basket. Air fry at 350°F for 6–8 minutes, turning halfway, until puffed and golden.",420],
+          "Coat":["Coat","While they're still warm, brush with the rest of {0016} and roll in the cinnamon sugar a few at a time.",0]
+        }
+      }
+    ]}
+  ],
   yield:"24 bites", time:"1 hr 45 min",
   desc:"Our take on Cinnabon Delights: warm, fluffy doughnut bites rolled in cinnamon sugar with a sweet cream cheese frosting piped into the middle.",
   ings:[["0001",.5,"cup","milk, warmed to about 110°F"],["0002",2.25,"tsp","active dry yeast (1 packet)"],["0003",2,"tbsp","granulated sugar (for the dough)"],["0004",2,"tbsp","butter, melted (for the dough)"],["0005",.5,"tsp","salt"],["0006",1.75,"cup","all-purpose flour, plus more for shaping"],["0007",4,"oz","cream cheese, softened"],["0008",2,"tbsp","butter, very soft (for the filling)"],["0009",1,"cup","powdered sugar"],["0010",.5,"tsp","vanilla extract"],["0011",1,"tbsp","milk (for the filling)"],["0012",4,"cup","canola oil (for frying)"],["0013",.33,"cup","granulated sugar (for coating)"],["0014",1.5,"tsp","ground cinnamon"]],
@@ -43,6 +70,16 @@ RECIPES.push(
   lab:["canned biscuits"]},
 
 { id:"famous-bowls", kind:"takeout", title:"KFC-Style Famous Bowls", base:4,
+  optsLabel:"Method",
+  opts:[
+    { id:"fried", n:"Pan-fried chicken" },
+    { id:"air-fryer", n:"Air fryer chicken", time:"55 min", nutri:[670,39],
+      ings:[["0017",2,"tbsp","canola oil (for brushing)"]],
+      steps:{
+        5:["Air fry","Heat the air fryer to 400°F. Arrange the coated chicken in a single layer in the basket (work in 2 batches if needed) and brush or drizzle lightly with {0017}. Air fry 8–10 minutes, shaking halfway, until crisp, golden and 165°F inside.",540]
+      }
+    }
+  ],
   yield:"4 bowls", time:"1 hr",
   desc:"The KFC Famous Bowl at home: creamy mashed potatoes topped with sweet corn, crispy popcorn chicken, brown gravy and melted cheese.",
   ings:[["0001",1,"lb","boneless, skinless chicken breasts, cut into ¾-inch pieces"],["0002",.75,"cup","buttermilk"],["0003",.5,"tsp","salt (for the soak)"],["0004",2,"lb","russet potatoes (peeled and cut into 1½-inch chunks)"],["0005",1,"tbsp","salt (for the water)"],["0006",3,"tbsp","butter (for the potatoes)"],["0007",.5,"cup","milk"],["0008",.5,"tsp","salt (for the potatoes)"],["0009",.75,"cup","all-purpose flour (for the coating)"],["0010",2,"tbsp","cornstarch"],["0011",1,"tsp","salt (for the coating)"],["0012",1,"tsp","smoked paprika"],["0013",.5,"tsp","garlic powder"],["0014",.5,"tsp","onion powder (for the coating)"],["0015",.5,"tsp","black pepper (for the coating)"],["0016",.25,"tsp","dried thyme"],["0017",2,"cup","canola oil (for frying)"],["0018",2,"tbsp","butter (for the gravy)"],["0019",2,"tbsp","all-purpose flour (for the gravy)"],["0020",1.5,"cup","water (for the gravy)"],["0021",1,"","chicken bouillon cube, crumbled"],["0022",1,"tsp","soy sauce, sesame-free"],["0023",.25,"tsp","onion powder (for the gravy)"],["0024",.25,"tsp","black pepper (for the gravy)"],["0025",1.5,"cup","frozen corn kernels"],["0026",.75,"cup","shredded cheddar or Monterey Jack"]],

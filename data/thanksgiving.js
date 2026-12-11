@@ -53,6 +53,22 @@ RECIPES.push(
   notes:["Most bags of marshmallows are corn syrup, sugar, gelatin and starch, but check the label. Marshmallow creme (fluff) and some specialty marshmallows are made with egg whites.","Skip the classic pecan streusel. For a crunchy top instead of marshmallows, rub together ½ cup flour, ½ cup brown sugar, ½ cup oats and 4 tablespoons of cold butter and bake it on top for 25 minutes. Check the oats label for nut warnings.","Roasting the sweet potatoes whole makes them sweeter and less watery than boiling."]},
 
 { id:"baked-mac-and-cheese", kind:"holiday", also:["side"], title:"Baked Mac and Cheese", base:12,
+  optsLabel:"Style",
+  opts:[
+    { id:"classic", n:"Classic" },
+    { id:"buffalo-chicken", n:"Buffalo Chicken Mac", nutriDelta:[85,12],
+      desc:"Southern-style baked macaroni tossed with shredded chicken and tangy cayenne hot sauce in a sharp cheddar sauce, baked bubbling under a crunchy crumb top.",
+      ings:[
+        ["0015",3,"cup","cooked chicken, shredded (about 1 lb)"],
+        ["0016",.5,"cup","cayenne pepper hot sauce (such as Frank's RedHot Original)"],
+        ["0017",3,"","green onions, sliced"]
+      ],
+      steps:{
+        3:["Assemble","Stir {0016} into the cheese sauce, then fold in the pasta and {0015}. Spread it in a buttered 9×13-inch dish and top with the rest of the cheddar. Toss {0013} with {0014} and scatter it over the top.",0],
+        4:["Bake","Bake until bubbling at the edges and golden on top, about 20–25 minutes. Let it sit 10 minutes so it sets, scatter {0017} on top and serve.",1350]
+      }
+    }
+  ],
   yield:"One 9×13-inch dish, about 12 side servings", time:"1 hr",
   desc:"Southern-style baked macaroni in a thick, sharp cheddar sauce with a golden, crunchy top. Rich and sliceable without the usual eggs.",
   ings:[["0001",1,"lb","elbow macaroni (dried elbows)"],["0002",1,"tbsp","salt (for the water)"],["0003",4,"tbsp","butter"],["0004",1/3,"cup","all-purpose flour"],["0005",3,"cup","whole milk"],["0006",1,"","can evaporated milk (12 oz)"],["0007",1,"tsp","salt (for the sauce)"],["0008",.5,"tsp","black pepper"],["0009",1,"tsp","garlic powder"],["0010",.5,"tsp","paprika"],["0011",16,"oz","sharp cheddar, shredded from a block (about 4 cups)"],["0012",8,"oz","Monterey Jack, shredded (about 2 cups)"],["0013",.5,"cup","plain breadcrumbs"],["0014",2,"tbsp","butter, melted (for the topping)"]],

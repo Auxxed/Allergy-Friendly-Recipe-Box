@@ -53,7 +53,7 @@ RECIPES.push(
   ["Make the chile sauce","Toast {0005} and {0006} in a dry skillet for 30 seconds a side, then cover with boiling water and soak 20 minutes. Blend the chiles with the cooked garlic, {0007}, {0008} and 1½ cups of the pork liquid until smooth.",1200],
   ["Make the filling","Shred the pork and simmer it in the chile sauce until thick, about 10 minutes. Cool. (Refrigerate up to 2 days at this point.)",600],
   ["Soak the husks","Cover {0009} with hot water and soak until soft, about 30 minutes.",1800],
-  ["Make the masa","Beat {0010} with a mixer until fluffy, about 2 minutes. Mix {0011}, {0012} and {0013}, then beat it in in batches, alternating with {0014}, until it's as soft as thick hummus. A small piece should float in a glass of water.",0],
+  ["Make the masa","Beat {0010} with a mixer until fluffy, about 2 minutes. Mix {0011}, {0012} and {0013}, then beat it in in batches, alternating with {0014}, until it's as soft as thick hummus. A small piece should float in a glass of water.",120],
   ["Fill","Spread about 3 tablespoons of masa in a thin layer over the wide end of a husk, leaving a border. Spoon 1½ tablespoons of filling down the middle, fold the sides over, then fold up the narrow end.",0],
   ["Steam","Stand the tamales up, open end up, in a steamer basket over simmering water. Cover with extra husks and a lid and steam until the masa pulls away cleanly from the husk, about 1 hour 15 minutes. Add water to the pot as needed.",4500],
   ["Rest","Let them rest 15 minutes before unwrapping; they firm up as they sit.",900]],
@@ -97,7 +97,7 @@ RECIPES.push(
   ings:[["0001",1,"lb","chicken breasts, cooked and shredded"],["0002",8,"oz","cream cheese, softened"],["0003",.5,"cup","hot sauce (cayenne pepper sauce)"],["0004",.5,"cup","ranch-style dressing"],["0005",1,"cup","shredded cheddar"],["0006",2,"","green onions, sliced"],["0007",6,"","celery stalks, cut in sticks (for dipping)"]],
   steps:[["Melt","Stir {0002}, {0003} and {0004} in a saucepan over medium-low heat until smooth.",300],
   ["Heat through","Stir in {0001} and half of {0005} and cook, stirring, until hot and melty, about 5 minutes.",300],
-  ["Serve","Spoon into a dish, top with the rest of the cheese and {0006}, and serve warm with {0007} and tortilla chips. For a browned top, broil 2–3 minutes in an oven-safe dish.",0]],
+  ["Serve","Spoon into a dish, top with the rest of the cheese and {0006}, and serve warm with {0007} and tortilla chips. For a browned top, broil 2–3 minutes in an oven-safe dish.",150]],
   notes:["Most versions use bottled ranch or blue cheese dressing, which usually contain egg. Our Ranch-Style Dressing keeps it safe.","Rotisserie chicken can be injected with seasonings. Poach or roast plain chicken breasts instead.","Keep it warm on the lowest setting of a small slow cooker during the game."]},
 
 { id:"spinach-artichoke-dip", kind:"gameday", title:"Hot Spinach Artichoke Dip", base:8,

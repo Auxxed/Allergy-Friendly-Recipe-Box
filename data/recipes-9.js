@@ -73,7 +73,7 @@ RECIPES.push(
   desc:"Peru's beloved stir-fry: juicy seared steak tossed with red onion, ripe tomatoes, red wine vinegar, sesame-free soy sauce and crispy golden fries over fluffy rice.",
   ings:[["0001",16,"oz","frozen French fries (sunflower-free, check label)"],["0002",1.5,"cup","long-grain white rice (for serving)"],["0003",1.25,"lb","sirloin steak, sliced into ½-inch strips"],["0004",1,"tsp","salt"],["0005",.5,"tsp","black pepper"],["0006",1,"tsp","ground cumin"],["0007",2,"tbsp","canola oil"],["0008",1,"","medium red onion, cut into thick wedges"],["0009",2,"","roma tomatoes, cut into thick wedges"],["0010",3,"","garlic cloves, minced"],["0011",3,"tbsp","soy sauce, sesame-free"],["0012",2,"tbsp","red wine vinegar"],["0013",2,"tbsp","low-sodium beef broth"],["0014",3,"tbsp","fresh parsley, chopped"]],
   steps:[["Bake fries and cook rice","Bake or air-fry {0001} until extra crisp. Meanwhile, cook {0002} according to package directions.",1200],
-  ["Sear the steak","Pat {0003} very dry and toss with {0004}, {0005} and {0006}. Heat {0007} in a large skillet over high heat until shimmering. Sear steak in a single layer 2–3 minutes until browned, then move to a plate.",180],
+  ["Sear the steak","Pat {0003} very dry and toss with {0004}, {0005} and {0006}. Heat {0007} in a large skillet over high heat until shimmering. Sear steak in a single layer 2–3 minutes until browned and 145°F inside, then move to a plate.",180],
   ["Stir-fry onions and tomatoes","In the same hot pan, toss {0008} for 2 minutes until crisp-tender with charred edges. Add {0010} and {0009} and toss 1 minute so the tomatoes stay intact.",180],
   ["Deglaze and toss with fries","Pour in {0011}, {0012} and {0013}, scraping up the browned bits. Return the steak and its juices to the pan, then toss in the hot fries and {0014} right before serving so they soak up the glossy sauce.",60],
   ["Serve","Serve immediately alongside the steamed white rice.",0]],
@@ -108,7 +108,7 @@ RECIPES.push(
   steps:[["Season the chicken","Toss {0001} with {0002}, {0003}, {0004}, {0005}, {0006} and {0007}. Start cooking {0015} according to package directions.",0],
   ["Brown the chicken","Heat {0008} in a wide deep skillet over medium-high heat. Sear chicken 3–4 minutes per side until golden; move to a plate.",420],
   ["Soften onions and garlic","Lower heat to medium and cook {0009} for 5 minutes until soft and fragrant. Stir in {0010} for 1 minute.",360],
-  ["Braise with lemon and olives","Pour in {0011} and the juice from half of {0012}, scraping up the golden bits. Return the chicken to the pan, tuck in the lemon slices and {0013}, cover, and simmer 20 minutes until tender and saucy.",1200],
+  ["Braise with lemon and olives","Pour in {0011} and the juice from half of {0012}, scraping up the golden bits. Return the chicken to the pan, tuck in the lemon slices and {0013}, cover, and simmer 20 minutes until tender, saucy and 165°F+ inside.",1200],
   ["Finish and serve","Scatter {0014} over the top and spoon the chicken and golden spiced broth over warm rice.",0]],
   notes:["Many Moroccan tagines include toasted almonds or raisins. This bright lemon-and-olive classic skips both — zero nuts, zero raisins, zero cilantro.","Serve with Garlic Naan or fluffy rice to soak up every drop of the golden lemon broth."]},
 
@@ -139,7 +139,7 @@ RECIPES.push(
   desc:"Paper-thin seared beef glazed in sweet-savory soy, garlic, ginger and brown sugar, piled over steamed rice with crisp cucumbers and green onions — zero sesame oil or seeds.",
   ings:[["0001",1.5,"lb","ribeye or sirloin steak, partially frozen and sliced paper-thin"],["0002",.25,"cup","soy sauce, sesame-free"],["0003",3,"tbsp","packed light brown sugar"],["0004",1,"tbsp","rice vinegar"],["0005",4,"","garlic cloves, minced"],["0006",1,"tbsp","fresh ginger, grated"],["0007",4,"","green onions, sliced, whites and greens separated"],["0008",2,"tbsp","canola oil"],["0009",1.5,"cup","long-grain white rice (for serving)"],["0010",1,"","English cucumber, thinly sliced"]],
   steps:[["Marinate the beef","Whisk {0002}, {0003}, {0004}, {0005}, {0006} and the white parts of {0007}. Toss with {0001} and let marinate 15 minutes while cooking {0009}.",900],
-  ["Sear hot in batches","Heat half of {0008} in a large heavy skillet over high heat until smoking slightly. Sear half the beef in a single layer without crowding until caramelized at the edges, about 2–3 minutes. Repeat with the remaining oil and beef.",300],
+  ["Sear hot in batches","Heat half of {0008} in a large heavy skillet over high heat until smoking slightly. Sear half the beef in a single layer without crowding until caramelized at the edges and 145°F, about 2–3 minutes. Repeat with the remaining oil and beef.",300],
   ["Serve","Pile the sizzling bulgogi over warm rice with crisp {0010} alongside and scatter the green onion tops over everything.",0]],
   notes:["Korean bulgogi almost always uses toasted sesame oil and sesame seeds. Leaving both out lets the caramelized garlic, ginger and browned beef take center stage cleanly.","Freeze the steak for 20 minutes beforehand so you can slice it super thin with a sharp knife."]},
 
@@ -147,7 +147,7 @@ RECIPES.push(
   yield:"6 hearty bowls", time:"45 min",
   desc:"Smoky Cajun one-pot rice cooked with seared chicken, spicy andouille sausage, bell pepper, celery, onion, tomatoes and homemade spices — zero shellfish.",
   ings:[["0001",1,"lb","boneless skinless chicken thighs, cut into bite-size pieces"],["0002",12,"oz","smoked andouille sausage, sliced into coins (check label)"],["0003",2,"tbsp","canola oil"],["0004",1,"","onion, diced"],["0005",1,"","bell pepper, diced"],["0006",2,"","celery stalks, diced"],["0007",4,"","garlic cloves, minced"],["0008",2,"tsp","smoked paprika"],["0009",1,"tsp","dried thyme"],["0010",1,"tsp","dried oregano"],["0011",.25,"tsp","cayenne pepper (more for heat)"],["0012",1,"tsp","salt"],["0013",14.5,"oz","canned diced tomatoes, with juices"],["0014",1.5,"cup","long-grain white rice"],["0015",2.5,"cup","low-sodium chicken broth"],["0016",3,"","green onions, sliced"]],
-  steps:[["Brown sausage and chicken","Heat {0003} in a Dutch oven over medium-high heat. Brown {0002} 3 minutes, then add {0001} seasoned with half of {0012} and sear 4 minutes until browned. Move meats to a plate.",420],
+  steps:[["Brown sausage and chicken","Heat {0003} in a Dutch oven over medium-high heat. Brown {0002} 3 minutes, then add {0001} seasoned with half of {0012} and sear 4 minutes until browned (it finishes cooking to 165°F+ with the rice). Move meats to a plate.",420],
   ["Cook the holy trinity","Cook {0004}, {0005} and {0006} in the drippings 5 minutes until softened. Stir in {0007}, {0008}, {0009}, {0010}, {0011} and the rest of {0012} for 1 minute.",360],
   ["Simmer the rice","Stir in {0014}, {0013}, {0015} and return the chicken and sausage to the pot. Bring to a boil, cover tightly, lower heat to low, and simmer 20–22 minutes until the rice is tender and has absorbed the broth.",1320],
   ["Rest and serve","Let sit covered off the heat 5 minutes, fluff with a fork, and top with {0016}.",300]],
@@ -163,6 +163,18 @@ RECIPES.push(
   notes:["Uses egg-free mayo (or our Milk Mayo) and plain sub rolls with no sesame seeds or egg wash.","Check deli meat labels for hidden additives or mustard seed."]},
 
 { id:"smash-burger-tacos", kind:"lunch", also:["simple","dinner"], title:"Crispy Smash Burger Tacos", base:4,
+  optsLabel:"Protein",
+  opts:[
+    { id:"beef", n:"Ground beef" },
+    { id:"turkey", n:"Ground turkey", nutri:[485,33],
+      desc:"Seasoned ground turkey smashed paper-thin right onto flour tortillas, griddled crispy with melted cheddar, shredded lettuce, diced onion and tangy egg-free burger sauce.",
+      ings:[["0001",1,"lb","ground turkey"]],
+      steps:{
+        1:["Press turkey onto tortillas","Divide {0001} into 8 balls and press each ball very thin all the way to the edge of each {0005}. Season the turkey with {0002}, {0003} and {0004}.",0],
+        2:["Smash and sear","Heat a lightly oiled large skillet or griddle over medium-high heat. Lay 2–3 tortillas turkey-side down and press firmly with a spatula for 10 seconds. Cook 3 minutes until golden and cooked through (165°F+).",180]
+      }
+    }
+  ],
   yield:"8 tacos", time:"20 min",
   desc:"Seasoned ground beef smashed paper-thin right onto flour tortillas, griddled crispy with melted cheddar, shredded lettuce, diced onion and tangy egg-free burger sauce.",
   ings:[["0001",1,"lb","ground beef (85% lean)"],["0002",1,"tsp","salt"],["0003",.5,"tsp","black pepper"],["0004",1,"tsp","garlic powder"],["0005",8,"","small (6-inch) flour tortillas"],["0006",8,"","slices American or cheddar cheese"],["0007",2,"cup","shredded lettuce"],["0008",.25,"","red or white onion, finely diced"],["0009",.33,"cup","egg-free mayo"],["0010",2,"tbsp","ketchup"],["0011",1,"tbsp","sweet relish or finely chopped pickles (check label — mustard-free)"],["0012",1,"tsp","white vinegar"]],

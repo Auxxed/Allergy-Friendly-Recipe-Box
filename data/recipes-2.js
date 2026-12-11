@@ -47,6 +47,32 @@ RECIPES.push(
   notes:["Traditional shepherd's pie includes peas. Skip frozen peas-and-carrots and mixed vegetable blends, which contain peas.","A beef bouillon cube and water stand in for beef broth. Bouillon is salty, so taste the gravy before adding more salt.","Shepherd's pie freezes well."]},
 
 { id:"pizza-night", kind:"dinner", title:"Pizza Night", base:4,
+  optGroups:[
+    { key:"dough", label:"Dough", opts:[
+      { id:"homemade", n:"Homemade dough" },
+      { id:"store", n:"Store-bought dough", time:"25 min",
+        drop:["0001","0002","0003","0004","0005","0006"],
+        ings:[["0018",2,"lb","pizza dough, store-bought (egg-free, sesame-free), at room temperature"]],
+        stepTitles:{
+          "Wake up the yeast":null,
+          "Make the dough":null,
+          "Let it rise":null,
+          "Shape the dough":["Shape the dough","Divide {0018} in half (let it sit on the counter 20–30 minutes if cold from the fridge). Dust two sheets of parchment with {0017} and stretch or roll each half into a 12-inch round.",0]
+        }
+      }
+    ]},
+    { key:"sauce", label:"Sauce", opts:[
+      { id:"tomato", n:"Classic tomato" },
+      { id:"garlic-butter", n:"Garlic butter", nutriDelta:[95,-1],
+        drop:["0007","0010","0011","0012"],
+        ings:[["0008",4,"","garlic cloves, minced"],["0019",6,"tbsp","butter, melted (for the garlic butter)"]],
+        stepTitles:{
+          "Make the sauce":["Make the garlic butter","Stir {0019}, {0008}, and {0009} together in a small bowl.",0],
+          "Top the pizzas":["Top the pizzas","Brush the garlic butter evenly over each round and outer rim. Sprinkle with {0013}, then add {0014}, {0015}, and {0016} if using.",0]
+        }
+      }
+    ]}
+  ],
   yield:"2 twelve-inch pizzas, 8 slices each", time:"1 hr 45 min",
   desc:"Homemade pizza dough with a simple garlic tomato sauce, melted mozzarella, and toppings everyone can pick.",
   ings:[["0001",2.25,"tsp","active dry yeast (1 packet)"],["0002",1,"tsp","granulated sugar"],["0003",1,"cup","warm water (about 110°F)"],["0004",3,"cup","all-purpose flour"],["0005",1,"tsp","salt (for the dough)"],["0006",2,"tbsp","olive oil (for the dough)"],["0007",8,"oz","canned tomato sauce"],["0008",1,"","garlic clove, minced"],["0009",1,"tsp","dried oregano or Italian seasoning"],["0010",1,"tbsp","olive oil (for the sauce)"],["0011",.25,"tsp","salt (for the sauce)"],["0012",.5,"tsp","packed light brown sugar"],["0013",3,"cup","shredded mozzarella"],["0014",1,"","bell pepper, thinly sliced (optional)"],["0015",1,"","small onion, thinly sliced (optional)"],["0016",1.5,"cup","cooked chicken, chopped (optional)"],["0017",2,"tbsp","all-purpose flour (for dusting)"]],
@@ -282,7 +308,7 @@ RECIPES.push(
   ["Coat the beef","Toss {0003} with {0004} and {0005} and let it sit while you prep everything else.",600],
   ["Mix the sauce","Whisk {0006}, {0007}, {0008}, and {0009} in a bowl until the cornstarch dissolves.",0],
   ["Steam the broccoli","In a large skillet, bring ¼ cup of water to a boil. Add {0010}, cover, and cook until bright green and crisp-tender, about 3 minutes. Drain and set aside.",180],
-  ["Sear the beef","Wipe the skillet dry and heat {0011} over high heat until it shimmers. Add the beef in a single layer, in 2 batches, and cook without moving until browned, about 1–2 minutes per side per batch. Move it to a plate.",180],
+  ["Sear the beef","Wipe the skillet dry and heat {0011} over high heat until it shimmers. Add the beef in a single layer, in 2 batches, and cook without moving until browned and cooked through (145°F), about 1–2 minutes per side per batch. Move it to a plate.",180],
   ["Add the garlic and ginger","Lower the heat to medium. Add {0012} and {0013} and stir for 30 seconds.",30],
   ["Finish the sauce","Stir the sauce again, pour it in, and simmer until thick and glossy, about 1–2 minutes. Return the beef and broccoli and toss to coat.",90],
   ["Serve","Serve over the rice.",0]],
@@ -294,7 +320,7 @@ RECIPES.push(
   ings:[["0001",1.5,"cup","long-grain white rice"],["0002",3,"cup","water (for the rice)"],["0003",1.5,"lb","flank steak (sliced thin against the grain)"],["0004",.25,"cup","cornstarch"],["0005",.5,"cup","canola oil (for frying)"],["0006",4,"","garlic cloves, minced"],["0007",1,"tbsp","fresh ginger, grated"],["0008",.33,"cup","soy sauce, sesame-free"],["0009",.33,"cup","packed light brown sugar"],["0010",.33,"cup","water (for the sauce)"],["0011",.25,"tsp","red pepper flakes (optional)"],["0012",4,"","green onions, cut into 2-inch pieces"]],
   steps:[["Start the rice","Bring {0002} to a boil, stir in {0001}, cover, and cook on low for 18 minutes. Take it off the heat and leave it covered.",1080],
   ["Coat the beef","Pat {0003} dry and toss with {0004} until every piece is coated. Let it sit 10 minutes so the coating sticks.",600],
-  ["Fry the beef","Heat {0005} in a large skillet over medium-high heat until it shimmers. Fry the beef in 2–3 batches in a single layer until crisp and browned, about 2 minutes per side. Drain on paper towels.",240],
+  ["Fry the beef","Heat {0005} in a large skillet over medium-high heat until it shimmers. Fry the beef in 2–3 batches in a single layer until crisp, browned and cooked through (145°F), about 2 minutes per side. Drain on paper towels.",240],
   ["Make the sauce","Pour off all but 1 tablespoon of oil. Over medium heat, cook {0006} and {0007} for 30 seconds, then add {0008}, {0009}, {0010}, and {0011} if using. Simmer until syrupy, about 3–4 minutes.",210],
   ["Toss and serve","Return the beef and add {0012}. Toss for 1 minute until glossy and coated. Serve over the rice.",60]],
   notes:["Restaurant Mongolian beef usually has sesame oil, and many copycats use hoisin, which contains sesame. This version uses neither.","Freeze the steak for 20 minutes first so it slices thin easily."]},
