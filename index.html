@@ -63,6 +63,7 @@
       <button class="cando" id="season" hidden></button>
       <div class="filters" role="group" aria-label="Sections and filters">
           <button class="filter toggle" id="t-fav" aria-pressed="false">★ Favorites</button>
+          <button class="filter toggle" id="t-meatless" aria-pressed="false">🌱 Meatless</button>
           <button class="filter toggle" id="t-lite" aria-pressed="false">🪶 Lighter</button>
           <button class="filter toggle" id="t-quick" aria-pressed="false">⏱ 30 min</button>
           <button class="filter toggle" id="t-prep" aria-pressed="false">🍱 Meal prep</button>
@@ -137,7 +138,7 @@
     <div id="p-fresh" class="view pfresh" style="gap:12px" hidden></div>
     <div id="p-chips" class="view" style="gap:16px"></div>
     <section id="p-results-sec">
-      <h3>Recipes</h3>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>Recipes</h3><button class="filter toggle" id="p-meatless" type="button" aria-pressed="false">🌱 Meatless only</button></div>
       <div id="p-results" class="list"></div>
     </section>
   </div>
@@ -576,6 +577,7 @@
 <script src="data/recipes-8.js"></script>
 <script src="data/recipes-9.js"></script>
 <script src="data/recipes-10.js"></script>
+<script src="data/recipes-11.js"></script>
 <script src="data/lighter.js"></script>
 <script src="data/recipe-info.js"></script>
 <script src="data/safety.js"></script>

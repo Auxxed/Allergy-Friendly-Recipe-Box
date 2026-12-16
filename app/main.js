@@ -323,6 +323,8 @@ document.addEventListener("click",e=>{
   else if(b.id==="t-fav"){ favOnly=!favOnly; b.setAttribute("aria-pressed",String(favOnly)); renderList(); showNarrowed(); }
   else if(b.id==="t-quick"){ quick=!quick; b.setAttribute("aria-pressed",String(quick)); renderList(); showNarrowed(); }
   else if(b.id==="t-prep"){ prepOnly=!prepOnly; b.setAttribute("aria-pressed",String(prepOnly)); renderList(); showNarrowed(); }
+  else if(b.id==="t-meatless"){ meatlessOnly=!meatlessOnly; b.setAttribute("aria-pressed",String(meatlessOnly)); renderList(); showNarrowed(); }
+  else if(b.id==="p-meatless"){ pMeatless=!pMeatless; b.setAttribute("aria-pressed",String(pMeatless)); renderPantryResults(); }
   else if(b.dataset.gotit!==undefined){
     // marking an ingredient as at home from a recipe, the same as ticking it in What can I make?
     const k=b.dataset.gotit, prev=new Set(have), prevAt=clone(haveAt), was=haveInit, kept=document.activeElement===b;
@@ -561,7 +563,7 @@ document.getElementById("b-form").addEventListener("submit",e=>{
 function showEverything(){ setList("all","all"); renderList(); window.scrollTo(0,0); navRecord(); }
 // a filter chip turned on at the home page: bring the filtered list up, since it starts below Make tonight
 function showNarrowed(){
-  if(!plainHome()||!(favOnly||quick||prepOnly||lite)) return;
+  if(!plainHome()||!(favOnly||quick||prepOnly||lite||meatlessOnly)) return;
   const bar=document.querySelector("#home .filters"), top=document.getElementById("list").getBoundingClientRect().top+window.scrollY-bar.offsetHeight-12;
   window.scrollTo({top:Math.max(0,top),behavior:calm()?"auto":"smooth"});
 }

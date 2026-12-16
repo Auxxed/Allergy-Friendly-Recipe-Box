@@ -25,7 +25,33 @@ const SUBG={
 };
 const DIR=[["Everyday meals",["breakfast","lunch","dinner","simple","side","veggie","snack","dessert","drink","cocktail"]],["Around the world",["world","takeout"]],["Special days & staples",["holiday","basic"]]];
 const MEAL_LABEL={simple:"Simple",cocktail:"Cocktail",breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",world:"World flavors",side:"Side",veggie:"Veggie-packed",snack:"Snack",dessert:"Dessert",holiday:"Thanksgiving",basic:"Basic",gameday:"Game day",sauce:"Sauce",takeout:"Takeout at home",celebrate:"Celebration",drink:"Drink",seasonal:"Halloween & Christmas"};
-const SUBS=["Chicken","Pork","Beef","Turkey","Pasta","Wings","Pizza"];
+const SUBS=["Chicken","Pork","Beef","Turkey","Pasta","Meatless","Wings","Pizza"];
+
+const MEAT_RE=/\b(chicken|beef|steak|sirloin|rib[- ]?eye|brisket|chuck|flank|skirt steak|t-bone|porterhouse|filet mignon|oxtail|veal|lamb|short ribs?|rib roast|pork|bacon|ham|sausage|pepperoni|salami|pancetta|prosciutto|guanciale|lard|andouille|carnitas|pernil|griot|chorizo|turkey|duck|goose|venison|bison|meatball|meatloaf|hot dogs?|bologna|pastrami|corned beef|deli meat|pulled pork|wings|drumsticks?|ground meat|rotisserie|poultry|ribs|fish|salmon|tuna|cod|tilapia|halibut|snapper|anchov\w*|shrimp|prawn|crab|lobster|clam|oyster|scallop|squid|mussel)\b/i;
+function ingHasMeat(s){
+  const t=String(s||"");
+  if(/\(optional|\boptional\b/i.test(t)) return false;
+  const cleaned=t
+    .replace(/\b(chicken|beef|turkey|pork|ham)\s+(broth|stock|bouillon|base)\b/gi,"")
+    .replace(/\b(meatless|no[- ]meat|vegetarian|plant[- ]based|oyster mushroom)\b/gi,"");
+  return MEAT_RE.test(cleaned);
+}
+const hasMeat=r=>!!r&&(r.ings||[]).some(i=>ingHasMeat(i[3]));
+function hasMeatlessOpt(r){
+  if(!r) return false;
+  const base=(r._base&&r._base.ings)||r.ings||[];
+  const opts=[...(r.opts||[]),...(r.optGroups||[]).flatMap(g=>g.opts||[])];
+  return opts.some(o=>{
+    if(!o) return false;
+    if(o.id==="meatless"||/\bmeatless\b/i.test(o.n||"")) return true;
+    if(!o.drop||!o.drop.length) return false;
+    const dropSet=new Set(o.drop), repMap=new Map((o.ings||[]).map(i=>[i[0],i]));
+    const eff=base.filter(i=>!dropSet.has(i[0])).map(i=>repMap.get(i[0])||i);
+    for(const i of (o.ings||[])) if(!base.some(b=>b[0]===i[0])) eff.push(i);
+    return !eff.some(i=>ingHasMeat(i[3]));
+  });
+}
+const isMeatless=r=>!!r&&(!hasMeat(r)||hasMeatlessOpt(r));
 
 const nut=r=>r&&NUTRI[r.id]||null;
 // lighter picks are real meals only: [most calories, least protein] per serving, so a pick still stays filling.
@@ -59,7 +85,7 @@ const MAXS=24; // most servings on the recipe page; the shopping list and the we
 const maxServ=r=>r&&r.kind==="cocktail"?Math.max(60,r.base*8):MAXS;
 const planMax=r=>r?Math.max(maxServ(r),r.base*4):MAXS;
 
-let filter="all", q="", favOnly=false, quick=false, prepOnly=false, lite=false, swapsBack="guide", cur=null, serv=1, view="recipes", from="recipes";
+let filter="all", q="", favOnly=false, quick=false, prepOnly=false, lite=false, meatlessOnly=false, swapsBack="guide", cur=null, serv=1, view="recipes", from="recipes";
 let stayAwake=false, awakeMsg="";
 const scrollMem={};
 const timers={}; // key -> {left, total, running, ringing, end, rid, step}

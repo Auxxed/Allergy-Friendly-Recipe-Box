@@ -107,3 +107,25 @@ test("api/gemini.js extractRecipeFromHTML handles null entries in recipeInstruct
   assert.ok(out.text.includes("Simmer 20 min"))
   assert.ok(out.text.includes("Serve hot"))
 })
+
+test("isMeatless accurately filters meat vs meatless recipes and honors meatless options", () => {
+  const byId = id => B.RECIPES.find(r => r.id === id)
+  // Meat recipes must NOT be meatless
+  for (const id of ["chicken-alfredo", "bolognese", "beef-tacos", "smothered-pork-chops", "turkey-burgers", "griot", "lomo-saltado", "bbq-ribs", "french-dip-sandwiches"]) {
+    assert.equal(B.isMeatless(byId(id)), false, `Expected ${id} to be excluded from meatless`)
+  }
+  // Truly meatless recipes & new meatless dinners must match
+  for (const id of [
+    "penne-alla-vodka", "cacio-e-pepe", "pizza-night", "alton-pizza", "grilled-cheese-tomato-soup",
+    "fettuccine-alfredo", "spaghetti-aglio-e-olio", "pasta-al-limone", "creamy-tuscan-pasta",
+    "creamy-pesto-pasta", "baked-feta-pasta", "one-pot-taco-pasta", "garlic-butter-soy-noodles",
+    "black-bean-quesadillas", "cheesy-bean-rice-burritos", "veggie-fried-rice", "cheesy-white-bean-skillet"
+  ]) {
+    assert.equal(B.isMeatless(byId(id)), true, `Expected ${id} to be meatless`)
+    assert.equal(B.hasMeat(byId(id)), false, `Expected ${id} to have no required meat`)
+  }
+  // Cheesy Baked Ziti has a built-in Meatless option
+  const ziti = byId("baked-ziti")
+  assert.equal(B.hasMeatlessOpt(ziti), true)
+  assert.equal(B.isMeatless(ziti), true)
+})

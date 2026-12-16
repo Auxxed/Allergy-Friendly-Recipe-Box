@@ -37,7 +37,7 @@ const _NON_ASCII=/[^\x00-\x7f]/;
 const fold=s=>{ const t=String(s==null?"":s); return _NON_ASCII.test(t)?t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase():t.toLowerCase(); };
 const HAY=Object.create(null), TITLE_FOLD=Object.create(null);
 const titleFold=r=>TITLE_FOLD[r.id]||(TITLE_FOLD[r.id]=fold(r.title));
-const hay=r=>HAY[r.id]||(HAY[r.id]=fold([r.title,r.cuisine||"",MEAL_LABEL[r.kind]||"",...(r.also||[]).map(a=>MEAL_LABEL[a]||""),...MEALS.filter(([k])=>inSec(r,k)).map(m=>m[1]),SUB[r.id]||"",r.lite||isLight(r)?"lighter healthy":"",...r.ings.map(i=>i[3])].join(" ")));
+const hay=r=>HAY[r.id]||(HAY[r.id]=fold([r.title,r.cuisine||"",MEAL_LABEL[r.kind]||"",...(r.also||[]).map(a=>MEAL_LABEL[a]||""),...MEALS.filter(([k])=>inSec(r,k)).map(m=>m[1]),SUB[r.id]||"",r.lite||isLight(r)?"lighter healthy":"",isMeatless(r)?"meatless vegetarian":"",...r.ings.map(i=>i[3])].join(" ")));
 const hit=(h,w)=>h.includes(w)||(w.length>4&&w.endsWith("es")&&h.includes(w.slice(0,-2)))||(w.length>3&&w.endsWith("s")&&h.includes(w.slice(0,-1)));
 /* search: a word counts if it's in the name, the ingredients and sections, or what the description and our notes say.
    Filler words are dropped, and a word nothing contains is read as the closest word in the box, so "parmesean" finds parmesan */
@@ -91,7 +91,7 @@ function closest(w){
 /* other names people type for things in the box, swapped in before typo-fixing */
 const Q_ALIAS=[[/\bgriyo\b/g,"griot"],[/\bmac[\s-]*(?:n|and|'n'?|n')?[\s-]*cheese\b/g,"mac cheese"],[/\bpumpkin soup\b/g,"joumou"],[/\bpatty\b/g,"patties"],
   [/\begg ?nog\b/g,"nog"],[/\b(?:appetizers?|starters?|finger foods?|apps|super ?bowl|superbowl)\b/g,"game day"],[/\bhealthy\b|\blow[- ]?cal(?:orie)?s?\b/g,"lighter"],
-  [/\b(?:4th of july|fourth of july|july 4(?:th)?|independence day|memorial day|labor day)\b/g,"cookout"],[/\bhot cocoa\b/g,"cocoa"],[/\btostones\b/g,"plantains"],[/\bfried plantains?\b/g,"plantains"]];
+  [/\b(?:4th of july|fourth of july|july 4(?:th)?|independence day|memorial day|labor day)\b/g,"cookout"],[/\bhot cocoa\b/g,"cocoa"],[/\btostones\b/g,"plantains"],[/\bfried plantains?\b/g,"plantains"],[/\b(?:no[- ]?meat|meat[- ]?free|no[- ]?thaw)\b/g,"meatless"]];
 const aliased=s=>Q_ALIAS.reduce((t,[re,to])=>t.replace(re,to),fold(s));
 function searchWords(s){
   const raw=aliased(s).split(/[\s&+\/,]+/).map(w=>w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"")).filter(Boolean), kept=raw.filter(w=>!NOISE.has(w)), asked=kept.length?kept:raw;
@@ -113,6 +113,7 @@ function narrowPool(){
   if(quick) pool=pool.filter(r=>minutes(r)<=30);
   if(prepOnly) pool=pool.filter(r=>PREP[r.id]&&PREP[r.id][0]);
   if(lite) pool=pool.filter(isLight);
+  if(meatlessOnly) pool=pool.filter(isMeatless);
   if(words.length) pool=pool.filter(r=>matchTier(r,words)>=0);
   return pool;
 }
@@ -127,6 +128,7 @@ function surprise(){
 }
 /* curated editorial collections */
 const COLLECTIONS=[
+  {id:"meatless-dinners",ico:"🌱",name:"Meatless Dinners",sub:"Pasta nights, cheesy skillets & pantry dinners with zero thawing",fn:r=>isMeatless(r)&&["dinner","lunch","world","takeout"].includes(r.kind)&&COURSE_ID[r.id]!=="side"},
   {id:"takeout-safe",ico:"🥢",name:"Takeout Made Safe",sub:"Thai, Japanese, Korean & Chinese favorites with zero peanuts, sesame or egg",fn:r=>r.kind==="takeout"||(r.also||[]).includes("takeout")||/Thai|Japanese|Korean|Chinese/i.test(r.cuisine||"")},
   {id:"global-standouts",ico:"🌍",name:"Global Standouts",sub:"West African, Peruvian, Moroccan, Vietnamese, Haitian & Caribbean dishes",fn:r=>r.kind==="world"||(r.also||[]).includes("world")},
   {id:"high-pro-fast",ico:"⚡",name:"30-Min High-Protein",sub:"Weeknight mains with 25g+ protein in 30 minutes or less",fn:r=>{ const n=nut(r); return !!n&&n[1]>=25&&minutes(r)<=30&&["dinner","lunch","world","takeout"].includes(r.kind); }},
@@ -189,7 +191,7 @@ function dcMatches(activePer){
     if(dcMain==="beef"&&!hasM(r,/\bbeef\b|steak|sirloin|ribeye|rib-eye|brisket|chuck|flank/)) return false;
     if(dcMain==="pork"&&!hasM(r,/\bpork\b|bacon|ham\b|sausage|carnitas|pernil|griot|andouille/)) return false;
     if(dcMain==="turkey"&&!hasM(r,/\bturkey\b/)) return false;
-    if(dcMain==="meatless"&&hasM(r,/\bchicken\b|\bbeef\b|steak|sirloin|ribeye|\bpork\b|bacon|\bham\b|sausage|\bturkey\b|lamb|andouille|salami/)) return false;
+    if(dcMain==="meatless"&&!isMeatless(r)) return false;
     return true;
   });
 }
@@ -266,13 +268,14 @@ function renderList(){
     const f=fav.includes(r.id), n=nut(r), pro=me.show&&n&&sortBy==="pro"?n[1]+"g pro · ":"";
     const hits=me.allergy&&!me.allergy.hide?allergenHits(r):[];
     const aflag=hits.length?`<span class="ap-flag">⚠️ ${esc([...new Set(hits.map(h=>h.name))].slice(0,2).join(", "))}</span> · `:"";
-    const meta=aflag+lovedTag(r)+(isLight(r)?"🪶 ":"")+(me.show&&n?kcal(n[0])+" cal · "+pro:"")+esc(r.time);
+    const mopt=(meatlessOnly||activeCol==="meatless-dinners")&&hasMeat(r)&&hasMeatlessOpt(r)?`<span class="ready">🌱 Meatless option</span> · `:"";
+    const meta=aflag+mopt+lovedTag(r)+(isLight(r)?"🪶 ":"")+(me.show&&n?kcal(n[0])+" cal · "+pro:"")+esc(r.time);
     return `<div class="item"><button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${meta}</span></span></button>`+cartBtn(r)+
       `<button class="mini star${f?" on":""}" data-fav="${r.id}" aria-pressed="${f}" aria-label="${f?"Remove from favorites":"Add to favorites"}: ${esc(r.title)}">${f?SVG_STAR_ON:SVG_STAR_OFF}</button></div>`;
   };
   const S=searchWords(q), words=S.words;
   const col=colOf(activeCol);
-  const all=filter==="all"&&!col, narrowed=words.length||favOnly||quick||prepOnly||lite;
+  const all=filter==="all"&&!col, narrowed=words.length||favOnly||quick||prepOnly||lite||meatlessOnly;
   const basePool=narrowPool();
   const pool=col?basePool.filter(col.fn):basePool;
   const count=pool.filter(r=>all||!!col||inSec(r,filter)).length;
@@ -327,7 +330,7 @@ function renderList(){
     return `<div class="group">${all?`<h3 class="tabh" aria-level="2"${sortBy==="all"?jumpId(label):""}><span>${esc(label)}</span></h3>`:""}${body}</div>`;
   }).join("");
   if(!html){
-    if(words.length) html=hpHit(q)+(allergyNote(q)||`<p class="footnote">No recipes match “${esc(q)}”${favOnly||quick||prepOnly||lite?" with these filters on":""}. Try an ingredient, like chicken or potato.</p>`);
+    if(words.length) html=hpHit(q)+(allergyNote(q)||`<p class="footnote">No recipes match “${esc(q)}”${favOnly||quick||prepOnly||lite||meatlessOnly?" with these filters on":""}. Try an ingredient, like chicken or potato.</p>`);
     else if(favOnly&&!fav.length) html=`<p class="footnote">No favorites yet. Tap the ☆ on any recipe to save it here.</p>`;
     else if(lite&&filter!=="all"&&!RECIPES.some(r=>inSec(r,filter)&&isLight(r))) html=`<p class="footnote">Treats, drinks, snacks and sauces don't get the 🪶. To find the lightest ones, turn off Lighter and sort by Fewest calories.</p>`;
     else html=`<p class="footnote">Nothing here matches these filters yet.</p>`;

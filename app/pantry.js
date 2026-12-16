@@ -295,7 +295,7 @@ function renderStaples(){
 
 const PZONE_ICO={"Produce":"🥬 Produce & fridge","Meat":"🥩 Meat & freezer","Dairy":"🧀 Dairy & cold","Bread & tortillas":"🍞 Bread","Pantry":"🥫 Pantry & spices","Drinks & bar":"🍹 Drinks & bar","Make first":"🥣 Homemade"};
 const PZONE_SHORT={"Produce":"Produce","Meat":"Meat","Dairy":"Dairy","Bread & tortillas":"Bread","Pantry":"Pantry","Drinks & bar":"Drinks","Make first":"Homemade"};
-let pZone="all", pFocus="";
+let pZone="all", pFocus="", pMeatless=false;
 function renderPantryZones(){
   const el=document.getElementById("p-zones"); if(!el) return;
   const aisles=[...document.querySelectorAll("#p-chips .aisle")];
@@ -416,6 +416,7 @@ function renderPantryResults(){
   else if(pFocus==="__fresh"&&!active.length) pFocus="";
   else if(pFocus&&pFocus!=="__urgent"&&pFocus!=="__fresh"&&!have.has(pFocus)) pFocus="";
   let pool=RECIPES.filter(shown);
+  if(pMeatless) pool=pool.filter(isMeatless);
   if(pFocus==="__urgent") pool=pool.filter(r=>urg.some(x=>recipeUsesKey(r,x.k)));
   else if(pFocus==="__fresh") pool=pool.filter(r=>active.some(x=>recipeUsesKey(r,x.k)));
   else if(pFocus) pool=pool.filter(r=>recipeUsesKey(r,pFocus));

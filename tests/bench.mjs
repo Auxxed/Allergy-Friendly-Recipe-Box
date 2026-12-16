@@ -43,7 +43,7 @@ export function loadRecipeBox() {
   vm.runInContext(fs.readFileSync(path.join(root, "app/core.js"), "utf8"), ctx, { filename: "app/core.js" })
   vm.runInContext(fs.readFileSync(path.join(root, "app/browse.js"), "utf8"), ctx, { filename: "app/browse.js" })
   return vm.runInContext(`({
-    RECIPES, fmt, qtyFor, unitLabel, esc, clock, isLight,
+    RECIPES, fmt, qtyFor, unitLabel, esc, clock, isLight, isMeatless, hasMeat, hasMeatlessOpt,
     fold, hay, hit, edits, closest, searchWords, matchTier, vocab, minutes
   })`, ctx)
 }

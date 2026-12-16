@@ -45,7 +45,7 @@ const SAME={
  "chicken tenderloins":"chicken breast", // our staples list already counts them as chicken breasts
  "shredded cooked chicken":"cooked chicken",
  // dairy
- "sliced cheddar":"shredded cheddar",
+ "sliced cheddar":"shredded cheddar","block feta cheese":"crumbled feta",
  // bread and tortillas
  "8-inch flour tortillas":"flour tortillas",
  "thick slices of day-old bread":"slices sandwich bread", // the French toast line says Texas toast or sturdy white bread
@@ -112,6 +112,7 @@ const STANDIN={
  "ham":["fully cooked spiral-cut ham"],
  // broth: bouillon cubes are fine for the household's allergies, and the recipes say how many
  "low-sodium chicken broth":["bouillon cube"],
+ "vegetable broth":["bouillon cube","low-sodium chicken broth"],
  "turkey stock":["bouillon cube"],
  // dairy and fats
  "grated Parmigiano-Reggiano":["finely grated pecorino romano"],
@@ -224,7 +225,7 @@ const HOMEMORE={
 const AISLE={
  "asparagus":"Produce","beets":"Produce","brussels sprouts":"Produce","collard greens":"Produce","malanga":"Produce",
  "dill":"Produce","thyme sprigs":"Produce","bag coleslaw mix":"Produce",
- "celery seed":"Pantry","dried corn husks":"Pantry","low-sodium chicken broth":"Pantry","low-sodium beef broth":"Pantry","sun-dried tomatoes":"Pantry","turkey stock":"Pantry",
+ "celery seed":"Pantry","dried corn husks":"Pantry","low-sodium chicken broth":"Pantry","low-sodium beef broth":"Pantry","vegetable broth":"Pantry","sun-dried tomatoes":"Pantry","turkey stock":"Pantry",
  "pan of our buttermilk cornbread":"Make first","pizza dough":"Bread & tortillas","taco shells":"Bread & tortillas"
 };
 

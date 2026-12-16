@@ -1,0 +1,136 @@
+/* Meatless & No-Thaw Dinners pack: hearty meatless pasta nights, crispy skillet meals and pantry dinners
+   you can cook right away with zero thawing. Every recipe is 100% free of eggs, peas/pea protein, coconut,
+   peanuts/tree nuts, sunflower, sesame, fish/anchovies, berries, shellfish, raw birch-pollen fruits, and fresh cilantro. */
+RECIPES.push(
+{ id:"fettuccine-alfredo", kind:"dinner", also:["simple"], title:"Creamy Garlic Fettuccine Alfredo", base:4,
+  optsLabel:"Add-in",
+  opts:[
+    { id:"classic", n:"Classic" },
+    { id:"broccoli", n:"With broccoli", nutri:[790,24],
+      desc:"Silky restaurant-style fettuccine tossed in warm garlic butter, heavy cream and Parmigiano-Reggiano with bright tender-crisp broccoli cooked right in the pasta pot.",
+      ings:[["0009",3,"cup","broccoli florets, cut into small bite-size pieces"]],
+      steps:{
+        0:["Boil pasta and broccoli","Cook {0001} in well-salted boiling water with {0002} until 2 minutes shy of al dente, then drop {0009} straight into the pot for the last 2 minutes. Scoop out 1 cup of pasta water, then drain.",600],
+        2:["Toss until glossy","Add the drained pasta and broccoli to the skillet with {0006}, {0007}, and ¼ cup of the hot pasta water. Toss steadily over low heat 1–2 minutes until silky and clinging to every strand, adding more pasta water a splash at a time. Top with {0008} if using and serve right away.",120]
+      }
+    }
+  ],
+  yield:"4 bowls", time:"20 min",
+  desc:"Silky restaurant-style fettuccine coated in warm garlic butter, heavy cream and plenty of Parmigiano-Reggiano — ready in 20 minutes straight from the pantry and fridge.",
+  ings:[["0001",12,"oz","fettuccine or wide dried pasta (egg-free)"],["0002",1,"tbsp","salt (for the pasta water)"],["0003",4,"tbsp","butter"],["0004",4,"","garlic cloves, minced"],["0005",1.25,"cup","heavy cream"],["0006",1.25,"cup","grated Parmigiano-Reggiano"],["0007",.5,"tsp","black pepper"],["0008",2,"tbsp","fresh parsley, chopped (optional)"]],
+  steps:[["Boil the pasta","Cook {0001} in well-salted boiling water with {0002} until just al dente. Scoop out 1 cup of starchy pasta water, then drain.",600],
+  ["Simmer the garlic cream","While the pasta boils, melt {0003} in a large skillet over medium-low heat. Stir in {0004} for 1 minute until fragrant (don't let it brown). Pour in {0005} and simmer gently 3 minutes until slightly thickened.",240],
+  ["Toss until glossy","Add the drained pasta to the skillet with {0006}, {0007}, and ¼ cup of the hot pasta water. Toss steadily over low heat 1–2 minutes until smooth and clinging to every strand, adding more pasta water a splash at a time. Top with {0008} if using and serve right away.",120]],
+  notes:["Use real Parmigiano-Reggiano (Grana Padano and some blends use egg lysozyme) and plain dried egg-free fettuccine.","Grating cheese fresh off a block melts way smoother than pre-shredded bags, which have anti-caking starch.","Tap With broccoli above to cook bite-size florets in the same pasta pot with zero extra dishes."]},
+
+{ id:"spaghetti-aglio-e-olio", kind:"dinner", also:["simple"], title:"Spaghetti Aglio e Olio (Garlic & Olive Oil)", base:4,
+  yield:"4 plates", time:"15 min",
+  desc:"The 15-minute Italian pantry classic: spaghetti tossed in fragrant golden-toasted garlic oil, red pepper flakes, lemon, parsley and Parmigiano-Reggiano.",
+  ings:[["0001",12,"oz","spaghetti (egg-free)"],["0002",1,"tbsp","salt (for the pasta water)"],["0003",.33,"cup","olive oil"],["0004",6,"","garlic cloves, thinly sliced"],["0005",.5,"tsp","red pepper flakes (use less for milder)"],["0006",1,"tbsp","fresh lemon juice (plus a little zest if you have a fresh lemon)"],["0007",.33,"cup","fresh parsley, finely chopped"],["0008",.5,"cup","grated Parmigiano-Reggiano"],["0009",.25,"tsp","black pepper"]],
+  steps:[["Boil the spaghetti","Cook {0001} in well-salted boiling water with {0002} until 1 minute shy of al dente. Scoop out 1 cup of starchy pasta water, then drain.",540],
+  ["Infuse the garlic oil","While the pasta finishes, warm {0003} in a large skillet over medium-low heat. Add {0004} and {0005} and cook gently, swirling the pan, until the garlic turns pale golden at the edges — never dark brown — about 2–3 minutes.",150],
+  ["Emulsify and serve","Pour ½ cup of the hot pasta water into the skillet (careful, it sputters!), add the drained pasta, and toss briskly over medium heat 1–2 minutes until a glossy sauce coats the noodles. Off the heat, toss in {0006}, {0007}, {0008}, and {0009} and serve hot.",120]],
+  notes:["The secret to restaurant aglio e olio is starchy pasta water — tossing it briskly with olive oil turns the oil into a silky sauce instead of greasy noodles.","Keep the heat medium-low for the garlic; browned garlic turns bitter fast.","No fresh parsley on hand? Swap in ½ teaspoon dried oregano or baby spinach wilted straight into the hot pasta."]},
+
+{ id:"pasta-al-limone", kind:"dinner", also:["simple"], title:"Creamy Lemon Garlic Pasta (Pasta al Limone)", base:4,
+  yield:"4 plates", time:"20 min",
+  desc:"Bright, velvety lemon-butter-cream sauce with Parmigiano-Reggiano and cracked black pepper clinging to hot spaghetti — cozy yet fresh, with zero thawing.",
+  ings:[["0001",12,"oz","spaghetti or fettuccine (egg-free)"],["0002",1,"tbsp","salt (for the pasta water)"],["0003",3,"tbsp","butter"],["0004",3,"","garlic cloves, minced"],["0005",1,"tbsp","lemon zest (from 1–2 lemons)"],["0006",3,"tbsp","fresh lemon juice"],["0007",.75,"cup","heavy cream"],["0008",1,"cup","grated Parmigiano-Reggiano"],["0009",.5,"tsp","black pepper"],["0010",2,"cup","baby spinach (optional)"]],
+  steps:[["Boil the pasta","Cook {0001} in well-salted boiling water with {0002} until just al dente. Reserve 1 cup of pasta water, then drain.",600],
+  ["Make the lemon cream","Melt {0003} in a large skillet over medium-low heat. Stir in {0004} and {0005} for 1 minute until fragrant, then pour in {0007} and simmer gently 2 minutes.",180],
+  ["Finish with cheese and lemon","Add the drained pasta, {0008}, {0009}, {0010} if using, and ¼ cup pasta water. Toss over low heat 1–2 minutes until glossy and silky, adding more pasta water as needed. Turn off the heat, stir in {0006}, taste for salt and serve immediately.",120]],
+  notes:["Always stir the lemon juice in off the heat at the very end so the cream stays completely smooth and never curdles.","Check dried pasta boxes for egg-free ingredients, and use real Parmigiano-Reggiano.","Add a handful of baby spinach or toasted garlic breadcrumbs on top if you want extra texture."]},
+
+{ id:"creamy-tuscan-pasta", kind:"dinner", also:["veggie"], title:"Creamy Tuscan Sun-Dried Tomato Pasta", base:4,
+  optsLabel:"Add-in",
+  opts:[
+    { id:"classic", n:"Classic" },
+    { id:"white-beans", n:"With white beans", nutri:[765,28],
+      desc:"Penne tossed in a velvety garlic, Parmigiano-Reggiano and cream sauce studded with tangy sun-dried tomatoes, baby spinach and hearty creamy white beans — high-protein and zero thawing.",
+      ings:[["0013",15,"oz","canned cannellini or great northern beans, drained and rinsed"]],
+      steps:{
+        2:["Simmer the cream sauce","Pour in {0008} and {0009} along with {0013}, scraping up any browned bits, and simmer gently 4 minutes until thickened and velvety.",240]
+      }
+    }
+  ],
+  yield:"4 big bowls", time:"25 min",
+  desc:"All the rich \"Marry Me\" Tuscan flavor in a fast meatless pasta: penne coated in velvety garlic-Parmigiano cream with tangy sun-dried tomatoes and baby spinach.",
+  ings:[["0001",12,"oz","penne or rigatoni pasta (egg-free)"],["0002",1,"tbsp","salt (for the pasta water)"],["0003",2,"tbsp","butter"],["0004",1,"tbsp","olive oil"],["0005",4,"","garlic cloves, minced"],["0006",.5,"cup","sun-dried tomatoes (dry-packed or in olive oil, chopped)"],["0007",1,"tsp","dried oregano or Italian seasoning"],["0008",.5,"cup","vegetable broth (or pasta water)"],["0009",.75,"cup","heavy cream"],["0010",.75,"cup","grated Parmigiano-Reggiano"],["0011",3,"cup","baby spinach"],["0012",.25,"tsp","red pepper flakes (optional)"]],
+  steps:[["Boil the pasta","Cook {0001} in well-salted boiling water with {0002} until al dente. Reserve ½ cup of pasta water, then drain.",600],
+  ["Sauté garlic and tomatoes","Melt {0003} with {0004} in a large skillet over medium heat. Stir in {0005}, {0006}, {0007}, and {0012} if using for 1–2 minutes until fragrant.",120],
+  ["Simmer the cream sauce","Pour in {0008} and {0009} and simmer gently over medium-low heat for 3–4 minutes until velvety.",240],
+  ["Wilt spinach and toss","Stir in {0010} until melted, then fold in {0011} until just wilted, about 1 minute. Toss in the drained pasta with splashes of reserved pasta water until glossy and coated. Serve hot.",120]],
+  notes:["Check sun-dried tomato jars carefully: choose dry-packed or ones packed in 100% olive oil, never sunflower or \"vegetable\" oil blends.","Tap With white beans above to turn a pantry can of cannellini beans into an extra-filling 28g-protein meatless dinner.","Pairs great with Garlic Bread or Pizzeria Garlic Knots."]},
+
+{ id:"creamy-pesto-pasta", kind:"dinner", also:["simple"], title:"Creamy Nut-Free Pesto Pasta", base:4,
+  yield:"4 bowls", time:"20 min",
+  desc:"Hot pasta tossed with our bright Nut-Free Basil Pesto, blistered sweet cherry tomatoes, a splash of cream and Parmigiano-Reggiano — completely free of pine nuts and seeds.",
+  ings:[["0001",12,"oz","penne or rigatoni pasta (egg-free)"],["0002",1,"tbsp","salt (for the pasta water)"],["0003",1,"tbsp","olive oil"],["0004",1.5,"cup","cherry tomatoes, halved"],["0005",2,"","garlic cloves, minced"],["0006",.5,"cup","nut-free basil pesto (our recipe in Sauces & basics)"],["0007",.33,"cup","heavy cream (or 2 tbsp butter)"],["0008",.5,"cup","grated Parmigiano-Reggiano"],["0009",.25,"tsp","black pepper"]],
+  steps:[["Boil the pasta","Cook {0001} in well-salted boiling water with {0002} until al dente. Reserve ½ cup of pasta water, then drain.",600],
+  ["Blister the tomatoes","Heat {0003} in a large skillet over medium-high heat. Cook {0004} undisturbed for 2 minutes until lightly blistered, then stir in {0005} for 30 seconds. Turn heat to low.",150],
+  ["Toss with pesto","Add the drained pasta, {0006}, {0007}, {0008}, {0009}, and ¼ cup of hot pasta water to the skillet. Toss gently off the heat until glossy and evenly coated, adding more pasta water if needed. Serve warm.",60]],
+  notes:["Store-bought pesto almost always contains pine nuts, walnuts or sunflower oil. Use our 10-minute Nut-Free Basil Pesto in Sauces & basics.","Keep the heat low or off once you add the pesto so the fresh basil stays bright green and fragrant.","Want even more protein? Stir in 1 cup of rinsed canned white beans or top with fresh mozzarella pearls."]},
+
+{ id:"baked-feta-pasta", kind:"dinner", also:["simple"], title:"Baked Feta & Burst Tomato Pasta", base:4,
+  yield:"4 bowls", time:"35 min",
+  desc:"A whole block of feta roasted with sweet cherry tomatoes, olive oil, garlic and oregano until molten and jammy, smashed into a creamy no-effort sauce for hot pasta.",
+  ings:[["0001",8,"oz","block feta cheese"],["0002",20,"oz","cherry tomatoes (about 2 pints)"],["0003",.25,"cup","olive oil"],["0004",4,"","garlic cloves, peeled and smashed"],["0005",1,"tsp","dried oregano"],["0006",.25,"tsp","red pepper flakes (optional)"],["0007",.5,"tsp","salt, plus 1 tbsp for the pasta water"],["0008",.25,"tsp","black pepper"],["0009",12,"oz","penne or rigatoni pasta (egg-free)"],["0010",.25,"cup","fresh basil leaves, torn (or fresh parsley)"]],
+  steps:[["Roast tomatoes and feta","Heat the oven to 400°F. Toss {0002}, {0004}, three-quarters of {0003}, {0005}, {0006} if using, {0007}, and {0008} in a 9×13-inch baking dish. Nestle {0001} right in the center and drizzle the rest of {0003} on top. Bake 28–30 minutes until the tomatoes burst and the feta is soft and golden at the edges.",1800],
+  ["Boil the pasta","During the last 12 minutes of baking, cook {0009} in salted boiling water until al dente. Reserve ½ cup of pasta water, then drain.",600],
+  ["Smash and toss","Mash the hot roasted feta, burst tomatoes and soft garlic together right in the baking dish with a fork until creamy. Add the drained pasta, {0010}, and splashes of pasta water until glossy and coated. Serve right away.",90]],
+  notes:["Use a solid block of feta in brine (not pre-crumbled, which has anti-caking powder and won't melt as smoothly).","Almost zero active prep — the oven makes the entire sauce while you boil the pasta.","Stir in 2 cups of baby spinach with the hot pasta if you want greens mixed in."]},
+
+{ id:"one-pot-taco-pasta", kind:"dinner", also:["veggie"], title:"One-Pot Cheesy Black Bean Taco Pasta", base:4,
+  yield:"4 hearty bowls", time:"25 min",
+  desc:"Dried pasta, pantry black beans, sweet corn, tomatoes and warm taco spices all simmered together in a single pot and finished with a bubbling blanket of melted cheddar.",
+  ings:[["0001",1,"tbsp","olive or canola oil"],["0002",1,"","onion, diced"],["0003",3,"","garlic cloves, minced"],["0004",2,"tsp","smoked paprika"],["0005",2,"tsp","ground cumin"],["0006",1,"tsp","dried oregano"],["0007",12,"oz","dried pasta, elbows or shells (egg-free)"],["0008",15,"oz","canned black beans, drained and rinsed"],["0009",14.5,"oz","canned diced tomatoes (plain)"],["0010",1,"cup","salsa (check label)"],["0011",2.5,"cup","vegetable broth (or water)"],["0012",1,"cup","frozen corn kernels (no need to thaw)"],["0013",.75,"tsp","salt"],["0014",2,"cup","shredded cheddar or Monterey Jack"],["0015",3,"","green onions, sliced"],["0016",.25,"cup","sour cream (optional, for topping)"]],
+  steps:[["Soften aromatics","Heat {0001} in a large deep skillet or Dutch oven over medium heat. Cook {0002} 4 minutes until soft, then stir in {0003}, {0004}, {0005}, and {0006} for 30 seconds until fragrant.",270],
+  ["Simmer everything in one pot","Stir in {0007}, {0008}, {0009}, {0010}, {0011}, and {0013}. Bring to a boil, cover, reduce heat to medium-low, and simmer 11–13 minutes, stirring twice so nothing sticks, until the pasta is tender and most of the liquid is absorbed.",720],
+  ["Melt the cheese","Stir in {0012} and half of {0014} until creamy and melted. Scatter the rest of {0014} over the top, cover 2 minutes off the heat until gooey, top with {0015} and dollops of {0016} if using, and serve hot.",120]],
+  notes:["Zero meat, zero thawing and only one pot to wash — black beans and melted cheese pack 25g of protein per bowl.","Check salsa labels for mustard or fresh cilantro (or use extra diced tomatoes with a squeeze of lime and pinch of cayenne).","Leftovers reheat wonderfully with a splash of water or milk."]},
+
+{ id:"garlic-butter-soy-noodles", kind:"takeout", also:["dinner","simple"], cuisine:"Asian-Inspired", title:"15-Minute Garlic Butter Soy Noodles", base:4,
+  yield:"4 bowls", time:"15 min",
+  desc:"Takeout-style glossy garlic butter noodles made from pantry spaghetti, tons of garlic, sesame-free soy sauce, a touch of brown sugar and green onions — zero egg noodles or sesame oil.",
+  ings:[["0001",12,"oz","spaghetti (egg-free)"],["0002",1,"tbsp","salt (for the pasta water)"],["0003",4,"tbsp","butter"],["0004",6,"","garlic cloves, minced"],["0005",3,"tbsp","soy sauce, sesame-free"],["0006",1,"tbsp","packed light brown sugar"],["0007",2,"tsp","rice vinegar"],["0008",.25,"tsp","red pepper flakes (optional)"],["0009",.33,"cup","grated Parmigiano-Reggiano (optional, for extra savory gloss)"],["0010",4,"","green onions, sliced"],["0011",3,"cup","broccoli florets (optional, boiled right with the noodles)"]],
+  steps:[["Boil the noodles","Cook {0001} in boiling water with {0002} until al dente (if using {0011}, drop it in for the last 2 minutes). Reserve ½ cup of pasta water, then drain.",540],
+  ["Sizzle garlic butter and glaze","In a large skillet over medium-low heat, melt {0003} and cook {0004} and {0008} if using for 1 minute until deeply fragrant. Stir in {0005}, {0006}, and {0007} and let bubble 30 seconds.",90],
+  ["Toss and serve","Add the drained noodles (and broccoli if used) plus ¼ cup pasta water and toss over medium heat 1–2 minutes until glossy and coated. Fold in {0009} if using and {0010} and serve right away.",90]],
+  notes:["Restaurant garlic noodles use oyster sauce (shellfish), sesame oil and egg noodles. Butter + sesame-free soy sauce + a touch of Parmigiano-Reggiano gives the exact savory umami punch safely.","For extra chewy, bouncy takeout noodles, add ½ teaspoon baking soda to the boiling pasta water.","Great on its own as a 15-minute dinner or alongside Crispy Roasted Broccoli."]},
+
+{ id:"black-bean-quesadillas", kind:"dinner", also:["lunch","simple"], title:"Crispy Black Bean & Corn Quesadillas", base:4,
+  yield:"4 large quesadillas", time:"20 min",
+  desc:"Golden, butter-crisped flour tortillas stuffed with warm cumin-spiced mashed black beans, sweet corn and plenty of melted cheddar — straight from pantry cans with zero thawing.",
+  ings:[["0001",1,"tbsp","olive or canola oil"],["0002",15,"oz","canned black beans, drained and rinsed"],["0003",1,"cup","frozen corn kernels (no need to thaw)"],["0004",1,"tsp","ground cumin"],["0005",1,"tsp","smoked paprika"],["0006",.5,"tsp","garlic powder"],["0007",.5,"tsp","salt"],["0008",1,"tbsp","fresh lime juice (optional)"],["0009",4,"","large flour tortillas (10-inch)"],["0010",2.5,"cup","shredded cheddar or Monterey Jack"],["0011",2,"tbsp","butter, divided (for griddling)"],["0012",.5,"cup","sour cream (for serving, optional)"],["0013",.5,"cup","salsa (check label, for serving, optional)"]],
+  steps:[["Warm and mash the filling","Heat {0001} in a skillet over medium heat. Add {0002}, {0003}, {0004}, {0005}, {0006}, and {0007} with 2 tablespoons water. Cook 4 minutes, mashing about half the beans with a fork so the filling holds together nicely. Stir in {0008} if using and move to a bowl.",240],
+  ["Fill the tortillas","Wipe the skillet clean. Lay {0009} flat, scatter a thin layer of {0010} over one half of each tortilla, spoon on the warm bean-corn filling, top with more {0010}, and fold in half.",0],
+  ["Crisp until golden","Melt ½ tablespoon of {0011} in the skillet over medium heat per quesadilla (work in batches). Toast 2–3 minutes per side until deeply golden, crisp and completely melted inside. Cut into wedges and serve with {0012} and {0013} if using.",300]],
+  notes:["Mashing half the black beans keeps the filling creamy so it doesn't fall out of the tortilla when you bite in.","Check tortilla labels for egg, sesame and sunflower oil — plain flour tortillas are usually the safest.","No frozen corn? Drain a 15-oz can of corn kernels instead."]},
+
+{ id:"cheesy-bean-rice-burritos", kind:"dinner", also:["lunch"], title:"Toasted Cheesy Bean & Rice Burritos", base:4,
+  yield:"4 big toasted burritos", time:"25 min",
+  desc:"Pantry refried beans, warm spiced garlic rice, sweet sautéed bell pepper and melted cheddar wrapped in flour tortillas and seared golden-crisp in a skillet.",
+  ings:[["0001",1,"cup","long-grain white rice, rinsed"],["0002",1.75,"cup","water"],["0003",2,"tbsp","butter, divided"],["0004",1,"tsp","ground cumin, divided"],["0005",1,"tsp","smoked paprika, divided"],["0006",.5,"tsp","garlic powder"],["0007",.75,"tsp","salt, divided"],["0008",1,"tbsp","olive or canola oil"],["0009",1,"","bell pepper, diced"],["0010",.5,"","onion, diced"],["0011",16,"oz","canned refried beans (sunflower-free, check label)"],["0012",4,"","large flour tortillas (10-inch)"],["0013",2,"cup","shredded cheddar or Monterey Jack"],["0014",.5,"cup","salsa (check label, optional)"]],
+  steps:[["Cook the spiced rice","Combine {0001}, {0002}, 1 tablespoon of {0003}, half of {0004}, half of {0005}, {0006}, and ½ teaspoon of {0007} in a saucepan. Bring to a boil, cover, lower to a gentle simmer and cook 15 minutes until tender. Let sit covered 5 minutes, then fluff.",900],
+  ["Sauté veggies and warm beans","While the rice cooks, heat {0008} in a large skillet over medium-high heat. Cook {0009} and {0010} with the remaining {0007} until tender and lightly browned, about 5 minutes. Move to a plate. Warm {0011} in the same skillet with the remaining {0004}, {0005}, and 2 tablespoons water until creamy.",360],
+  ["Roll and sear crisp","Warm {0012} briefly so they fold without tearing. Layer refried beans, spiced rice, sautéed peppers and onions, {0013}, and a spoonful of {0014} if using down the center. Fold in the sides and roll tight. Melt the remaining {0003} in the skillet over medium heat and sear seam-side down 2 minutes per side until crisp and golden.",240]],
+  notes:["Check refried bean cans for \"vegetable\" oil blends that may include sunflower — look for canola, soybean or lard, or mash a can of pinto or black beans with oil and a splash of water.","Already have leftover cooked white rice? Warm 2½ cups of it with butter and spices and dinner is ready in 12 minutes.","Wrap extra cooled burritos tightly in foil and freeze for grab-and-go lunches."]},
+
+{ id:"veggie-fried-rice", kind:"takeout", also:["dinner","simple","veggie"], cuisine:"Chinese-American", title:"Egg-Free Takeout Veggie Fried Rice", base:4,
+  yield:"4 bowls", time:"20 min",
+  desc:"Savory, buttery takeout-style fried rice packed with crisp carrots, broccoli, sweet corn, garlic, ginger and sesame-free soy sauce — zero egg, zero peas and zero sesame oil.",
+  ings:[["0001",4,"cup","cooked white rice, chilled (or freshly cooked, spread on a sheet pan 5 min to dry)"],["0002",2,"tbsp","canola oil"],["0003",2,"tbsp","butter"],["0004",1,"","onion, diced"],["0005",2,"","carrots, finely diced"],["0006",2,"cup","broccoli florets, finely chopped"],["0007",1,"cup","frozen corn kernels (no need to thaw)"],["0008",3,"","garlic cloves, minced"],["0009",1,"tbsp","fresh ginger, grated"],["0010",3,"tbsp","soy sauce, sesame-free"],["0011",1,"tsp","rice vinegar"],["0012",.5,"tsp","black pepper"],["0013",4,"","green onions, sliced"]],
+  steps:[["Stir-fry the vegetables","Heat {0002} in a large skillet or wok over high heat. Cook {0004}, {0005}, and {0006} for 3–4 minutes until crisp-tender and lightly seared. Stir in {0007}, {0008}, and {0009} for 1 minute until fragrant.",270],
+  ["Crisp the rice in butter","Push the veggies to the side, melt {0003} in the open space, and dump in {0001}. Press the rice into an even layer and let it sizzle untouched for 2 minutes so the bottom gets lightly toasted.",120],
+  ["Season and toss","Drizzle {0010}, {0011}, and {0012} around the edges of the hot pan so the soy sauce sizzles. Toss everything together over high heat for 2 minutes until steaming hot and evenly colored, fold in {0013}, and serve right away.",120]],
+  notes:["Restaurant fried rice almost always has scrambled egg, green peas and sesame oil. Sweet corn, finely chopped broccoli, real butter and sesame-free soy sauce nail the classic flavor completely egg-, pea- and sesame-free.","Don't have leftover cold rice? Cook 1⅓ cups dry white rice with slightly less water, spread it flat on a sheet pan for 5 minutes to steam off moisture, and fry it right away.","Want extra protein without thawing meat? Toss in ½ cup of rinsed canned white beans or top with a drizzle of sriracha."]},
+
+{ id:"cheesy-white-bean-skillet", kind:"dinner", also:["simple"], title:"Cheesy Garlic White Bean Skillet", base:4,
+  yield:"4 hearty bowls (great with crusty bread)", time:"20 min",
+  desc:"Pantry cannellini beans simmered in garlicky marinara with oregano, baby spinach, Parmigiano-Reggiano and a bubbling blanket of melted mozzarella — a cozy 20-minute dinner.",
+  ings:[["0001",1,"tbsp","olive oil"],["0002",1,"","small onion, finely diced"],["0003",4,"","garlic cloves, minced"],["0004",1,"tsp","dried oregano or Italian seasoning"],["0005",.25,"tsp","red pepper flakes (optional)"],["0006",24,"oz","marinara sauce (sunflower-free, check label)"],["0007",30,"oz","canned cannellini or great northern beans (two 15-oz cans), drained and rinsed"],["0008",3,"cup","baby spinach"],["0009",.25,"cup","heavy cream (optional, makes it extra silky)"],["0010",.33,"cup","grated Parmigiano-Reggiano"],["0011",1.5,"cup","shredded mozzarella"],["0012",2,"tbsp","fresh parsley or basil, chopped (optional)"]],
+  steps:[["Cook onion and garlic","Heat {0001} in a large oven-safe skillet (or regular skillet with a lid) over medium heat. Cook {0002} 4 minutes until soft, then stir in {0003}, {0004}, and {0005} if using for 1 minute until fragrant.",300],
+  ["Simmer the beans","Pour in {0006}, {0007}, and {0009} if using. Simmer uncovered over medium-low heat 6–7 minutes, mashing a few beans with the back of your spoon so the sauce turns thick and creamy.",420],
+  ["Wilt spinach and melt cheese","Stir in {0008} and {0010} until the spinach wilts, about 1 minute. Scatter {0011} over the top, then either cover the skillet for 2–3 minutes until melted or broil 2 minutes until bubbling and golden in spots. Scatter {0012} if using on top and scoop hot.",180]],
+  notes:["Think of this like pizza-dip-meets-cozy-stew: scoop it straight from the skillet with Garlic Bread, Pizzeria Garlic Knots, or thick toasted bread.","White beans (cannellini, great northern or navy) are regular beans and safe for a pea allergy (unlike chickpeas or lentils) — check labels as always.","Check marinara jars for sunflower oil, or use our Hidden-Veggie Pasta Sauce or Simple Pizza Sauce."]}
+);
