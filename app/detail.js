@@ -178,11 +178,29 @@ function metricAmt(x,u,n){
   }
   return null;
 }
+const PLURAL_HEAD=/\b(onion|shallot|lemon|lime|orange|apple|peach|pear|potato|tomato|jalapeño|jalapeno|pepper|carrot|clove|stick|sprig|stalk|bunch|head|can|loaf|leaf|strip|slice|tortilla|bun|roll|pita|flatbread|breast|thigh|chop|steak|shank|rack|cutlet|sausage|link|banana|plantain|avocado|zucchini|cucumber|chayote|star anise|bay leaf|bouillon cube|packet|block|bag|jar|bottle|lime wedge|lemon wedge)\b/i;
+function pluralizeIng(name){
+  const m=name.match(/^([^,(]+)/);
+  if(!m) return name;
+  const head=m[1], rest=name.slice(head.length);
+  if(/\b(cloves|onions|lemons|limes|oranges|apples|peaches|pears|potatoes|tomatoes|peppers|carrots|sticks|sprigs|stalks|bunches|heads|cans|loaves|leaves|strips|slices|tortillas|buns|rolls|pitas|flatbreads|breasts|thighs|chops|steaks|shanks|racks|cutlets|sausages|links|bananas|plantains|avocados|cucumbers|cubes|packets|blocks|bags|jars|bottles|wedges|halves|pieces)\b/i.test(head)) return name;
+  if(/\b(half|halved|or)\b/i.test(head)&&!/\bor\s+(red|yellow|white|sweet|green|fresh|large|small|medium)\b/i.test(head)) return name;
+  const fixed=head
+    .replace(/\bbay leaf\b/i,"bay leaves")
+    .replace(/\b(loaf)\b/i,"loaves")
+    .replace(/\b(leaf)\b/i,"leaves")
+    .replace(/\b(potato|tomato)\b/i,"$1es")
+    .replace(/\b(peach|bunch)\b/i,"$1es")
+    .replace(/\b(onion|shallot|lemon|lime|orange|apple|pear|jalapeño|jalapeno|pepper|carrot|clove|stick|sprig|stalk|head|can|strip|slice|tortilla|bun|roll|pita|flatbread|breast|thigh|chop|steak|shank|rack|cutlet|sausage|link|banana|plantain|avocado|cucumber|cube|packet|block|bag|jar|bottle|wedge)\b/i,"$1s");
+  return fixed+rest;
+}
 function amounts(r,s){
   const k=(s||serv)/r.base, m={}, p=(s&&s!==serv)?{}:activePan(r)||{}, met=me.unit==="metric";
   r.ings.forEach(g=>{
     const [id,a,u,n,o]=g, fixed=p.fixed&&p.fixed[id]!=null, x=fixed?p.fixed[id]:qtyFor(g,k), same=fixed||Math.abs(x-a)<1e-9;
-    let amt=same?(fmt(x)+" "+unitLabel(u,x)).trim():scaledAmt(x,u,n), name=(p.names&&p.names[id])||(o&&o.pl&&x>a+1e-9?o.pl:n);
+    let amt=same?(fmt(x)+" "+unitLabel(u,x)).trim():scaledAmt(x,u,n);
+    let name=(p.names&&p.names[id])||(o&&o.pl&&x>a+1e-9?o.pl:n);
+    if(!u&&x>1.0001&&!(o&&o.pl)&&!(p.names&&p.names[id])&&!/^dash(es)?\s/i.test(n)&&PLURAL_HEAD.test(name)) name=pluralizeIng(name);
     // bitters: past a few dashes, measure with a spoon (a dash is about 1/8 tsp)
     if(!u&&!same&&/^dash(es)?\s/i.test(n)){ if(x>=8){ amt=scaledAmt(x/8,"tsp",n); name=n.replace(/^dash(es)?\s+/i,""); } else if(x>1.0001) name=n.replace(/^dash\s/i,"dashes "); }
     else if(met){ const ma=metricAmt(x,u,name); if(ma) amt=ma; }
@@ -281,12 +299,14 @@ function renderDetail(){
     document.getElementById("d-photo-lbl").textContent=p?"📷 Change photo":"📷 Add photo"; document.getElementById("d-photo-del").hidden=!p;
     // no photo yet: no big box above the title (it pushed the ingredients off a phone screen); adding one is in ⋯ and under Our notes
     document.getElementById("d-photo-pick").textContent=p?"📷 Change photo":"📷 Add a photo"; }
-  document.getElementById("d-kind").textContent=(r.cuisine?r.cuisine+" · "+(r.kind==="world"?"Dinner":MEAL_LABEL[r.kind]):MEAL_LABEL[r.kind])+(r.lite?" · Lighter version":"");
+  const isChef=(r.also||[]).includes("chef"), isFast=!isChef&&minutes(r)<=20&&["dinner","lunch","world","takeout","breakfast"].includes(r.kind);
+  document.getElementById("d-kind").textContent=(r.cuisine?r.cuisine+" · "+(r.kind==="world"?"Dinner":MEAL_LABEL[r.kind]):MEAL_LABEL[r.kind])+(isChef?" · 👨‍🍳 Master Chef":isFast?" · ⚡ Express":"")+(r.lite?" · Lighter version":"");
   document.getElementById("d-title").textContent=r.title;
   { const nn=nut(r), facts=[
       `<span class="fact">⏱ ${esc((pan&&pan.time)||r.time)}</span>`,
-      `<span class="fact">${esc(r.kind==="basic"?r.yield:"Serves "+(pan?serv:r.base))}</span>`
+      `<span class="fact">${esc(r.kind==="basic"?r.yield:"Serves "+serv)}${serv!==r.base&&!pan?" (scaled)":""}</span>`
     ];
+    if(isChef) facts.push(`<span class="fact fact-chef">👨‍🍳 Master Chef</span>`);
     if(me.show&&nn){ facts.push(`<span class="fact">${esc(kcal(nn[0]))} cal</span>`); if(nn[1]) facts.push(`<span class="fact">${nn[1]}g protein</span>`); }
     document.getElementById("d-facts").innerHTML=facts.join(`<span class="fdot" aria-hidden="true"> · </span>`); }
   document.getElementById("d-desc").textContent=r.desc;
@@ -349,12 +369,12 @@ function renderDetail(){
   document.getElementById("d-notes").innerHTML=r.notes.map(n=>`<li>${esc(n)}</li>`).join("");
   renderProgress();
 }
-// under the steps: how far along you are, and a way to clear the ticks and cook it again from the top
+// under the steps: how far along you are, with a visual progress bar and quick restart
 function renderProgress(){
   const el=document.getElementById("d-progress"), r=cur; if(!el||!r) return;
-  const n=stepsDone(r), ing=r.ings.filter(g=>checked[r.id+g[0]]).length;
+  const n=stepsDone(r), ing=r.ings.filter(g=>checked[r.id+g[0]]).length, pct=r.steps.length?Math.round(n/r.steps.length*100):0;
   el.hidden=!n&&!ing;
-  el.innerHTML=el.hidden?"":`${n?`${n} of ${r.steps.length} ${r.steps.length===1?"step":"steps"} done`:`${ing} of ${r.ings.length} ingredients ticked`} · <button class="linkbtn" id="d-restart">Start over</button>`;
+  el.innerHTML=el.hidden?"":`<div class="dprog-row"><span>${n?`${n} of ${r.steps.length} ${r.steps.length===1?"step":"steps"} done (${pct}%)`:`${ing} of ${r.ings.length} ingredients ticked`}</span><button class="linkbtn" id="d-restart">Start over</button></div>${n?`<div class="meter dprog-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>`:""}`;
 }
 
 function renderNutri(){
@@ -378,8 +398,14 @@ function renderSwaps(){
   document.getElementById("s-lite").innerHTML=L.length?`<section><h3>Lighter versions of our favorites</h3><div class="list">${L.map(r=>{ const n=nut(r), o=nut(RECIPES.find(x=>x.id===r.lite));
     return `<button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span>${me.show&&n?`${kcal(n[0])} cal · ${n[1]} g protein${o?` · ${kcal(o[0]-n[0])} fewer than the original`:""}`:esc(r.time)}</span></span></button>`; }).join("")}</div></section>`:"";
 }
+function fToC(f){ const fv=+f, cv=(fv-32)*5/9; return fv>=250?Math.round(cv/5)*5:Math.round(cv); }
+function convertTemps(str){
+  return String(str||"")
+    .replace(/\b(\d{2,3})\s*([–-])\s*(\d{2,3})\s*°\s*F\b/g,(_,a,dash,b)=>fToC(a)+dash+fToC(b)+"°C")
+    .replace(/\b(\d{2,3})\s*°\s*F\b/g,(_,f)=>fToC(f)+"°C");
+}
 function recipeText(r,A){
-  const SA=stepAmts(r,A), plain=c=>c.replace(/\*\*(.+?)\*\*/g,"$1").replace(/\{(\d{4})\}/g,(_,id)=>SA[id].amt+" "+SA[id].name.replace(/\s*\([^)]*\)\s*$/,""));
+  const SA=stepAmts(r,A), plain=c=>{ let s=c.replace(/\*\*(.+?)\*\*/g,"$1").replace(/\{(\d{4})\}/g,(_,id)=>SA[id].amt+" "+SA[id].name.replace(/\s*\([^)]*\)\s*$/,"")); return me.unit==="metric"?convertTemps(s):s; };
   const n=nut(r);
   const pn=activePan(r), opts=activeOpts(r);
   return [r.title+(opts.length?" ("+opts.map(o=>o.n).join(" · ")+")":""), serv===r.base?r.yield+" · "+r.time:pn&&pn.yield?pn.yield+" · "+(pn.time||r.time):"Makes "+serv+(r.kind==="cocktail"?" drinks":" servings")+" (scaled from "+r.base+")"+(perGlass(r)?" · steps are for one drink":""), ...(n&&me.show?["About "+kcal(n[0])+" cal and "+n[1]+" g protein per serving"+(SERV[r.id]?" ("+SERV[r.id]+")":"")]:[]), "",
@@ -428,7 +454,7 @@ function addPhoto(file){
 }
 function fillStep(c,A){
   let out=esc(c).replace(/\*\*(.+?)\*\*/g,'<b class="flag">$1</b>').replace(/\{(\d{4})\}/g,(_,id)=>`<b>${esc(A[id].amt)}</b> ${esc(A[id].name.replace(/\s*\([^)]*\)\s*$/,""))}`);
-  if(me.unit==="metric") out=out.replace(/\b(\d{3})\s*°\s*F\b/g,(_,f)=>{ const fv=+f, cv=(fv-32)*5/9; return (fv>=250?Math.round(cv/5)*5:Math.round(cv))+"°C"; });
+  if(me.unit==="metric") out=convertTemps(out);
   return out;
 }
 function isBuyingOne(kItem){
@@ -552,7 +578,7 @@ const PAIR_SETS={
   latin:["habichuelas-guisadas","bannann-peze","garlic-butter-rice","cucumber-tomato-salad"],
   mexican:["calabacitas","grilled-corn","habichuelas-guisadas","cucumber-tomato-salad"],
   indian:["garlic-naan","cheese-naan","garlic-butter-rice","cucumber-tomato-salad"],
-  mideast:["cucumber-tomato-salad","garlic-naan","garlic-butter-rice","garlic-parm-cauliflower"],
+  mideast:["cucumber-tomato-salad","garlic-naan","garlic-butter-rice","garlic-parm-cauliflower","honey-cumin-carrots"],
   asian:["garlic-butter-rice","roasted-broccoli","garlic-green-beans","garlic-spinach","cucumber-tomato-salad"],
   pizza:["garlic-parmesan-wings","buffalo-wings","cucumber-tomato-salad","roasted-broccoli"],
   salad:["egg-free-cornbread","garlic-bread","garlic-breadsticks"],
@@ -568,24 +594,25 @@ const PAIR_SETS={
 function pairStyle(r){
   const c=(r.cuisine||"").toLowerCase(), t=r.title.toLowerCase();
   if(c==="haitian") return "haitian";
-  if(c==="jamaican") return "caribbean";
-  if(/puerto rican|dominican|cuban/.test(c)) return "latin";
+  if(/jamaican|caribbean/.test(c)) return "caribbean";
+  if(/puerto rican|dominican|cuban|peruvian|venezuelan|latin|spanish|brazilian/.test(c)) return "latin";
   if(c==="mexican") return "mexican";
   if(c==="indian") return "indian";
-  if(/middle eastern|greek/.test(c)) return "mideast";
+  if(/middle eastern|greek|moroccan|west african|senegalese|nigerian|lebanese|mediterranean/.test(c)) return "mideast";
   if(c==="hawaiian") return "hawaiian";
-  if(/chinese|japanese|korean|filipino/.test(c)) return "asian";
-  if(/burger|slider|hot dog|sandwich|\bsub\b|\bwraps?\b|club|cheesesteak|sloppy joe/.test(t)) return "burger";
-  if(/pizza/.test(t)&&!/boat|stuffed/.test(t)) return "pizza";
+  if(/chinese|japanese|korean|filipino|vietnamese|thai|asian/.test(c)) return "asian";
+  if(/french|steakhouse/.test(c)) return "roast";
+  if(/burger|slider|hot dog|sandwich|\bsub\b|\bwraps?\b|club|cheesesteak|sloppy joe|chopped cheese/.test(t)) return "burger";
+  if(/pizza|flatbread/.test(t)&&!/boat|stuffed/.test(t)) return "pizza";
   if(/fried chicken|tenders|wings|nugget|crispy chicken|cutlet/.test(t)) return "fried";
+  if(/ph[oở]|ramen|pad see ew|lo mein|stir.?fry|teriyaki|fried rice|bulgogi|katsu|lemongrass/.test(t)) return "asian";
   if(/soup|stew|chili|chowder/.test(t)) return "soup";
   if(/salad/.test(t)) return "salad";
   if(/taco|burrito|enchilada|quesadilla|fajita|nacho|carnitas|birria|tamale|crunchwrap/.test(t)) return "mexican";
-  if(/stir.?fry|teriyaki|lo mein|fried rice/.test(t)) return "asian";
-  if(/greek|shawarma|gyro|kebab|souvlaki/.test(t)) return "mideast";
-  if(c==="italian"||/pasta|spaghetti|lasagna|alfredo|parm|ziti|meatball|penne|orzo|stroganoff|bolognese|cacio|carbonara|gnocchi|rigatoni/.test(t)) return "italian";
+  if(/greek|shawarma|gyro|kebab|souvlaki|kefta|suya|yassa/.test(t)) return "mideast";
+  if(c==="italian"||/pasta|spaghetti|lasagna|alfredo|parm|ziti|meatball|penne|orzo|stroganoff|bolognese|cacio|carbonara|gnocchi|rigatoni|risotto|osso buco|piccata/.test(t)) return "italian";
   if(/bbq|barbecue|ribs|pulled|brisket|grilled/.test(t)) return "cookout";
-  if(/roast|steak|t-bone|rib-eye|ribeye|chop|meatloaf|turkey|ham\b|prime rib|lamb/.test(t)) return "roast";
+  if(/roast|steak|t-bone|rib-eye|ribeye|chop|meatloaf|turkey|ham\b|prime rib|lamb|short rib|filet|coq au vin|duck/.test(t)) return "roast";
   return "everyday";
 }
 const starchOf=r=>{ const n=r.ings.map(i=>i[3].toLowerCase()).join(" | ").replace(/rice vinegar|rice wine|sweet potato\w*|cornstarch|potato starch|breadcrumbs?|bread crumbs?/g,"");

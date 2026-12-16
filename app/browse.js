@@ -28,7 +28,15 @@ function syncCarts(){
   badge();
 }
 
-function minutes(r){ let m=0; for(const x of r.time.matchAll(/(\d+)\s*days?/g)) m+=1440*x[1]; if(/overnight/i.test(r.time)) m+=480; for(const x of r.time.matchAll(/(\d+)\s*hr/g)) m+=60*x[1]; for(const x of r.time.matchAll(/(\d+)\s*min/g)) m+=+x[1]; return m||999; }
+function minutes(r){
+  const t=String((r&&r.time)||"").replace(/½/g,".5").replace(/¼/g,".25").replace(/¾/g,".75");
+  let m=0;
+  for(const x of t.matchAll(/(?:\d+(?:\.\d+)?\s*[–-]\s*)?(\d+(?:\.\d+)?)\s*days?/gi)) m+=1440*+x[1];
+  if(/overnight/i.test(t)) m+=480;
+  for(const x of t.matchAll(/(?:\d+(?:\.\d+)?\s*[–-]\s*)?(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)/gi)) m+=60*+x[1];
+  for(const x of t.matchAll(/(?:\d+(?:\.\d+)?\s*[–-]\s*)?(\d+(?:\.\d+)?)\s*mins?/gi)) m+=+x[1];
+  return Math.round(m)||999;
+}
 const DATEF=[new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"}),new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric"})];
 function shortDate(ts){ const d=new Date(ts); return DATEF[d.getFullYear()===new Date().getFullYear()?0:1].format(d); }
 // search matches titles, cuisines, sections and ingredients, ignores accents (jalapeno finds jalapeño),
@@ -91,7 +99,8 @@ function closest(w){
 /* other names people type for things in the box, swapped in before typo-fixing */
 const Q_ALIAS=[[/\bgriyo\b/g,"griot"],[/\bmac[\s-]*(?:n|and|'n'?|n')?[\s-]*cheese\b/g,"mac cheese"],[/\bpumpkin soup\b/g,"joumou"],[/\bpatty\b/g,"patties"],
   [/\begg ?nog\b/g,"nog"],[/\b(?:appetizers?|starters?|finger foods?|apps|super ?bowl|superbowl)\b/g,"game day"],[/\bhealthy\b|\blow[- ]?cal(?:orie)?s?\b/g,"lighter"],
-  [/\b(?:4th of july|fourth of july|july 4(?:th)?|independence day|memorial day|labor day)\b/g,"cookout"],[/\bhot cocoa\b/g,"cocoa"],[/\btostones\b/g,"plantains"],[/\bfried plantains?\b/g,"plantains"],[/\b(?:no[- ]?meat|meat[- ]?free|no[- ]?thaw)\b/g,"meatless"]];
+  [/\b(?:4th of july|fourth of july|july 4(?:th)?|independence day|memorial day|labor day)\b/g,"cookout"],[/\bhot cocoa\b/g,"cocoa"],[/\btostones\b/g,"plantains"],[/\bfried plantains?\b/g,"plantains"],[/\b(?:no[- ]?meat|meat[- ]?free|no[- ]?thaw|vegetarian)\b/g,"meatless"],
+  [/\b(?:master\s*chef|gourmet|fine\s*dining|fancy|michelin|restaurant[- ]style)\b/g,"master chef"],[/\b(?:express|super\s*fast|weeknight\s*fast|easy\s*quick)\b/g,"simple"]];
 const aliased=s=>Q_ALIAS.reduce((t,[re,to])=>t.replace(re,to),fold(s));
 function searchWords(s){
   const raw=aliased(s).split(/[\s&+\/,]+/).map(w=>w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"")).filter(Boolean), kept=raw.filter(w=>!NOISE.has(w)), asked=kept.length?kept:raw;
@@ -126,17 +135,19 @@ function surprise(){
   msg.hidden=true;
   const r=pool[Math.floor(Math.random()*pool.length)]; lastPick=r.id; open(r.id);
 }
-/* curated editorial collections */
+/* curated editorial collections (9 = clean 3×3 desktop grid, zero orphans) */
 const COLLECTIONS=[
-  {id:"meatless-dinners",ico:"🌱",name:"Meatless Dinners",sub:"Pasta nights, cheesy skillets & pantry dinners with zero thawing",fn:r=>isMeatless(r)&&["dinner","lunch","world","takeout"].includes(r.kind)&&COURSE_ID[r.id]!=="side"},
-  {id:"takeout-safe",ico:"🥢",name:"Takeout Made Safe",sub:"Thai, Japanese, Korean & Chinese favorites with zero peanuts, sesame or egg",fn:r=>r.kind==="takeout"||(r.also||[]).includes("takeout")||/Thai|Japanese|Korean|Chinese/i.test(r.cuisine||"")},
-  {id:"global-standouts",ico:"🌍",name:"Global Standouts",sub:"West African, Peruvian, Moroccan, Vietnamese, Haitian & Caribbean dishes",fn:r=>r.kind==="world"||(r.also||[]).includes("world")},
-  {id:"high-pro-fast",ico:"⚡",name:"30-Min High-Protein",sub:"Weeknight mains with 25g+ protein in 30 minutes or less",fn:r=>{ const n=nut(r); return !!n&&n[1]>=25&&minutes(r)<=30&&["dinner","lunch","world","takeout"].includes(r.kind); }},
-  {id:"haitian",ico:"🇭🇹",name:"Haitian Heritage",sub:"Griot, Soup Joumou, Diri ak Pwa, Pikliz, Marinad & more",fn:r=>r.cuisine==="Haitian"},
-  {id:"date-night",ico:"🕯️",name:"Date Night In",sub:"Restaurant-worthy mains and cozy desserts to cook together",fn:r=>["lomo-saltado","pollo-a-la-brasa","moroccan-lemon-chicken","chicken-katsu-curry","weeknight-beef-pho","penne-alla-vodka","cacio-e-pepe","lemon-garlic-chicken","alton-rib-eye","birria-tacos","tikka-masala","bananas-foster","lemon-cheesecake-cups","key-lime-bars","mug-lava-cake"].includes(r.id)},
-  {id:"easy-lunches",ico:"🥪",name:"Easy Lunches & Bowls",sub:"Quick subs, smash burger tacos, wraps, soups & bowls",fn:r=>r.kind==="lunch"||["lemongrass-chicken-bowls","beef-kefta-bowls","beef-bulgogi-bowls","korean-beef-bowls","burrito-bowls"].includes(r.id)}
+  {id:"express-15",ico:"⚡",tone:"amber",name:"15-Min Express",sub:"Real skillets, crispy gnocchi, ramen & melts on the table in 20 min or less",fn:r=>minutes(r)<=20&&["dinner","lunch","takeout","world","breakfast"].includes(r.kind)&&COURSE_ID[r.id]!=="side"},
+  {id:"master-chef",ico:"👨‍🍳",tone:"wine",name:"Master Chef Table",sub:"Braised short ribs, Steak au Poivre, risotto, rack of lamb & restaurant sauces",fn:r=>(r.also||[]).includes("chef")},
+  {id:"meatless-dinners",ico:"🌱",tone:"sage",name:"Meatless Dinners",sub:"Pasta nights, cheesy skillets & pantry dinners with zero thawing",fn:r=>isMeatless(r)&&["dinner","lunch","world","takeout"].includes(r.kind)&&COURSE_ID[r.id]!=="side"},
+  {id:"takeout-safe",ico:"🥢",tone:"spice",name:"Takeout Made Safe",sub:"Thai, Japanese, Korean & Chinese favorites with zero peanuts, sesame or egg",fn:r=>r.kind==="takeout"||(r.also||[]).includes("takeout")||/Thai|Japanese|Korean|Chinese/i.test(r.cuisine||"")},
+  {id:"global-standouts",ico:"🌍",tone:"teal",name:"Global Standouts",sub:"West African, Peruvian, Moroccan, Vietnamese, Haitian & Caribbean dishes",fn:r=>r.kind==="world"||(r.also||[]).includes("world")},
+  {id:"high-pro-fast",ico:"💪",tone:"forest",name:"30-Min High-Protein",sub:"Weeknight mains with 25g+ protein in 30 minutes or less",fn:r=>{ const n=nut(r); return !!n&&n[1]>=25&&minutes(r)<=30&&["dinner","lunch","world","takeout"].includes(r.kind); }},
+  {id:"haitian",ico:"🇭🇹",tone:"coral",name:"Haitian Heritage",sub:"Griot, Soup Joumou, Diri ak Pwa, Pikliz, Marinad & more",fn:r=>r.cuisine==="Haitian"},
+  {id:"date-night",ico:"🕯️",tone:"plum",name:"Date Night In",sub:"Restaurant-worthy mains and cozy desserts to cook together",fn:r=>["chef-braised-short-ribs","chef-filet-au-poivre","chef-mushroom-risotto","chef-herb-rack-of-lamb","chef-duck-citrus-gastrique","chef-vanilla-panna-cotta","lomo-saltado","pollo-a-la-brasa","moroccan-lemon-chicken","chicken-katsu-curry","weeknight-beef-pho","penne-alla-vodka","cacio-e-pepe","lemon-garlic-chicken","alton-rib-eye","birria-tacos","tikka-masala","bananas-foster","lemon-cheesecake-cups","key-lime-bars","mug-lava-cake"].includes(r.id)},
+  {id:"easy-lunches",ico:"🥪",tone:"gold",name:"Easy Lunches & Bowls",sub:"Quick subs, smash burger tacos, wraps, flatbreads & bowls",fn:r=>r.kind==="lunch"||["lemongrass-chicken-bowls","beef-kefta-bowls","beef-bulgogi-bowls","korean-beef-bowls","burrito-bowls"].includes(r.id)}
 ];
-const SPOTLIGHT_IDS=["lomo-saltado","pad-see-ew","pollo-a-la-brasa","jollof-rice","chicken-katsu-curry","weeknight-beef-pho","moroccan-lemon-chicken","beef-bulgogi-bowls","chicken-yassa","suya-beef-skewers","lemongrass-chicken-bowls","arepas-carne-mechada","chicken-andouille-jambalaya","smash-burger-tacos","italian-grinder-sub","birria-tacos","griot","tikka-masala","lemon-garlic-chicken","pork-carnitas","cajun-chicken-penne"];
+const SPOTLIGHT_IDS=["chef-braised-short-ribs","honey-butter-chicken-bites","chef-filet-au-poivre","crispy-gnocchi-skillet","chef-mushroom-risotto","lomo-saltado","pad-see-ew","pollo-a-la-brasa","jollof-rice","chicken-katsu-curry","weeknight-beef-pho","moroccan-lemon-chicken","beef-bulgogi-bowls","chicken-yassa","suya-beef-skewers","lemongrass-chicken-bowls","arepas-carne-mechada","chicken-andouille-jambalaya","smash-burger-tacos","italian-grinder-sub","birria-tacos","griot","tikka-masala","lemon-garlic-chicken","pork-carnitas","cajun-chicken-penne"];
 let activeCol="", spotOff=0;
 const colOf=id=>COLLECTIONS.find(c=>c.id===id)||null;
 
@@ -148,9 +159,11 @@ function renderSpotlight(){
   const day=dkey(new Date());
   let seed=0; for(const ch of day) seed=(seed*31+ch.charCodeAt(0))>>>0;
   const r=picks[(seed+spotOff)%picks.length], n=nut(r);
-  const tag=r.cuisine||MEAL_LABEL[r.kind]||"Featured";
+  const isChef=(r.also||[]).includes("chef"), isFast=!isChef&&minutes(r)<=20;
+  const tag=isChef?"👨‍🍳 Master Chef":isFast?"⚡ 15-Min Express":(r.cuisine||MEAL_LABEL[r.kind]||"Featured");
   const media=photos[r.id]?`<img src="${photoURL(r.id)}" alt="">`:`<span>${ICONS[r.id]||"🍽️"}</span>`;
   el.hidden=false;
+  el.classList.toggle("sp-chef",isChef);
   el.innerHTML=`<div class="sp-body">`+
     `<p class="sp-kicker">Tonight's spotlight · ${esc(tag)}</p>`+
     `<h2 class="sp-title">${esc(r.title)}</h2>`+
@@ -167,14 +180,14 @@ function renderCollections(){
   el.hidden=false;
   el.innerHTML=`<div class="colhead"><h3>Curated collections</h3></div><div class="colrail">${COLLECTIONS.map(c=>{
     const cnt=vis.filter(c.fn).length;
-    return `<button class="colcard" data-col="${c.id}"><span class="col-ico" aria-hidden="true">${c.ico}</span><span class="col-txt"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span><small>${cnt} recipes</small></span></button>`;
+    return `<button class="colcard col-${c.tone||"sage"}" data-col="${c.id}"><span class="col-ico" aria-hidden="true">${c.ico}</span><span class="col-txt"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span><small>${cnt} recipes</small></span></button>`;
   }).join("")}</div>`;
 }
 
 /* 10-second Dinner Decider */
-const DC_VIBES=[["any","Any vibe"],["useup","⏰ Use it up"],["fast","⚡ ≤30 min"],["takeout","🥢 Takeout"],["world","🌍 Global"],["light","🪶 Lighter"],["cozy","🍲 Cozy"]];
-const DC_MAINS=[["any","Anything"],["chicken","🍗 Chicken"],["beef","🥩 Beef"],["pork","🐖 Pork"],["turkey","🦃 Turkey"],["meatless","🥬 Meatless"]];
-let dcVibe="any", dcMain="any", dcOff=0, dcSeed=1;
+const DC_VIBES=[["any","Any vibe"],["fast","⚡ ≤20 min"],["chef","👨‍🍳 Master Chef"],["useup","⏰ Use it up"],["takeout","🥢 Takeout"],["world","🌍 Global"],["light","🪶 Lighter"],["cozy","🍲 Cozy"]];
+const DC_MAINS=[["any","Anything"],["chicken","🍗 Chicken"],["beef","🥩 Beef"],["pork","🐖 Pork"],["turkey","🦃 Turkey"],["meatless","🌱 Meatless"]];
+let dcVibe="any", dcMain="any", dcOff=0, dcSeed=1, dcSpinPick=null;
 const dcHash=(id,s)=>{ let h=s^2166136261; for(let i=0;i<id.length;i++) h=Math.imul(h^id.charCodeAt(i),16777619); return h>>>0; };
 function dcMatches(activePer){
   const pool=RECIPES.filter(r=>shown(r)&&["dinner","lunch","world","takeout"].includes(r.kind));
@@ -182,13 +195,14 @@ function dcMatches(activePer){
   const hasM=(r,re)=>re.test(r.title.toLowerCase()+" "+ingTxt(r));
   return pool.filter(r=>{
     if(dcVibe==="useup"&&(!activePer.length||!activePer.some(x=>recipeUsesKey(r,x.k)))) return false;
-    if(dcVibe==="fast"&&minutes(r)>30) return false;
+    if(dcVibe==="fast"&&minutes(r)>20) return false;
+    if(dcVibe==="chef"&&!(r.also||[]).includes("chef")) return false;
     if(dcVibe==="takeout"&&!(r.kind==="takeout"||(r.also||[]).includes("takeout")||/Thai|Japanese|Korean|Chinese/i.test(r.cuisine||""))) return false;
     if(dcVibe==="world"&&!(r.kind==="world"||(r.also||[]).includes("world"))) return false;
     if(dcVibe==="light"&&!isLight(r)) return false;
-    if(dcVibe==="cozy"&&!/soup|stew|pasta|curry|pot pie|dumpling|stroganoff|lasagna|jambalaya|pho|phở|shepherd|smothered|mac|gratin|chili|yassa|tagine/i.test(r.title+" "+r.desc)) return false;
-    if(dcMain==="chicken"&&!hasM(r,/\bchicken\b/)) return false;
-    if(dcMain==="beef"&&!hasM(r,/\bbeef\b|steak|sirloin|ribeye|rib-eye|brisket|chuck|flank/)) return false;
+    if(dcVibe==="cozy"&&!/soup|stew|pasta|curry|pot pie|dumpling|stroganoff|lasagna|jambalaya|pho|phở|shepherd|smothered|mac|gratin|chili|yassa|tagine|risotto|brais|coq au vin|osso buco|gnocchi/i.test(r.title+" "+r.desc)) return false;
+    if(dcMain==="chicken"&&!hasM(r,/\bchicken\b|\bduck\b/)) return false;
+    if(dcMain==="beef"&&!hasM(r,/\bbeef\b|steak|sirloin|ribeye|rib-eye|brisket|chuck|flank|short rib|filet|lamb/)) return false;
     if(dcMain==="pork"&&!hasM(r,/\bpork\b|bacon|ham\b|sausage|carnitas|pernil|griot|andouille/)) return false;
     if(dcMain==="turkey"&&!hasM(r,/\bturkey\b/)) return false;
     if(dcMain==="meatless"&&!isMeatless(r)) return false;
@@ -200,10 +214,11 @@ function renderDecider(){
   const urgPer=typeof urgentPerishables==="function"?urgentPerishables().filter(x=>!x.custom):[];
   document.getElementById("dc-vibes").innerHTML=DC_VIBES.map(([k,l])=>`<button class="pchip" type="button" data-dcvibe="${k}" aria-pressed="${dcVibe===k}">${k==="useup"&&activePer.length?`${l} (${activePer.length})`:l}</button>`).join("");
   document.getElementById("dc-mains").innerHTML=DC_MAINS.map(([k,l])=>`<button class="pchip" type="button" data-dcmain="${k}" aria-pressed="${dcMain===k}">${l}</button>`).join("");
-  const deck=document.getElementById("dc-deck"), more=document.getElementById("dc-more");
+  const deck=document.getElementById("dc-deck"), more=document.getElementById("dc-more"), spin=document.getElementById("dc-spin"), cntEl=document.getElementById("dc-count");
   if(dcVibe==="useup"&&!activePer.length){
+    if(cntEl) cntEl.textContent="";
     deck.innerHTML=`<div class="fr-empty"><b>No perishables checked in Pantry yet</b><p class="footnote">Tick your produce, meat, dairy, or bread in Pantry and we’ll build dinner ideas around what goes bad soonest.</p><button class="act primary" type="button" id="dc-pantry">Open Pantry →</button></div>`;
-    more.hidden=true; return;
+    more.hidden=true; if(spin) spin.hidden=true; return;
   }
   const list=dcMatches(activePer);
   const H=haveInit?haveSet():null;
@@ -217,21 +232,45 @@ function renderDecider(){
       :(miss===0?3:miss===1?2:0)+(hits.length?1.5:0)+(fav.includes(r.id)?1:0);
     return {r,miss,hits,score,ord:dcHash(r.id,dcSeed)};
   }).sort((a,b)=>b.score-a.score||a.ord-b.ord);
+  if(cntEl) cntEl.textContent=ranked.length?`${ranked.length} allergy-safe ${ranked.length===1?"match":"matches"}`:"No matches";
   if(!ranked.length){
     deck.innerHTML=`<p class="footnote">No dinners match that exact combo yet. Try switching Vibe or Main to Anything!</p>`;
-    more.hidden=true; return;
+    more.hidden=true; if(spin) spin.hidden=true; return;
+  }
+  const todayK=dkey(new Date()), todayList=week[todayK]||[];
+  const cardHTML=({r,miss,hits},idx,winner)=>{
+    const nn=nut(r), ptag=H&&miss===0?`<span class="ready">✓ Ready at home</span> · `:H&&miss<=2?`<span class="miss">Missing ${miss}</span> · `:"";
+    const utag=hits.length?`<span class="urg-use">⏰ Uses ${esc(hits.slice(0,3).map(x=>nice(x.k)).join(", "))}${hits.length>3?` +${hits.length-3}`:""}</span>`:"";
+    const planned=todayList.includes(r.id), isF=fav.includes(r.id), isChef=(r.also||[]).includes("chef");
+    return `<div class="dc-item${winner?" dc-winner":""}" style="--di:${idx}">`+
+      `<button class="row dc-card" data-dcopen="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${isChef?"👨‍🍳 Chef · ":""}${ptag}${me.show&&nn?kcal(nn[0])+" cal · "+nn[1]+"g pro · ":""}${esc(r.time)}</span>${utag}<span class="dc-desc">${esc(r.desc)}</span></span></button>`+
+      `<div class="dc-acts">`+
+      `<button class="dc-act primary" type="button" data-dcopen="${r.id}">Cook this →</button>`+
+      `<button class="dc-act${planned?" on":""}" type="button" data-dcplan="${r.id}">${planned?"✓ Planned":"🗓️ Plan today"}</button>`+
+      `<button class="dc-act${isF?" on":""}" type="button" data-dcfav="${r.id}" aria-label="Favorite ${esc(r.title)}">${isF?"★ Saved":"☆ Save"}</button>`+
+      `</div></div>`;
+  };
+  if(dcSpinPick){
+    const hit=ranked.find(x=>x.r.id===dcSpinPick)||ranked[0];
+    deck.innerHTML=`<p class="dc-win-lbl">🎉 Tonight's spin landed on:</p>`+cardHTML(hit,0,true);
+    more.hidden=ranked.length<=1; if(spin) spin.hidden=ranked.length<=1; return;
   }
   const n=Math.min(3,ranked.length), start=(dcOff*3)%ranked.length;
   const picks=[]; for(let i=0;i<n;i++) picks.push(ranked[(start+i)%ranked.length]);
-  deck.innerHTML=picks.map(({r,miss,hits})=>{
-    const nn=nut(r), ptag=H&&miss===0?`<span class="ready">✓ All at home</span> · `:H&&miss<=2?`<span class="miss">Missing ${miss}</span> · `:"";
-    const utag=hits.length?`<span class="urg-use">⏰ Uses ${esc(hits.slice(0,3).map(x=>nice(x.k)).join(", "))}${hits.length>3?` +${hits.length-3}`:""}</span>`:"";
-    return `<button class="row dc-card" data-dcopen="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${ptag}${me.show&&nn?kcal(nn[0])+" cal · "+nn[1]+"g pro · ":""}${esc(r.time)}</span>${utag}<span class="dc-desc">${esc(r.desc)}</span></span></button>`;
-  }).join("");
+  deck.innerHTML=picks.map((p,i)=>cardHTML(p,i,false)).join("");
   more.hidden=ranked.length<=3;
+  if(spin) spin.hidden=ranked.length<=1;
+}
+function spinDecider(){
+  const activePer=typeof activePerishables==="function"?activePerishables().filter(x=>!x.custom):[];
+  const list=dcMatches(activePer);
+  if(!list.length) return;
+  const pool=list.length>1?list.filter(r=>r.id!==dcSpinPick):list;
+  dcSpinPick=pool[Math.floor(Math.random()*pool.length)].id;
+  renderDecider();
 }
 function openDecider(){
-  dcSeed=Math.floor(Math.random()*1e9); dcOff=0;
+  dcSeed=Math.floor(Math.random()*1e9); dcOff=0; dcSpinPick=null;
   document.getElementById("decide-bg").hidden=false;
   document.getElementById("decide-sheet").hidden=false;
   renderDecider();
@@ -264,13 +303,18 @@ function renderSecBar(n){
 function leaveSection(){ q=""; document.getElementById("q").value=""; setList("all","",""); renderList(); window.scrollTo(0,0); navRecord(); }
 function renderList(){
   const list=document.getElementById("list");
+  const H=haveInit&&typeof haveSet==="function"&&typeof shortOf==="function"?haveSet():null;
   const item=r=>{
     const f=fav.includes(r.id), n=nut(r), pro=me.show&&n&&sortBy==="pro"?n[1]+"g pro · ":"";
     const hits=me.allergy&&!me.allergy.hide?allergenHits(r):[];
     const aflag=hits.length?`<span class="ap-flag">⚠️ ${esc([...new Set(hits.map(h=>h.name))].slice(0,2).join(", "))}</span> · `:"";
+    const isChef=(r.also||[]).includes("chef");
+    const ctag=isChef&&filter!=="chef"&&activeCol!=="master-chef"?`<span class="cheftag">👨‍🍳 Chef</span> · `:"";
+    const missN=H&&!["drink","cocktail","sauce","basic"].includes(r.kind)?shortOf(r,H).miss.length:99;
+    const ptag=missN===0?`<span class="ready">✓ Ready</span> · `:missN===1?`<span class="miss">1 away</span> · `:"";
     const mopt=(meatlessOnly||activeCol==="meatless-dinners")&&hasMeat(r)&&hasMeatlessOpt(r)?`<span class="ready">🌱 Meatless option</span> · `:"";
-    const meta=aflag+mopt+lovedTag(r)+(isLight(r)?"🪶 ":"")+(me.show&&n?kcal(n[0])+" cal · "+pro:"")+esc(r.time);
-    return `<div class="item"><button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${meta}</span></span></button>`+cartBtn(r)+
+    const meta=aflag+ctag+ptag+mopt+lovedTag(r)+(isLight(r)?"🪶 ":"")+(me.show&&n?kcal(n[0])+" cal · "+pro:"")+esc(r.time);
+    return `<div class="item${isChef?" is-chef":""}"><button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span class="meta">${meta}</span></span></button>`+cartBtn(r)+
       `<button class="mini star${f?" on":""}" data-fav="${r.id}" aria-pressed="${f}" aria-label="${f?"Remove from favorites":"Add to favorites"}: ${esc(r.title)}">${f?SVG_STAR_ON:SVG_STAR_OFF}</button></div>`;
   };
   const S=searchWords(q), words=S.words;

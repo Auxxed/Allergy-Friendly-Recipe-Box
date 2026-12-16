@@ -1,6 +1,7 @@
 for(const l of LIGHTER){ const i=RECIPES.findIndex(r=>r.id===l.lite); RECIPES.splice(i<0?RECIPES.length:i+1,0,l); }
 for(const id of ["roasted-broccoli","stuffed-peppers","sheet-pan-adobo-chicken","beef-and-broccoli","soup-joumou"]){ const r=RECIPES.find(x=>x.id===id); if(r) r.also=[...(r.also||[]),"veggie"]; }
 for(const id of ["buffalo-wings","bbq-wings","parmesan-wedges","pretzel-bites"]){ const r=RECIPES.find(x=>x.id===id); if(r) r.also=[...(r.also||[]),"gameday"]; }
+for(const id of ["alton-rib-eye","birria-tacos","moroccan-lemon-chicken","lomo-saltado","bananas-foster"]){ const r=RECIPES.find(x=>x.id===id); if(r&&!(r.also||[]).includes("chef")) r.also=[...(r.also||[]),"chef"]; }
 /* simple: quick (35 min or less, no long rests or marinating), 9 or fewer real ingredients (salt, pepper, water and
    optional extras don't count), 6 or fewer steps, and no deep-frying. Drinks, cocktails and sauces have their own sections. */
 { const triv=/^(salt|black pepper|water|ice)\b/i;
@@ -9,13 +10,14 @@ for(const id of ["buffalo-wings","bbq-wings","parmesan-wedges","pretzel-bites"])
     const mins=[...r.time.matchAll(/(\d+)\s*min/g)].reduce((n,m)=>n+ +m[1],0), real=r.ings.filter(i=>!triv.test(i[3])&&!/optional/i.test(i[3])).length;
     if(mins&&mins<=35&&real<=9&&r.steps.length<=6&&!r.ings.some(i=>/for frying|deep/i.test(i[3]))) r.also=[...(r.also||[]),"simple"];
   } }
-const MEALS=[["breakfast","Breakfast",["breakfast"],"🥞"],["lunch","Lunch",["lunch"],"🥪"],["dinner","Dinner",["dinner"],"🍗"],["simple","Simple & quick",["simple"],"⚡"],["world","World flavors",["world"],"🌍"],["takeout","Takeout at home",["takeout"],"🥡"],["side","Sides",["side"],"🥦"],["veggie","Veggie-packed",["veggie"],"🥬"],["snack","Snacks & game day",["snack","gameday"],"🏈"],["dessert","Desserts",["dessert","celebrate"],"🍰"],["drink","Drinks",["drink"],"🥤"],["cocktail","Cocktails",["cocktail"],"🍸"],["holiday","Holidays",["seasonal","holiday"],"🎉"],["basic","Sauces & basics",["sauce","basic"],"🥫"]];
+const MEALS=[["breakfast","Breakfast",["breakfast"],"🥞"],["lunch","Lunch",["lunch"],"🥪"],["dinner","Dinner",["dinner"],"🍗"],["simple","Simple & quick",["simple"],"⚡"],["chef","Master Chef",["chef"],"👨‍🍳"],["world","World flavors",["world"],"🌍"],["takeout","Takeout at home",["takeout"],"🥡"],["side","Sides",["side"],"🥦"],["veggie","Veggie-packed",["veggie"],"🥬"],["snack","Snacks & game day",["snack","gameday"],"🏈"],["dessert","Desserts",["dessert","celebrate"],"🍰"],["drink","Drinks",["drink"],"🥤"],["cocktail","Cocktails",["cocktail"],"🍸"],["holiday","Holidays",["seasonal","holiday"],"🎉"],["basic","Sauces & basics",["sauce","basic"],"🥫"]];
 const SEC=Object.fromEntries(MEALS.map(m=>[m[0],m[2]]));
 const inSec=(r,k)=>SEC[k].includes(r.kind)||(r.also||[]).some(a=>SEC[k].includes(a));
 const isGD=r=>r.kind==="gameday"||(r.also||[]).includes("gameday");
 const isPancake=r=>/-pancakes$/.test(r.id), SWEET_AM=new Set(["egg-free-french-toast","egg-free-waffles","cinnamon-rolls","baked-oatmeal","overnight-oats","monkey-bread","cinnamon-coffee-cake"]);
 const SUBG={
   simple:[["Dinners",r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="main"],["Breakfast",r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="breakfast"],["Sides",r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="side"],["Snacks & sweets",r=>["snack","dessert"].includes(COURSE_ID[r.id]||KIND_COURSE[r.kind])]],
+  chef:[["Showstopper mains",r=>r.kind!=="dessert"&&SUB[r.id]!=="Pasta"&&SUB[r.id]!=="Meatless"],["Artisan risotto & gnocchi",r=>SUB[r.id]==="Pasta"||SUB[r.id]==="Meatless"],["Patisserie & desserts",r=>r.kind==="dessert"]],
   breakfast:[["Pancakes",isPancake],["Sweet",r=>!isPancake(r)&&SWEET_AM.has(r.id)],["Savory",r=>!isPancake(r)&&!SWEET_AM.has(r.id)]],
   snack:[["Snacks",r=>!isGD(r)],["Game day",isGD]],
   dessert:[["Everyday treats",r=>r.kind!=="celebrate"],["Celebrations",r=>r.kind==="celebrate"]],
@@ -23,8 +25,8 @@ const SUBG={
   veggie:[["Meals",r=>["main","breakfast"].includes(COURSE_ID[r.id]||KIND_COURSE[r.kind])],["Sides & snacks",r=>["side","snack"].includes(COURSE_ID[r.id]||KIND_COURSE[r.kind])],["Sauces",r=>KIND_COURSE[r.kind]==="sauce"]],
   basic:[["Sauces & dressings",r=>r.kind==="sauce"],["Seasonings & staples",r=>r.kind!=="sauce"]]
 };
-const DIR=[["Everyday meals",["breakfast","lunch","dinner","simple","side","veggie","snack","dessert","drink","cocktail"]],["Around the world",["world","takeout"]],["Special days & staples",["holiday","basic"]]];
-const MEAL_LABEL={simple:"Simple",cocktail:"Cocktail",breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",world:"World flavors",side:"Side",veggie:"Veggie-packed",snack:"Snack",dessert:"Dessert",holiday:"Thanksgiving",basic:"Basic",gameday:"Game day",sauce:"Sauce",takeout:"Takeout at home",celebrate:"Celebration",drink:"Drink",seasonal:"Halloween & Christmas"};
+const DIR=[["Everyday meals",["breakfast","lunch","dinner","simple","side","veggie","snack","dessert"]],["Chef's table & world",["chef","world","takeout"]],["Drinks, holidays & staples",["drink","cocktail","holiday","basic"]]];
+const MEAL_LABEL={simple:"Simple",chef:"Master Chef",cocktail:"Cocktail",breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",world:"World flavors",side:"Side",veggie:"Veggie-packed",snack:"Snack",dessert:"Dessert",holiday:"Thanksgiving",basic:"Basic",gameday:"Game day",sauce:"Sauce",takeout:"Takeout at home",celebrate:"Celebration",drink:"Drink",seasonal:"Halloween & Christmas"};
 const SUBS=["Chicken","Pork","Beef","Turkey","Pasta","Meatless","Wings","Pizza"];
 
 const MEAT_RE=/\b(chicken|beef|steak|sirloin|rib[- ]?eye|brisket|chuck|flank|skirt steak|t-bone|porterhouse|filet mignon|oxtail|veal|lamb|short ribs?|rib roast|pork|bacon|ham|sausage|pepperoni|salami|pancetta|prosciutto|guanciale|lard|andouille|carnitas|pernil|griot|chorizo|turkey|duck|goose|venison|bison|meatball|meatloaf|hot dogs?|bologna|pastrami|corned beef|deli meat|pulled pork|wings|drumsticks?|ground meat|rotisserie|poultry|ribs|fish|salmon|tuna|cod|tilapia|halibut|snapper|anchov\w*|shrimp|prawn|crab|lobster|clam|oyster|scallop|squid|mussel)\b/i;

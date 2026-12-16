@@ -48,6 +48,7 @@
       <div class="home-pills" id="home-pills">
         <button class="hpill" id="home-ai" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4M21 5h-4"/></svg><span>Kitchen AI</span></button>
         <button class="hpill" id="home-decide" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span>Decide</span></button>
+        <button class="hpill" id="home-cheat" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14M7 7l-3 7h6l-3-7zM17 7l-3 7h6l-3-7z"/></svg><span>Chef Tools</span></button>
         <button class="hpill" id="home-add" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add recipe</span></button>
       </div>
       <div class="wstrip" id="welcome-strip" hidden>
@@ -76,6 +77,7 @@
           <button class="filter" id="f-lunch" data-f="lunch" aria-pressed="false">Lunch</button>
           <button class="filter" id="f-dinner" data-f="dinner" aria-pressed="false">Dinner</button>
           <button class="filter" id="f-simple" data-f="simple" aria-pressed="false">⚡ Simple</button>
+          <button class="filter" id="f-chef" data-f="chef" aria-pressed="false">👨‍🍳 Master Chef</button>
           <button class="filter" id="f-world" data-f="world" aria-pressed="false">🌍 World</button>
           <button class="filter" id="f-takeout" data-f="takeout" aria-pressed="false">🥡 Takeout</button>
           <button class="filter" id="f-side" data-f="side" aria-pressed="false">Sides</button>
@@ -368,7 +370,7 @@
           <details class="labels" id="d-noterow" hidden></details>
         </div>
         <div class="dact">
-          <div class="cookbar"><button class="act primary cookbtn" id="d-cook"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> Start cooking mode</button></div>
+          <div class="cookbar"><button class="act primary cookbtn" id="d-cook"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> Start cooking mode</button><button class="act cheat-inline" id="d-cheat" type="button" aria-label="Open Chef Tools converter and safe temperatures">⚖️ Chef Tools</button></div>
           <p class="planned" id="d-planned" hidden></p>
           <p class="planned" id="d-share-msg" role="status" hidden></p>
           <textarea class="mynote" id="d-share-fb" hidden aria-label="Recipe text to copy"></textarea>
@@ -402,7 +404,7 @@
               <p class="awake-msg" id="d-awake-msg" role="status" hidden></p>
               <p class="footnote" id="d-steps-hint" hidden></p>
               <ol class="steps" id="d-steps"></ol>
-              <p class="footnote progress" id="d-progress" hidden></p>
+              <div class="footnote progress" id="d-progress" hidden></div>
               <div class="madebox">
                 <div class="actions">
                   <button class="act" id="d-made" aria-pressed="false">✓ We made this today</button>
@@ -444,6 +446,7 @@
       <button class="act" id="c-exit">✕ Exit</button>
       <span class="cookttl" id="c-title"></span>
       <div class="cookhead-r">
+        <button class="chipbtn" id="c-cheat" type="button" aria-label="Chef converter and safe temperatures">⚖️</button>
         <button class="chipbtn" id="c-read" type="button" aria-pressed="false" aria-label="Read current step aloud" hidden>🔊 Read</button>
         <button class="chipbtn" id="c-timer-btn" aria-expanded="false" aria-controls="c-timer-pop">+ Timer</button>
       </div>
@@ -559,13 +562,23 @@
 </section>
 <div class="sheet-bg" id="decide-bg" hidden></div>
 <section class="sheet mpick decidesheet" id="decide-sheet" role="dialog" aria-modal="true" aria-labelledby="dc-title" tabindex="-1" hidden>
-  <div class="mp-head"><h2 id="dc-title">What should we eat?</h2><button class="mini" id="dc-close" type="button" aria-label="Close">✕</button></div>
-  <p class="footnote">Pick a vibe and a main — we'll deal 3 allergy-safe ideas, prioritizing what's in your pantry.</p>
+  <div class="mp-head"><div><h2 id="dc-title">What should we eat?</h2><span class="dc-count" id="dc-count"></span></div><button class="mini" id="dc-close" type="button" aria-label="Close">✕</button></div>
   <div class="dc-grp"><span class="dc-lbl">Vibe</span><div class="pchips" id="dc-vibes"></div></div>
   <div class="dc-grp"><span class="dc-lbl">Main</span><div class="pchips" id="dc-mains"></div></div>
   <div class="dc-deck" id="dc-deck"></div>
-  <div class="actions dc-foot"><button class="act" id="dc-more" type="button">↻ Deal 3 more</button></div>
+  <div class="actions dc-foot"><button class="act primary" id="dc-spin" type="button">🎲 Spin 1 pick</button><button class="act" id="dc-more" type="button">↻ Deal 3 more</button></div>
 </section>
+<div class="sheet-bg" id="cheat-bg" hidden></div>
+<section class="sheet mpick cheatsheet" id="cheat-sheet" role="dialog" aria-modal="true" aria-labelledby="ch-title" tabindex="-1" hidden>
+  <div class="mp-head"><h2 id="ch-title">⚖️ Chef's Cheat Sheet</h2><button class="mini" id="ch-close" type="button" aria-label="Close">✕</button></div>
+  <div class="theme-seg" id="ch-tabs" role="group" aria-label="Chef Tools sections">
+    <button class="tseg" type="button" data-chtab="conv" aria-pressed="true">⚖️ Converter</button>
+    <button class="tseg" type="button" data-chtab="temp" aria-pressed="false">🌡️ Safe Temps</button>
+    <button class="tseg" type="button" data-chtab="swap" aria-pressed="false">🔄 Quick Swaps</button>
+  </div>
+  <div class="ch-body" id="ch-body"></div>
+</section>
+<div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
 <script>window.RB_MISSING=[];addEventListener("error",function(e){var s=e.target,ours=function(x){return /(^|\/)(data|app)\/[^\/]+\.js/.test(x.getAttribute("src")||"")};if(s&&s.tagName==="SCRIPT"){if(ours(s))RB_MISSING.push(s.getAttribute("src"));}else if(s===window&&e.filename&&[].some.call(document.scripts,function(x){return ours(x)&&x.src===e.filename}))RB_MISSING.push(e.filename);},true);</script>
 <script src="data/recipes-1.js"></script>
 <script src="data/recipes-2.js"></script>
@@ -578,6 +591,7 @@
 <script src="data/recipes-9.js"></script>
 <script src="data/recipes-10.js"></script>
 <script src="data/recipes-11.js"></script>
+<script src="data/recipes-12.js"></script>
 <script src="data/lighter.js"></script>
 <script src="data/recipe-info.js"></script>
 <script src="data/safety.js"></script>

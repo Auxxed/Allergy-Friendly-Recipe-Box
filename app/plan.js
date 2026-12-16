@@ -6,9 +6,12 @@ function prepHTML(r){
   if(fridge) rows.push(["Fridge",fridge]);
   if(freezer||fridge) rows.push(["Freezer",freezer||"Not recommended"]);
   const safe=fridge&&!["dessert","basic","snack","celebrate","drink","cocktail"].includes(r.kind);
+  const met=me.unit==="metric"&&typeof convertTemps==="function";
+  const tipTxt=met?convertTemps(tip):tip;
+  const safeTxt=met?"Cool leftovers within 2 hours, keep them in shallow containers, and reheat until steaming hot (74°C).":"Cool leftovers within 2 hours, keep them in shallow containers, and reheat until steaming hot (165°F).";
   return `<h3>🍱 Meal prep and storage</h3><p class="prep-verdict ${good?"ok":"no"}">${good?"Good for meal prep":"Best eaten fresh"}</p>`+
     (rows.length?`<dl class="prep-dl">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`:"")+
-    `<p>${esc(tip)}</p>`+(safe?`<p class="footnote">Cool leftovers within 2 hours, keep them in shallow containers, and reheat until steaming hot (165°F).</p>`:"");
+    `<p>${esc(tipTxt)}</p>`+(safe?`<p class="footnote">${safeTxt}</p>`:"");
 }
 
 /* week planner */
@@ -155,15 +158,43 @@ function fillWeek(avoid){
 // roll the last fill again with dinners it hasn't offered yet; only while those picks are still untouched
 const freshFill=()=>!!lastFill&&Object.entries(lastFill.picks).every(([k,id])=>(week[k]||[]).length===1&&week[k][0]===id);
 function refillWeek(){ if(!freshFill()) return; week=clone(lastFill.prev); fillWeek(lastFill.avoid); }
+// shuffle just one day's dinner without disturbing the rest of the week
+function shuffleDay(k){
+  const days=weekDays(), idx=days.findIndex(d=>dkey(d)===k); if(idx<0) return;
+  const d=days[idx], prev=clone(week), curIds=week[k]||[];
+  const used=new Set(Object.values(week).flat());
+  const wk=d.getDay()>=1&&d.getDay()<=5;
+  const near=[-1,1].flatMap(o=>{ const x=new Date(d); x.setDate(x.getDate()+o); return (week[dkey(x)]||[]).map(id=>proteinOf(RECIPES.find(r=>r.id===id)||{ings:[]})); });
+  const pool=RECIPES.filter(r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="main"&&shown(r)&&ratings[r.id]!=="no"&&!["holiday","seasonal"].includes(r.kind)&&!isFried(r)&&!/day|overnight/.test(r.time)&&!used.has(r.id))
+    .map(r=>({r,s:fillScore(r)+Math.random()*4,p:proteinOf(r),m:totalMins(r.time),wait:/\+/.test(r.time)})).sort((a,b)=>b.s-a.s);
+  const ok=c=>(!wk||(c.m<=60&&!c.wait))&&c.m<=150;
+  const pick=pool.find(c=>ok(c)&&!near.includes(c.p))||pool.find(ok)||pool[0];
+  if(!pick){ toast("No other dinners available to swap in"); return; }
+  week[k]=[pick.r.id]; save(); renderWeek();
+  toast(`${curIds.length?"Swapped":"Rolled"} ${dayWord(d,idx)} → ${pick.r.title}`,"Undo",()=>{ week=prev; save(); if(view==="plan") renderWeek(); });
+}
 function renderWeek(){
   renderGoal();
-  const bigs=weekDays().map(d=>[d,holidayOn(d)]).filter(([d,H])=>H&&H.id!=="halloween"&&!(week[dkey(d)]||[]).length).map(([d,H])=>hpName(H,d));
-  const free=weekDays().filter(d=>!(week[dkey(d)]||[]).length&&!(holidayOn(d)&&holidayOn(d).id!=="halloween")).length, nf=freshFill()?Object.keys(lastFill.picks).length:0;
+  const days=weekDays();
+  const bigs=days.map(d=>[d,holidayOn(d)]).filter(([d,H])=>H&&H.id!=="halloween"&&!(week[dkey(d)]||[]).length).map(([d,H])=>hpName(H,d));
+  const free=days.filter(d=>!(week[dkey(d)]||[]).length&&!(holidayOn(d)&&holidayOn(d).id!=="halloween")).length, nf=freshFill()?Object.keys(lastFill.picks).length:0;
   const soonPer=typeof activePerishables==="function"?activePerishables().filter(x=>!x.custom&&x.left<=5):[];
-  document.getElementById("w-body").innerHTML=(nf&&!free?`<button class="cando" id="w-refill"><span class="cando-ico" aria-hidden="true">🔀</span><span><b>Different dinners</b><span>Swap ${nf===1?"the new pick":"all "+nf+" new picks"} for ones it hasn't suggested yet</span></span></button>`:"")+(free?`<button class="cando" id="w-fill"><span class="cando-ico" aria-hidden="true">✨</span><span><b>Fill ${free===7?"the week":free+" empty "+(free>1?"days":"day")} with dinners</b><span>${soonPer.length?"Uses up your soonest pantry items first, then your favorites, ":"Your favorites first, "}quick ones on weeknights, a different main every day${bigs.length?`. ${esc(bigs.join(" and "))} ${bigs.length>1?"stay":"stays"} with ${bigs.length>1?"their planners":"its planner"}`:""}</span></span></button>`:"")+weekDays().map((d,i)=>{
+  // weekly variety & nutrition summary
+  const allPlanned=days.flatMap(d=>week[dkey(d)]||[]), plannedDays=days.filter(d=>(week[dkey(d)]||[]).length).length;
+  let wkSummary="";
+  if(allPlanned.length){
+    const prots={}; for(const id of allPlanned){ const r=RECIPES.find(x=>x.id===id); if(r){ const p=proteinOf(r); prots[p]=(prots[p]||0)+1; } }
+    const pNames={chicken:"🍗 Chicken",beef:"🥩 Beef",pork:"🐖 Pork",turkey:"🦃 Turkey",lamb:"🍖 Lamb",veg:"🌱 Meatless"};
+    const tags=Object.entries(prots).map(([p,c])=>`<span class="wk-pill">${pNames[p]||p} ×${c}</span>`).join("");
+    const dayCals=days.map(d=>dayTotals(week[dkey(d)]||[])).filter(t=>t.known);
+    const avgCal=dayCals.length?Math.round(dayCals.reduce((a,b)=>a+b.k,0)/dayCals.length):0;
+    const avgPro=dayCals.length?Math.round(dayCals.reduce((a,b)=>a+b.p,0)/dayCals.length):0;
+    wkSummary=`<div class="wksum"><div class="wksum-top"><b>${plannedDays} of 7 days planned</b><span>${allPlanned.length} ${allPlanned.length===1?"meal":"meals"}${me.show&&avgCal?` · avg ${kcal(avgCal)} cal / ${avgPro}g pro`:""}</span></div><div class="wksum-tags">${tags}</div></div>`;
+  }
+  document.getElementById("w-body").innerHTML=wkSummary+(nf&&!free?`<button class="cando" id="w-refill"><span class="cando-ico" aria-hidden="true">🔀</span><span><b>Different dinners</b><span>Swap ${nf===1?"the new pick":"all "+nf+" new picks"} for ones it hasn't suggested yet</span></span></button>`:"")+(free?`<button class="cando" id="w-fill"><span class="cando-ico" aria-hidden="true">✨</span><span><b>Fill ${free===7?"the week":free+" empty "+(free>1?"days":"day")} with dinners</b><span>${soonPer.length?"Uses up your soonest pantry items first, then your favorites, ":"Your favorites first, "}quick ones on weeknights, a different main every day${bigs.length?`. ${esc(bigs.join(" and "))} ${bigs.length>1?"stay":"stays"} with ${bigs.length>1?"their planners":"its planner"}`:""}</span></span></button>`:"")+`<div class="wk-grid">`+days.map((d,i)=>{
     const k=dkey(d), ids=week[k]||[], label=dayLabel(d,i), t=dayTotals(ids), H=holidayOn(d);
     const hday=H?`<button class="hpday" data-v="holiday" data-hp="${H.id}"><span aria-hidden="true">${H.ico}</span> ${esc(hpName(H,d))} · open the planner</button>`:"";
-    const meals=ids.map((id,j)=>{ const n=nut(RECIPES.find(x=>x.id===id)), to=weekDays().map((d2,i2)=>[dkey(d2),dayLabel(d2,i2)]).filter(([k2])=>k2!==k&&!(week[k2]||[]).includes(id)); return `<div class="dmeal"><button class="plname" data-id="${id}">${ICONS[id]||""} ${esc(titleOf(id))}</button>${me.show&&n?`<span class="mcal">${por(id)!==1?"×"+fmt(por(id))+" · ":""}${kcal(n[0]*por(id))} cal</span>`:"<span></span>"}<label class="mini movebtn"><span aria-hidden="true">⇄</span><select data-move="${k}|${id}" aria-label="Move ${esc(titleOf(id))} to another day"><option value="">Move to…</option>${to.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("")}</select></label><button class="mini" data-unplan="${k}|${j}" aria-label="Remove ${esc(titleOf(id))} from ${esc(label)}">✕</button></div>`; }).join("");
+    const meals=ids.map((id,j)=>{ const n=nut(RECIPES.find(x=>x.id===id)), to=days.map((d2,i2)=>[dkey(d2),dayLabel(d2,i2)]).filter(([k2])=>k2!==k&&!(week[k2]||[]).includes(id)); return `<div class="dmeal"><button class="plname" data-id="${id}">${ICONS[id]||""} ${esc(titleOf(id))}</button>${me.show&&n?`<span class="mcal">${por(id)!==1?"×"+fmt(por(id))+" · ":""}${kcal(n[0]*por(id))} cal</span>`:"<span></span>"}<label class="mini movebtn"><span aria-hidden="true">⇄</span><select data-move="${k}|${id}" aria-label="Move ${esc(titleOf(id))} to another day"><option value="">Move to…</option>${to.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("")}</select></label><button class="mini" data-unplan="${k}|${j}" aria-label="Remove ${esc(titleOf(id))} from ${esc(label)}">✕</button></div>`; }).join("");
     let tot="", meter="";
     if(me.show&&t.known){
       tot=`<span class="daytot"><b>${kcal(t.k)}</b> cal</span>`;
@@ -173,9 +204,10 @@ function renderWeek(){
           `<p class="daynote${over?" over":""}">${over?`${kcal(-left)} cal over your goal`:`${kcal(left)} cal left`} · ${t.p} g protein${me.pgoal?` of ${me.pgoal}`:""}</p>`;
       }
     }
-    if(!ids.length) return `<div class="day free"><div class="dayhead"><h3>${esc(label)}</h3><button class="addchip" data-pick="${k}" aria-haspopup="dialog" aria-label="Add a meal to ${esc(label)}">+ Add a meal</button></div>${hday}</div>`;
-    return `<div class="day"><div class="dayhead"><h3>${esc(label)}</h3>${tot}</div>${hday}${meter}<div class="dmeals">${meals}</div><button class="daypick" data-pick="${k}" aria-haspopup="dialog" aria-label="Add another meal to ${esc(label)}">+ Add another meal…</button></div>`;
-  }).join("")+(me.show?`<p class="footnote">Day totals count how much you usually eat of each recipe: 1 serving, unless you change it under the calories on the recipe page.</p>`:"");
+    const rollBtn=`<button class="mini rollbtn" type="button" data-roll="${k}" title="Roll a random dinner for ${esc(label)}" aria-label="Roll a random dinner for ${esc(label)}">🎲</button>`;
+    if(!ids.length) return `<div class="day free"><div class="dayhead"><h3>${esc(label)}</h3><div class="dayacts">${rollBtn}<button class="addchip" data-pick="${k}" aria-haspopup="dialog" aria-label="Add a meal to ${esc(label)}">+ Add</button></div></div>${hday}</div>`;
+    return `<div class="day"><div class="dayhead"><h3>${esc(label)}</h3><div class="dayacts">${tot}${rollBtn}</div></div>${hday}${meter}<div class="dmeals">${meals}</div><button class="daypick" data-pick="${k}" aria-haspopup="dialog" aria-label="Add another meal to ${esc(label)}">+ Add another meal…</button></div>`;
+  }).join("")+`</div>`+(me.show?`<p class="footnote">Day totals count how much you usually eat of each recipe: 1 serving, unless you change it under the calories on the recipe page.</p>`:"");
 }
 function weekToList(){
   const count={};
@@ -190,13 +222,15 @@ function weekToList(){
   if(n) toast(`Added ${n} recipe${n>1?"s":""} to the shopping list`,"View list",()=>show("list"));
   else toast("Nothing is planned this week yet");
 }
+const CHEF_RANKS=[[0,"🥚","Prep Cook"],[1,"🔪","Line Cook"],[5,"🍳","Station Chef"],[12,"🔥","Sous Chef"],[25,"⭐","Chef de Cuisine"],[50,"👨‍🍳","Master Chef"]];
+function chefRankOf(n){ let r=CHEF_RANKS[0]; for(const x of CHEF_RANKS) if(n>=x[0]) r=x; return r; }
 function renderToday(){
   const el=document.getElementById("today"), ids=week[dkey(new Date())]||[];
   el.hidden=!ids.length||!plainHome();
   if(ids.length){ const t=dayTotals(ids), one=ids.length===1;
     if(one){ el.dataset.id=ids[0]; delete el.dataset.v; } else { el.dataset.v="plan"; delete el.dataset.id; }
     el.innerHTML=`<span class="cando-ico" aria-hidden="true">🗓️</span><span><b>Today: ${esc(ids.map(titleOf).join(" + "))}</b><span>${me.show&&t.known?`${kcal(t.k)} cal planned${me.goal?` of ${kcal(me.goal)}`:""} · ${one?"tap to open it":"tap to see the week"}`:one?"Tap to open it.":"Tap to see the rest of the week."}</span></span>`; }
-  const cs=document.getElementById("ck-sub"); if(cs){ const rs=RECIPES.filter(shown), n=rs.filter(madeIt).length; cs.textContent=n?`${n} of ${rs.length} cooked`:"Tick off recipes as you try them"; }
+  const cs=document.getElementById("ck-sub"); if(cs){ const rs=RECIPES.filter(shown), n=rs.filter(madeIt).length, rk=chefRankOf(n); cs.textContent=n?`${rk[1]} ${rk[2]} · ${n} of ${rs.length} cooked`:"Track your Chef Rank & tick off recipes as you try them"; }
   renderTonight(); renderSeason(); renderRecent();
 }
 /* coming up: the next holiday with a planner (data/holidays.js), from 4 weeks out (3 for cookouts) through the day itself.
@@ -213,13 +247,30 @@ function renderSeason(){
   el.innerHTML=`<span class="cando-ico" aria-hidden="true">${h.P.ico}</span><span><b>Coming up: ${esc(hpName(h.P,d))}</b><span>${when} · ${hpCardLine(h.P)}</span></span>`;
 }
 function seasonGo(id){ hpUse(id); show("holiday"); }
-/* cooking checklist: every recipe, ticked once we've made it (the same record as "We made this today") */
+/* cooking checklist & Kitchen Passport: every recipe, ticked once we've made it (the same record as "We made this today") */
 let ckFilter="all";
 const madeIt=r=>(made[r.id]||[]).length>0;
 function renderChecklist(){ renderChecklistInner(); sizeGuess(document.getElementById("ck-body")); }
 function renderChecklistInner(){
-  const rs=RECIPES.filter(shown), n=rs.filter(madeIt).length, pct=rs.length?Math.round(n/rs.length*100):0;
-  document.getElementById("ck-prog").innerHTML=`<div class="g-top"><h3>🍳 Our progress</h3><span class="ck-pct">${pct}%</span></div><p class="g-val"><b>${n}</b> of ${rs.length} recipes cooked</p><div class="meter" style="align-self:stretch"><span style="width:${pct}%"></span></div><p class="footnote">${n===rs.length?"You've made every recipe in the box! 🎉":n?`${rs.length-n} left to try.`:"Nothing ticked yet. Start with the ones you've already made."}</p>`;
+  const rs=RECIPES.filter(shown), cookedList=rs.filter(madeIt), n=cookedList.length, pct=rs.length?Math.round(n/rs.length*100):0;
+  const rk=chefRankOf(n), nextRk=CHEF_RANKS.find(x=>x[0]>n);
+  const cuisines=new Set(cookedList.map(r=>r.cuisine).filter(Boolean));
+  const chefDone=cookedList.filter(r=>(r.also||[]).includes("chef")).length;
+  const fastDone=cookedList.filter(r=>minutes(r)<=20).length;
+  const badges=[
+    [n>=1,"🔥","First Cook","Cook 1 recipe"],
+    [fastDone>=2,"⚡","Speed Demon","2 express dishes"],
+    [chefDone>=1,"👨‍🍳","Chef's Table","1 Master Chef dish"],
+    [cuisines.size>=3,"🌍","World Traveler","3 global cuisines"],
+    [n>=10,"⭐","House Favorite","10 unique recipes"],
+    [chefDone>=5,"🏆","Michelin Star","5 Master Chef dishes"]
+  ];
+  const pctLbl=n>0&&pct===0?"<1%":pct+"%", barW=n>0?Math.max(2,pct):0;
+  document.getElementById("ck-prog").innerHTML=`<div class="g-top"><h3>${rk[1]} Kitchen Passport · ${esc(rk[2])}</h3><span class="ck-pct">${pctLbl}</span></div>`+
+    `<p class="g-val"><b>${n}</b> of ${rs.length} recipes cooked${cuisines.size?` · ${cuisines.size} world ${cuisines.size===1?"cuisine":"cuisines"}`:""}</p>`+
+    `<div class="meter" style="align-self:stretch"><span style="width:${barW}%"></span></div>`+
+    `<p class="footnote">${nextRk?`${nextRk[0]-n} more unique ${nextRk[0]-n===1?"recipe":"recipes"} to reach ${nextRk[1]} ${nextRk[2]}.`:n===rs.length?"You've cooked every recipe in the box! 🎉":"Maximum rank achieved — Master Chef of the kitchen! 🏆"}</p>`+
+    `<div class="pass-badges">${badges.map(([on,ic,nm,sub])=>`<span class="pbadge${on?" on":""}" title="${esc(sub)}"><span aria-hidden="true">${ic}</span><b>${esc(nm)}</b><small>${esc(sub)}</small></span>`).join("")}</div>`;
   document.querySelectorAll("[data-ckf]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.ckf===ckFilter)));
   const row=r=>{ const ts=made[r.id]||[], last=ts[ts.length-1];
     return `<li class="xi"><label><input type="checkbox" data-ck="${r.id}" ${last?"checked":""}><span>${ICONS[r.id]||"🍽️"} ${esc(r.title)}${last?`<small>Made ${ts.length===1?"once":ts.length+" times"} · last on ${shortDate(last)}</small>`:""}</span></label><button class="mini" data-id="${r.id}" aria-label="Open ${esc(r.title)}">›</button></li>`; };

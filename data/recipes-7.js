@@ -355,7 +355,7 @@ RECIPES.push(
   steps:[["Marinate","Toss {0001} with {0002}, {0003} and {0004}. Let it sit 30 minutes, or refrigerate overnight.",1800],
   ["Brown the beef","Heat {0005} in a large soup pot over medium-high heat. Brown the beef in 2 batches, about 4 minutes per batch. Return all the beef to the pot, add {0006} and cook 3 minutes, then stir in {0007} and {0008} for 1 minute.",720],
   ["Simmer","Add {0009}, crumble in {0010}, and add {0011}, {0012} and {0013} if using. Bring to a boil, skim off any foam, then cover and simmer on low until the beef is tender, about 1½ hours.",5400],
-  ["Make the dumplings","While the beef simmers, mix {0020} and {0021}, then stir in {0022} a little at a time until it forms a firm, smooth dough. Knead 1 minute. Pinch off small pieces and roll them into finger-thick logs about 2 inches long.",0],
+  ["Make the dumplings","While the beef simmers, mix {0020} and {0021}, then stir in {0022} a little at a time until it forms a firm, smooth dough. Knead 1 minute. Pinch off small pieces and roll them into finger-thick logs about 2 inches long.",60],
   ["Add the roots","Add {0014}, {0015}, {0016} and {0017} if using. Simmer uncovered for 15 minutes.",900],
   ["Add cabbage and dumplings","Stir in {0018} and drop in the dumplings. Simmer gently until the dumplings are cooked through and every vegetable is tender, about 15 minutes.",900],
   ["Finish","Stir in {0019} until it wilts, about 1 minute. Take out the whole pepper and the cloves if you can find them, season with {0023}, and taste for salt.",60]],

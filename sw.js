@@ -1,6 +1,6 @@
 /* Offline support for Our Recipe Box: network-first so every deploy shows up right away
    when online, with a full cache fallback when signal drops (like in a grocery store). */
-const CACHE = "recipebox-v14";
+const CACHE = "recipebox-v15";
 const ASSETS = [
   "./",
   "./index.html",
@@ -20,6 +20,7 @@ const ASSETS = [
   "./data/recipes-9.js",
   "./data/recipes-10.js",
   "./data/recipes-11.js",
+  "./data/recipes-12.js",
   "./data/lighter.js",
   "./data/recipe-info.js",
   "./data/safety.js",

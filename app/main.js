@@ -206,7 +206,7 @@ function beep(){
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume();
     [0,.35,.7].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.2,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.3);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.3);});
   }catch(e){}
-  try{navigator.vibrate&&navigator.vibrate([300,150,300]);}catch(e){}
+  try{ if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive)) navigator.vibrate([300,150,300]); }catch(e){}
 }
 async function keepAwake(){
   try{ if(!wake&&navigator.wakeLock){ wake=await navigator.wakeLock.request("screen"); wake.addEventListener&&wake.addEventListener("release",()=>{wake=null;}); } }catch(e){}
@@ -219,21 +219,29 @@ function renderTbar(){
   const hideKey=view==="cook"&&cur?cur.id+"s"+cookStep:null;
   const list=Object.entries(timers).filter(([k,T])=>(T.running||T.ringing)&&!(view==="detail"&&cur&&T.rid===cur.id)&&k!==hideKey);
   const sig=list.map(([k,T])=>k+(T.ringing?"!":"")).join("|");
+  const pctOf=T=>T.ringing?100:T.total?Math.min(100,Math.max(0,Math.round((1-T.left/T.total)*100))):0;
   if(sig!==tbarSig){
     tbarSig=sig;
     bar.hidden=!list.length; document.body.classList.toggle("tbar-on",list.length>0);
     bar.innerHTML=list.map(([k,T])=>{
+      const pct=pctOf(T);
+      const btns=T.ringing
+        ?`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1m</button><button class="tb" data-t="${k}">Stop</button></span>`
+        :`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1m</button><button class="tb alt" data-t="${k}" aria-label="Pause timer">Pause</button><button class="tb alt tb-x" data-tkill="${k}" aria-label="Dismiss timer">✕</button></span>`;
       if(T.custom){
-        return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">⏱ ${esc(T.label||"Kitchen timer")}<small>Custom timer</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${T.ringing?`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1 min</button><button class="tb" data-t="${k}">Stop</button></span>`:`<span class="tbs"><button class="tb alt" data-t="${k}">Pause</button></span>`}</div>`;
+        return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">⏱ ${esc(T.label||"Kitchen timer")}<small>Custom timer</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${btns}<span class="tprog" aria-hidden="true"><i data-tp="${k}" style="width:${pct}%"></i></span></div>`;
       }
       const r=RECIPES.find(x=>x.id===T.rid); if(!r) return "";
       const st=r.steps[T.step];
-      return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">${ICONS[r.id]||""} ${esc(st?st[0]:"Timer")}<small>${esc(r.title)}</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${T.ringing?`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1 min</button><button class="tb" data-t="${k}">Stop</button></span>`:"<span></span>"}</div>`;
+      return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">${ICONS[r.id]||""} ${esc(st?st[0]:"Timer")}<small>${esc(r.title)}</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${btns}<span class="tprog" aria-hidden="true"><i data-tp="${k}" style="width:${pct}%"></i></span></div>`;
     }).join("");
   } else {
     bar.querySelectorAll(".clock").forEach(c=>{ const T=timers[c.dataset.tk]; if(T&&!T.ringing) c.textContent=clock(T.left); });
+    bar.querySelectorAll("[data-tp]").forEach(el=>{ const T=timers[el.dataset.tp]; if(T) el.style.width=pctOf(T)+"%"; });
   }
-  document.body.style.paddingTop=(view==="cook"&&!bar.hidden)?(bar.offsetHeight+12)+"px":"";
+  const h=bar.hidden?0:bar.offsetHeight;
+  document.documentElement.style.setProperty("--tbar-h",h+"px");
+  document.body.style.paddingTop=(view==="cook"&&h)?(h+12)+"px":"";
 }
 function refreshTimers(full){
   if(full){ if(view==="detail"&&cur) renderDetail(); else if(view==="cook"&&cur) renderCook(); }
@@ -310,12 +318,23 @@ document.addEventListener("click",e=>{
   else if(b.id==="sp-shuffle"){ spotOff++; renderSpotlight(); }
   else if(b.dataset.col){ setList("all","",b.dataset.col); renderList(); window.scrollTo(0,0); navRecord(); }
   else if(b.id==="home-decide") openDecider();
+  else if(b.id==="home-cheat"||b.id==="d-cheat"||b.id==="c-cheat") openCheat();
+  else if(b.id==="ch-close") closeCheat();
+  else if(b.dataset.chtab){ chTab=b.dataset.chtab; renderCheat(); }
+  else if(b.id==="ch-unit-tog"){ me={...me,unit:me.unit==="metric"?"us":"metric"}; saveMe(); renderCheat(); if(view==="detail") renderDetail(); else if(view==="cook") renderCook(); }
   else if(b.id==="dc-close") closeDecider();
-  else if(b.id==="dc-more"){ dcOff++; renderDecider(); }
-  else if(b.dataset.dcvibe){ dcVibe=b.dataset.dcvibe; dcOff=0; renderDecider(); }
-  else if(b.dataset.dcmain){ dcMain=b.dataset.dcmain; dcOff=0; renderDecider(); }
+  else if(b.id==="dc-spin") spinDecider();
+  else if(b.id==="dc-more"){ dcSpinPick=null; dcOff++; renderDecider(); }
+  else if(b.dataset.dcvibe){ dcVibe=b.dataset.dcvibe; dcOff=0; dcSpinPick=null; renderDecider(); }
+  else if(b.dataset.dcmain){ dcMain=b.dataset.dcmain; dcOff=0; dcSpinPick=null; renderDecider(); }
   else if(b.dataset.dcopen){ const id=b.dataset.dcopen; closeDecider(); open(id); }
+  else if(b.dataset.dcplan){ const id=b.dataset.dcplan, tk=dkey(new Date()); const list=week[tk]=week[tk]||[];
+    if(list.includes(id)){ week[tk]=list.filter(x=>x!==id); if(!week[tk].length) delete week[tk]; toast("Removed from today's plan"); }
+    else { list.push(id); toast("Planned "+titleOf(id)+" for today!","See week",()=>{ closeDecider(); show("plan"); }); }
+    save(); renderDecider(); if(view==="recipes") renderToday(); }
+  else if(b.dataset.dcfav){ const id=b.dataset.dcfav; toggleFav(id); renderDecider(); toast(fav.includes(id)?"Saved to favorites":"Removed from favorites"); }
   else if(b.id==="dc-pantry"){ closeDecider(); show("pantry"); }
+  else if(b.dataset.roll){ shuffleDay(b.dataset.roll); }
   else if(b.dataset.jump){ jumpPin=b; jumpPinGen=restoreGen; jumpTo(document.getElementById(b.dataset.jump),b.closest(".jumps")); spyJumps(); }
   else if(b.dataset.f){ activeCol=""; filter=b.dataset.f; document.querySelectorAll(".filter[data-f]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.f===filter))); renderList();
     const c=document.getElementById("f-"+filter); c&&c.scrollIntoView({block:"nearest",inline:"center"});
@@ -394,6 +413,7 @@ document.addEventListener("click",e=>{
   else if(b.id==="c-prev") cookGo(-1);
   else if(b.id==="c-next") cookGo(1);
   else if(b.id==="c-made"||b.id==="d-made"){
+    const prevCount=RECIPES.filter(shown).filter(madeIt).length, prevRk=chefRankOf(prevCount);
     const list=made[cur.id]||[], last=list[list.length-1], undoing=!!last&&new Date(last).toDateString()===new Date().toDateString();
     if(undoing) list.pop(); else list.push(Date.now());
     if(list.length) made[cur.id]=list.slice(-20); else delete made[cur.id];
@@ -401,7 +421,12 @@ document.addEventListener("click",e=>{
     howgo=undoing?null:{id:cur.id,line:""};
     // cooking mode redraws the button, so focus goes to the new one (and "Use anything up?" returns there), not the top of the page
     save(); if(b.id==="c-made"){ renderCook(); const c=document.getElementById("c-made"); if(c) try{ c.focus({preventScroll:true}); }catch(e){} } else { renderMine(); if(howgo) document.getElementById("d-howgo").scrollIntoView({block:"nearest",behavior:calm()?"auto":"smooth"}); }
-    if(!undoing) offerUsedUp(cur);
+    if(!undoing){
+      celebrateCook();
+      const newCount=RECIPES.filter(shown).filter(madeIt).length, newRk=chefRankOf(newCount);
+      if(newRk[0]>prevRk[0]) toast(`🎉 Rank up! You're now a ${newRk[1]} ${newRk[2]}!`,"Passport",()=>show("checklist"));
+      offerUsedUp(cur);
+    }
   }
   else if(b.dataset.tjump){ const T=timers[b.dataset.tjump]; if(!T||T.custom) return; if(view==="cook"&&cur&&T.rid===cur.id){ cookStep=T.step; renderCook(); window.scrollTo(0,0); } else open(T.rid); }
   else if(b.dataset.unplan){ const [k,j]=b.dataset.unplan.split("|"); if(week[k]){ week[k].splice(+j,1); if(!week[k].length) delete week[k]; } save(); renderWeek(); }
@@ -497,6 +522,9 @@ document.addEventListener("click",e=>{
     else if(T.running){ T.end+=60000; T.left+=60; }
     else return;
     cooked(); refreshTimers(true); }
+  else if(b.dataset.tkill){ const k=b.dataset.tkill, T=timers[k]; if(!T) return;
+    if(T.custom) delete timers[k]; else { T.running=false; T.ringing=false; T.left=T.total; }
+    cooked(); refreshTimers(true); }
   else if(b.dataset.atog){ const id=b.dataset.atog, on=new Set((me.allergy&&me.allergy.on)||[]); if(on.has(id)) on.delete(id); else on.add(id); setAllergyProfile({on:[...on]}); renderGuide(); }
   else if(b.id==="ap-clear"){ setAllergyProfile({on:[],custom:[]}); renderGuide(); toast("Cleared all allergens — tap any to add your own"); }
   else if(b.id==="ap-reset"){ setAllergyProfile(defaultAllergy()); renderGuide(); toast("Restored default allergy profile"); }
@@ -585,9 +613,18 @@ document.addEventListener("keydown",e=>{ if(!mp) return; if(e.key==="Escape"){ e
 document.getElementById("home").addEventListener("click",e=>{ const f=e.target.closest(".filter"); if(f&&f.id!=="surprise"){ const sm=document.getElementById("surprise-msg"); if(sm) sm.hidden=true; } });
 document.addEventListener("keydown",e=>{
   { const m=document.getElementById("d-menu"); if(e.key==="Escape"&&m&&!m.hidden){ m.hidden=true; const b=document.getElementById("d-more"); b.setAttribute("aria-expanded","false"); b.focus(); return; } }
+  { const cs=document.getElementById("cheat-sheet"); if(e.key==="Escape"&&cs&&!cs.hidden){ closeCheat(); return; } }
+  { const ds=document.getElementById("decide-sheet"); if(e.key==="Escape"&&ds&&!ds.hidden){ closeDecider(); return; } }
   if(e.key==="Escape"&&!document.getElementById("looks").hidden){ showLooks(false); document.getElementById("look-open").focus(); return; }
-  if(view!=="cook"||e.target.closest("input,textarea,select")) return;
-  if(e.key==="ArrowRight") cookGo(1); else if(e.key==="ArrowLeft") cookGo(-1); else if(e.key==="Escape") exitCook();
+  if(view!=="cook"||e.target.closest("input,textarea,select,button")) return;
+  if(e.key==="ArrowRight") cookGo(1);
+  else if(e.key==="ArrowLeft") cookGo(-1);
+  else if(e.key==="Escape") exitCook();
+  else if(e.key===" "&&cur&&cookStep>=0&&cookStep<cur.steps.length&&cur.steps[cookStep][2]){
+    e.preventDefault();
+    const btn=document.querySelector(`#ck-${cur.id}s${cookStep} .tstart`);
+    if(btn) btn.click();
+  }
 });
 let tx=null, ty=null;
 document.getElementById("cookview").addEventListener("touchstart",e=>{ const t=e.changedTouches[0]; tx=t.clientX; ty=t.clientY; },{passive:true});
@@ -714,3 +751,158 @@ if(!RB_MISSING.length) boot();
   document.addEventListener("pointerup",stop); document.addEventListener("pointercancel",stop);
   document.addEventListener("click",e=>{ if(held&&e.isTrusted&&e.target.closest&&e.target.closest("#plus,#minus")){ held=false; e.stopPropagation(); e.preventDefault(); } },true);
 })();
+
+/* celebratory confetti burst on finishing a cook (respects prefers-reduced-motion) */
+function celebrateCook(){
+  if(calm()) return;
+  const host=document.getElementById("confetti-layer"); if(!host) return;
+  const colors=["#22543D","#B54730","#D9A234","#7CC9A1","#E58873","#F5C242"];
+  host.innerHTML="";
+  for(let i=0;i<36;i++){
+    const p=document.createElement("i");
+    p.className="cf-piece";
+    p.style.left=(8+Math.random()*84)+"%";
+    p.style.background=colors[i%colors.length];
+    p.style.setProperty("--dx",((Math.random()-.5)*140)+"px");
+    p.style.setProperty("--rot",(Math.random()*540-270)+"deg");
+    p.style.animationDelay=(Math.random()*.28)+"s";
+    p.style.animationDuration=(1.05+Math.random()*.75)+"s";
+    host.appendChild(p);
+  }
+  setTimeout(()=>{ if(host) host.innerHTML=""; },2200);
+}
+
+/* Chef's Cheat Sheet: instant unit & temperature converter, USDA/Chef safe internal temps, and allergy-safe swaps */
+let chTab="conv", chVal="1", chUnit="cup", chIng="water";
+const CH_DENS={
+  water:["Water / Milk / Broth",236.6],
+  flour:["All-purpose flour",120],
+  sugar:["Granulated sugar",200],
+  brown:["Brown sugar (packed)",215],
+  butter:["Butter",227],
+  rice:["Uncooked white rice",185],
+  oats:["Rolled oats",90],
+  cocoa:["Cocoa powder",85],
+  honey:["Honey / Maple syrup",340]
+};
+const CH_TEMPS=[
+  ["🍗 Poultry (chicken, turkey, duck USDA)",165,"Thickest part, away from bone"],
+  ["🍔 Ground beef, pork, turkey & lamb",160,"Or 165°F for ground poultry"],
+  ["🥩 Steak — Medium-Rare (bistro)",135,"Pull at 130°F, rest 8 min"],
+  ["🥩 Steak & Lamb — Medium (USDA safe)",145,"Pull at 140°F, rest 3–5 min"],
+  ["🐖 Pork chops, tenderloin & roast",145,"Pull at 140°F, rest 3 min"],
+  ["🍷 Braised short ribs, brisket & pork butt",203,"Fork-tender collagen melt (195–205°F)"],
+  ["🍞 Yeast bread water (blooming)",110,"Warm bathwater — 130°F+ kills yeast"],
+  ["🍱 Reheating leftovers & meal prep",165,"Steaming hot throughout"]
+];
+const CH_SWAPS=[
+  ["1 cup Buttermilk","1 cup milk + 1 tbsp lemon juice or white vinegar (rest 5 min)",["dairy","citrus"],
+    "1 cup unsweetened oat milk + 1 tbsp white vinegar (rest 5 min)"],
+  ["1 cup Brown sugar","1 cup granulated sugar + 1 tbsp molasses (or 2 tbsp for dark)",[],null],
+  ["1 cup Cake flour","1 cup minus 2 tbsp all-purpose flour + 2 tbsp cornstarch (sifted)",["gluten","corn"],
+    "Use 1:1 gluten-free baking blend + arrowroot starch if avoiding wheat or corn"],
+  ["Egg binder (meatballs / loaf)","½ cup breadcrumbs soaked 5 min in ¼ cup milk per lb of meat",["dairy","gluten"],
+    "½ cup GF breadcrumbs or rolled oats soaked in ¼ cup warm broth"],
+  ["Egg wash (breading / crust)","Dip in flour → milk → crumbs (or brush pastry with milk + pinch of sugar)",["dairy"],
+    "Brush pastry with olive oil or unsweetened oat milk; dredge in flour → broth/oat milk → crumbs"],
+  ["1 tbsp Cornstarch thickener","2 tbsp all-purpose flour (cooked 1 min) or 1 tbsp arrowroot/potato starch",["gluten"],
+    "1 tbsp arrowroot starch or potato starch mixed into cold water"],
+  ["½ cup Dry wine (for deglazing)","½ cup chicken/beef broth + 1 tbsp cider vinegar, balsamic or lemon juice",[],null],
+  ["1 tsp Baking powder","¼ tsp baking soda + ½ tsp cream of tartar (freshly mixed)",[],null]
+];
+function chFmt(n){
+  if(!Number.isFinite(n)) return "—";
+  if(Math.abs(n)>=100) return String(Math.round(n));
+  if(Math.abs(n)>=10) return String(Math.round(n*10)/10);
+  return String(Math.round(n*100)/100);
+}
+function renderCheatConv(){
+  const raw=parseFloat(chVal), v=Number.isFinite(raw)?raw:0;
+  const [,gpc]=CH_DENS[chIng]||CH_DENS.water;
+  const gPerMl=gpc/236.588;
+  let rows=[];
+  if(chUnit==="F"||chUnit==="C"){
+    const f=chUnit==="F"?v:(v*9/5+32), c=chUnit==="C"?v:((v-32)*5/9);
+    rows=[["Fahrenheit",Math.round(f)+" °F"],["Celsius",Math.round(c)+" °C"],["Gas Mark",f<275?"Low":f<315?"2":f<340?"3":f<365?"4":f<390?"5":f<415?"6":f<440?"7":"8+"]];
+  } else {
+    let ml=0;
+    if(chUnit==="cup") ml=v*236.588;
+    else if(chUnit==="tbsp") ml=v*14.7868;
+    else if(chUnit==="tsp") ml=v*4.9289;
+    else if(chUnit==="floz") ml=v*29.5735;
+    else if(chUnit==="ml") ml=v;
+    else if(chUnit==="g") ml=v/gPerMl;
+    else if(chUnit==="oz") ml=(v*28.3495)/gPerMl;
+    else if(chUnit==="lb") ml=(v*453.592)/gPerMl;
+    const g=ml*gPerMl;
+    const cupsN=ml/236.588, sticksN=g/113.4, halfN=ml/118.294;
+    rows=[
+      ["Cups",chFmt(cupsN)+(Math.abs(cupsN-1)<.01?" cup":" cups")],
+      ["Tablespoons",chFmt(ml/14.7868)+" tbsp"],
+      ["Teaspoons",chFmt(ml/4.9289)+" tsp"],
+      ["Milliliters",chFmt(ml)+" ml"],
+      ["Grams ("+CH_DENS[chIng][0].split(" ")[0]+")",chFmt(g)+" g"],
+      ["Ounces (wt)",chFmt(g/28.3495)+" oz"],
+      ["Pounds",chFmt(g/453.592)+" lb"],
+      ["Butter sticks",chIng==="butter"?chFmt(sticksN)+(Math.abs(sticksN-1)<.01?" stick":" sticks"):chFmt(halfN)+(Math.abs(halfN-1)<.01?" half-cup":" half-cups")]
+    ];
+  }
+  const out=document.getElementById("ch-results");
+  if(out) out.innerHTML=rows.map(([k,val])=>`<div class="ch-cell"><span>${esc(k)}</span><b>${esc(val)}</b></div>`).join("");
+}
+function renderCheat(){
+  document.querySelectorAll("#ch-tabs [data-chtab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.chtab===chTab)));
+  const body=document.getElementById("ch-body"); if(!body) return;
+  if(chTab==="conv"){
+    body.innerHTML=`<div class="ch-form">`+
+      `<input class="search" id="ch-val" type="number" inputmode="decimal" step="any" value="${esc(chVal)}" aria-label="Amount to convert">`+
+      `<select class="search" id="ch-unit" aria-label="Unit">`+
+        `<option value="cup"${chUnit==="cup"?" selected":""}>Cups</option>`+
+        `<option value="tbsp"${chUnit==="tbsp"?" selected":""}>Tablespoons (tbsp)</option>`+
+        `<option value="tsp"${chUnit==="tsp"?" selected":""}>Teaspoons (tsp)</option>`+
+        `<option value="ml"${chUnit==="ml"?" selected":""}>Milliliters (ml)</option>`+
+        `<option value="floz"${chUnit==="floz"?" selected":""}>Fluid oz (fl oz)</option>`+
+        `<option value="g"${chUnit==="g"?" selected":""}>Grams (g)</option>`+
+        `<option value="oz"${chUnit==="oz"?" selected":""}>Ounces (oz)</option>`+
+        `<option value="lb"${chUnit==="lb"?" selected":""}>Pounds (lb)</option>`+
+        `<option value="F"${chUnit==="F"?" selected":""}>°F (Fahrenheit)</option>`+
+        `<option value="C"${chUnit==="C"?" selected":""}>°C (Celsius)</option>`+
+      `</select></div>`+
+      `<label class="ch-dens-lbl"><span>Ingredient density (for weight ↔ cups)</span><select class="search" id="ch-ing">${Object.entries(CH_DENS).map(([k,[nm]])=>`<option value="${k}"${chIng===k?" selected":""}>${esc(nm)}</option>`).join("")}</select></label>`+
+      `<div class="ch-grid" id="ch-results"></div>`+
+      `<p class="footnote">Quick kitchen math: 3 tsp = 1 tbsp · 4 tbsp = ¼ cup · 16 tbsp = 1 cup · 1 stick butter = ½ cup = 113 g.</p>`;
+    renderCheatConv();
+  } else if(chTab==="temp"){
+    const met=me.unit==="metric";
+    const fmtT=f=>met?fToC(f)+"°C ("+f+"°F)":f+"°F ("+fToC(f)+"°C)";
+    body.innerHTML=`<div class="ch-temphead"><p class="footnote">USDA &amp; Master Chef internal doneness targets</p><button class="pchip" type="button" id="ch-unit-tog">${met?"Metric °C":"US °F"}</button></div>`+
+      `<ul class="ch-list">${CH_TEMPS.map(([nm,f,note])=>`<li><div><b>${esc(nm)}</b><small>${esc(met?convertTemps(note):note)}</small></div><span class="ch-tval">${esc(fmtT(f))}</span></li>`).join("")}</ul>`;
+  } else {
+    const on=new Set((me.allergy&&me.allergy.on)||[]);
+    body.innerHTML=`<p class="footnote">100% egg-free, nut-free, coconut-free, sesame-free &amp; sunflower-free kitchen rescues — tailored to your active allergy profile.</p>`+
+      `<ul class="ch-list ch-swaps">${CH_SWAPS.map(([need,defTxt,badIds,altTxt])=>{
+        const conflict=badIds.some(id=>on.has(id));
+        const txt=conflict&&altTxt?altTxt:defTxt;
+        return `<li><div><b>${esc(need)}</b><small>${esc(txt)}</small></div></li>`;
+      }).join("")}</ul>`;
+  }
+}
+function openCheat(tab){
+  if(tab) chTab=tab;
+  document.getElementById("cheat-bg").hidden=false;
+  document.getElementById("cheat-sheet").hidden=false;
+  renderCheat();
+}
+function closeCheat(){
+  document.getElementById("cheat-bg").hidden=true;
+  document.getElementById("cheat-sheet").hidden=true;
+}
+document.getElementById("cheat-bg")?.addEventListener("click",closeCheat);
+document.getElementById("decide-bg")?.addEventListener("click",closeDecider);
+document.addEventListener("input",e=>{
+  if(e.target.id==="ch-val"){ chVal=e.target.value; renderCheatConv(); }
+});
+document.addEventListener("change",e=>{
+  if(e.target.id==="ch-unit"){ chUnit=e.target.value; renderCheatConv(); }
+  else if(e.target.id==="ch-ing"){ chIng=e.target.value; renderCheatConv(); }
+});

@@ -1559,9 +1559,176 @@ button.eyebrow:hover{text-decoration:underline;text-underline-offset:3px}
 .cookhead-r{display:flex;align-items:center;gap:6px;flex:none}
 #c-read.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 
+/* ---------- Studio Polish v2: layout fixes, Master Chef, interactive Decide, Chef Tools, Passport & confetti */
+/* 4-pill home quick strip */
+.home-pills{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:440px){.home-pills{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* compact Sort select pill with crisp visible chevron (high specificity so Editorial look never strips background-image) */
+:root .filters select.filter{width:104px;min-width:96px;max-width:162px;padding:7px 28px 7px 14px;text-overflow:ellipsis;background-color:var(--surface);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23685F55' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position:right 10px center;background-size:13px 13px;background-repeat:no-repeat}
+:root .filters select.filter.on{width:auto;max-width:168px;background-color:var(--accent-soft);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231F5E3B' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+:root[data-look="editorial"] .filters select.filter.on{background-color:var(--ink);color:var(--ground);border-color:var(--ink);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23FAF7F2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .filters select.filter:not(.on){
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ABA196' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}}
+:root[data-theme="dark"] .filters select.filter:not(.on){
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ABA196' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+
+/* smooth horizontal edge fade on scrollable filter/zone strips */
+#home .filters,.pzones,.recents{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 18px),transparent 100%)}
+
+/* keep recipe row metadata spans inline so middots never dangle on new lines */
+.row .meta :is(.miss,.ready,.cheftag,.ap-flag,.lovedtag){display:inline}
+
+/* desktop top frosted backdrop so scrolled cards never peek between floating nav and sticky filter bar */
+@media (min-width:860px){
+  body:not(.notabs)::before{content:"";position:fixed;top:0;left:0;right:0;height:72px;background:linear-gradient(var(--ground) 78%,transparent);z-index:15;pointer-events:none}
+  .tabs{z-index:25}
+  #home .filters,.psum,.shopbar{top:68px;z-index:16;background:var(--ground);padding-block:8px}
+  body:not(.onhome):not(.wide):not(.cooking)>.wrap{max-width:860px}
+}
+@media (min-width:960px){
+  /* balanced directory grids: 8->4x2, 3->3x1, 4->4x1 (100% full width, zero orphans!) */
+  body.onhome .secgrid{grid-template-columns:repeat(auto-fit,minmax(225px,1fr))}
+  /* desktop recipe detail: wider ingredients column & natural flow (no cramped double-scrollbar trap) */
+  #detail .dcols{grid-template-columns:minmax(340px,430px) minmax(0,1fr);gap:28px;align-items:start}
+  #detail .dleft{position:static;max-height:none!important;overflow:visible!important;padding:0;margin:0}
+  #detail .havebar.no{padding:10px 12px;gap:4px}
+  #detail .havebar.no .hb-head{font-size:.88rem}
+  #detail .cookbar{display:flex;align-items:center;gap:10px;width:100%}
+  #detail .cheat-inline{min-height:46px;padding:0 18px}
+}
+@media (max-width:959px){
+  .cookbar{display:flex;gap:8px;align-items:center}
+  .cookbar .cookbtn{flex:1;min-width:0}
+  .cookbar .cheat-inline{flex:none;min-height:46px;padding:0 14px;white-space:nowrap}
+}
+
+/* duotone warm editorial artwork on the 9 Curated Collections */
+.colcard.col-amber .col-ico{background:#FEF3C7;color:#92400E}
+.colcard.col-wine .col-ico{background:#FDE8E8;color:#9B1C1C}
+.colcard.col-sage .col-ico{background:#E3F3EA;color:#1F5E3B}
+.colcard.col-spice .col-ico{background:#FFEDD5;color:#9A3412}
+.colcard.col-teal .col-ico{background:#CCFBF1;color:#115E59}
+.colcard.col-forest .col-ico{background:#DCFCE7;color:#166534}
+.colcard.col-coral .col-ico{background:#FFE4E6;color:#9F1239}
+.colcard.col-plum .col-ico{background:#FCE7F3;color:#831843}
+.colcard.col-gold .col-ico{background:#FEF9C3;color:#854D0E}
+:root[data-theme="dark"] .colcard .col-ico{background:color-mix(in srgb,var(--surface-2,var(--ground)) 88%,var(--accent))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .colcard .col-ico{background:color-mix(in srgb,var(--surface-2,var(--ground)) 88%,var(--accent))}}
+
+/* Master Chef distinctive warm amber/terracotta accents */
+.spotlight.sp-chef{border-color:color-mix(in srgb,var(--lemon) 55%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--lemon-soft) 60%,var(--surface)) 0%,var(--surface) 55%,color-mix(in srgb,var(--terracotta-soft,var(--warn-soft)) 45%,var(--surface)) 100%)}
+.cheftag{color:var(--warn);font-weight:700}
+.fact-chef{background:var(--lemon-soft)!important;color:var(--lemon-ink)!important;border-color:color-mix(in srgb,var(--lemon) 55%,var(--line))!important}
+.item.is-chef .badge{background:var(--lemon-soft)}
+
+/* Recipe Detail live step progress bar */
+.dprog-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.dprog-bar{height:7px;border-radius:999px}
+
+/* Crisp opaque modals with frosted backdrop clearly above floating nav bar, and toast above running timer bar */
+.sheet-bg{z-index:50;background:rgba(15,14,12,.58);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.sheet{z-index:51;background:var(--surface)!important;opacity:1!important}
+@keyframes sheetIn{from{transform:translateY(16px)}to{transform:none}}
+.toast{z-index:60}
+body.tbar-on .toast{bottom:calc(var(--tabbar-h) + var(--tbar-h, 76px) + 18px + env(safe-area-inset-bottom,0px))!important}
+@media (min-width:860px){
+  body.tbar-on .toast{bottom:calc(var(--tbar-h, 76px) + 18px)!important}
+  .mpick.decidesheet,.mpick.cheatsheet{top:74px;bottom:16px;margin:auto;height:auto;max-height:calc(100vh - 90px);max-width:580px}
+}
+
+/* Decide Modal: wrap chips cleanly (no clipping!), generous card space, animated card deal & quick actions */
+.decidesheet{gap:8px;padding:16px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.dc-count{display:block;font-size:.82rem;font-weight:600;color:var(--accent);margin-top:1px}
+.decidesheet .dc-grp{gap:4px}
+.decidesheet .pchips{flex-wrap:wrap;overflow:visible;gap:5px;padding-bottom:0}
+.decidesheet .pchip{min-height:32px;padding:4px 10px;font-size:.82rem}
+.dc-deck{gap:8px;padding:2px}
+.dc-item{background:var(--ground);border:1px solid var(--line);border-radius:14px;padding:6px;display:flex;flex-direction:column;gap:5px;animation:dealIn .24s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--di,0) * 50ms)}
+.dc-item.dc-winner{border-color:var(--lemon);background:color-mix(in srgb,var(--lemon-soft) 50%,var(--ground));box-shadow:0 8px 24px -12px var(--shadow)}
+.dc-win-lbl{font-weight:700;font-size:.9rem;color:var(--accent);margin:0 0 2px}
+.dc-item .dc-card{background:var(--surface);border:none;border-radius:10px;padding:8px 10px!important;min-height:58px!important;box-shadow:0 1px 2px var(--shadow)}
+.dc-acts{display:flex;gap:6px;padding:0 2px 1px}
+.dc-act{flex:1;min-height:32px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:.79rem;font-weight:600;padding:4px 6px;white-space:nowrap;transition:transform .12s ease,border-color .14s ease,background-color .14s ease}
+.dc-act:hover{border-color:var(--accent)}
+.dc-act:active{transform:scale(.97)}
+.dc-act.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dc-act.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.dc-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+.dc-foot .act{width:100%;min-height:42px}
+@keyframes dealIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dc-item{animation:none}}
+
+/* Cooking Mode bottom clearance, tighter timer popover, better disabled contrast, and upgraded global timer bar */
+#cookview{gap:14px;padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+.ctimer-pop{padding:9px 11px;gap:7px}
+.ctimer-presets .pchip{min-height:32px;padding:4px 10px;font-size:.84rem}
+.ctimer-custom .search{padding:6px 10px;font-size:.88rem}
+.ctimer-custom .act{min-height:36px;padding:6px 12px}
+#c-prev:disabled{opacity:.62;color:var(--muted);background:var(--ground);border-color:var(--line);cursor:not-allowed}
+.tbar .ti{position:relative;overflow:hidden;padding-bottom:10px}
+.tbar .tprog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.18)}
+.tbar .tprog i{display:block;height:100%;background:var(--lemon);transition:width .6s linear}
+.tbar .tb{min-height:32px;padding:4px 10px;font-size:.8rem}
+.tbar .tb-x{padding:4px 8px;opacity:.85}
+
+/* Week planner: single-day shuffle dice, variety summary & 2-col desktop layout */
+.dayacts{display:flex;align-items:center;gap:6px;flex:none}
+.rollbtn{width:34px!important;height:34px!important;border-radius:999px!important;font-size:.95rem!important;transition:transform .18s ease}
+.rollbtn:hover{transform:rotate(18deg);border-color:var(--accent)}
+.wksum{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px var(--shadow)}
+.wksum-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wksum-top b{font-family:var(--display);font-size:1.05rem;color:var(--ink)}
+.wksum-top span{font-size:.86rem;color:var(--muted);font-weight:600}
+.wksum-tags{display:flex;flex-wrap:wrap;gap:6px}
+.wk-pill{font-size:.78rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--ground);border:1px solid var(--line);color:var(--ink)}
+.wk-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:780px){.wk-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+
+/* Kitchen Passport achievement badges (full-width balanced grid inside goalcard) */
+.pass-badges{width:100%;align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+@media (min-width:640px){.pass-badges{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pbadge{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:12px;background:var(--ground);border:1px dashed var(--line);opacity:.62;transition:opacity .2s ease,transform .15s ease}
+.pbadge.on{opacity:1;border-style:solid;border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
+.pbadge>span{font-size:1.25rem;line-height:1}
+.pbadge b{font-size:.86rem;color:var(--ink);line-height:1.2}
+.pbadge small{font-size:.75rem;color:var(--muted);line-height:1.25}
+
+/* Chef's Cheat Sheet modal */
+.cheatsheet{gap:10px}
+.ch-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:2px}
+.ch-form{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.ch-form .search,.ch-dens-lbl .search{padding:10px 12px;font-size:.95rem;border-radius:12px}
+.ch-dens-lbl{display:flex;flex-direction:column;gap:4px}
+.ch-dens-lbl>span{font-size:.8rem;font-weight:700;color:var(--muted)}
+.ch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ch-cell{background:var(--ground);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.ch-cell span{font-size:.76rem;font-weight:600;color:var(--muted)}
+.ch-cell b{font-family:var(--display);font-size:1.12rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.ch-temphead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ch-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ch-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ground);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ch-list li b{display:block;font-size:.92rem;color:var(--ink)}
+.ch-list li small{display:block;font-size:.8rem;color:var(--muted);line-height:1.35;margin-top:2px}
+.ch-tval{flex:none;font-weight:700;font-size:.86rem;color:var(--accent);background:var(--accent-soft);padding:5px 10px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Celebratory confetti burst */
+.confetti-layer{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}
+.cf-piece{position:absolute;top:-14px;width:9px;height:14px;border-radius:3px;opacity:0;animation:cfFall 1.4s cubic-bezier(.18,.7,.32,1) forwards}
+@keyframes cfFall{
+  0%{opacity:1;transform:translate3d(0,0,0) rotate(0deg)}
+  82%{opacity:1}
+  100%{opacity:0;transform:translate3d(var(--dx,0px),92vh,0) rotate(var(--rot,220deg))}
+}
+@media (prefers-reduced-motion:reduce){.confetti-layer{display:none}}
+
 @media print{
   body{background:#fff!important;color:#000!important;padding:0!important}
-  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.needacts,.scalebar,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.wstrip,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop,.ap-box{display:none!important}
+  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.needacts,.scalebar,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.wstrip,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop,.ap-box,.confetti-layer{display:none!important}
   #detail .dleft{position:static!important;max-height:none!important;overflow:visible!important}
   .wrap,.dwrap{max-width:none!important}
   .rcard,.ings,.step,.notes,.chefcard{box-shadow:none!important;background:#fff!important;color:#000!important;border-color:#999!important}
