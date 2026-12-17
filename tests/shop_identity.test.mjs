@@ -93,4 +93,15 @@ test("the shopping line buys that food and keeps every -free tag", () => {
   const lomo = names("lomo-saltado").join("\n");
   const fries = lomo.split("\n").find(l => /fries/i.test(l)) || "";
   assert.match(fries, /sunflower-free/, `Lomo fries: ${fries}. ${FIX}`);
+
+  const hash = names("crispy-potato-bacon-breakfast-tacos").join("\n");
+  assert.match(hash, /Pantry: frozen hash browns/, `Breakfast tacos list:\n${hash}`);
+  assert.doesNotMatch(hash, /russet potatoes/, `Breakfast tacos bought russet potatoes:\n${hash}`);
+
+  const chops = names("parmesan-pork-chops").join("\n");
+  assert.doesNotMatch(chops, /milk \(mustard-free\)|flour \(mustard-free\)/, `Option label leaked onto shopping item:\n${chops}`);
+
+  const smash = names("smash-burger-tacos").join("\n");
+  const pickles = smash.split("\n").find(l => /pickles/i.test(l)) || "";
+  assert.match(pickles, /mustard-free/, `Smash burger pickles should keep mustard-free: ${pickles}`);
 });
