@@ -163,26 +163,20 @@ function isDefaultAllergyProfile(){
   const a=me.allergy||defaultAllergy();
   return !a.custom.length&&a.on.length===DEFAULT_ALLERGY_IDS.length&&DEFAULT_ALLERGY_IDS.every(id=>a.on.includes(id));
 }
-function stripFreeWords(s){ return String(s||"").replace(/\b[a-z]+-free(\s+[a-z]+)?/gi,""); }
 function escapeRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
 function allergenHitsInIngs(ings){
   const act=activeAllergens(), cust=customAllergens();
   if(!act.length&&!cust.length) return [];
-  const hasSesame=act.some(a=>a.id==="sesame");
   const hits=[];
   for(const g of ings||[]){
     const name=String(g[3]||"");
-    const stripped=stripFreeWords(name);
-    if(hasSesame&&/\bsoy sauce\b/i.test(name)&&!/sesame-free/i.test(name)){
-      hits.push({id:"sesame",name:"Sesame",ing:name,reason:"must specify sesame-free soy sauce"});
-    }
-    for(const a of act){
-      const test=a.okRe?stripped.replace(a.okRe,""):stripped;
-      if(a.re.test(test)) hits.push({id:a.id,name:a.name,ing:name,reason:a.name});
-    }
+    // One scanner for the catalog (data/safety.js). A "-free" word must not hide a second allergen.
+    if(typeof ingredientAllergenHits==="function") for(const h of ingredientAllergenHits(name,act)) hits.push(h);
+    // Custom avoids: drop only the "___-free" token, never the food written after it.
+    const bare=name.replace(/\b[a-z]+(?:-[a-z]+)?-free\b/gi," ");
     for(const term of cust){
       const re=new RegExp("\\b"+escapeRe(term)+(term.length>3&&!/s$/i.test(term)?"(?:s|es)?":"")+"\\b","i");
-      if(re.test(stripped)) hits.push({id:"custom:"+term.toLowerCase(),name:term,ing:name,reason:term});
+      if(re.test(bare)) hits.push({id:"custom:"+term.toLowerCase(),name:term,ing:name,reason:term});
     }
   }
   return hits;
