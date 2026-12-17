@@ -118,12 +118,23 @@ const listOf=ks=>{ const n=ks.map(nice); return n.length>2?n.slice(0,-1).join(",
 const ALSO={}; for(const k in SAME) (ALSO[SAME[k]]=ALSO[SAME[k]]||[]).push(k);
 // what at home covers a need: the item itself, either choice of a "this or that" line, or a stand-in (swap: true,
 // with a tip when it isn't one for one). null when nothing does. Stand-ins don't chain.
+// A stand-in may not add an allergen the need doesn't already have (flour tortillas for corn tortillas
+// only while gluten is off; butter for shortening only while dairy is off). The item the recipe asked for is never blocked.
+function allergenIdsIn(label){
+  if(typeof allergenHitsInIngs!=="function") return new Set();
+  return new Set(allergenHitsInIngs([["0000",1,"",label]]).map(h=>h.id));
+}
+function standinOk(candidate,need){
+  const already=allergenIdsIn(need);
+  for(const id of allergenIdsIn(candidate)) if(!already.has(id)) return false;
+  return true;
+}
 function filledBy(k,H){
   if(H.has(k)) return {by:[k]};
-  const or=EITHER[k]||[], got=or.find(o=>H.has(o));
+  const or=EITHER[k]||[], got=or.find(o=>H.has(o)&&standinOk(o,k));
   if(got) return {by:[got]};
   for(const n of or.length?or:[k]) for(const a of STANDIN[n]||[]){ const all=[].concat(a);
-    if(all.every(x=>H.has(x))){ const t=SWAPTIP[n+">"+all[0]]; return {by:all,swap:true,tip:t!==undefined?t:SWAPTIP[n]||""}; } }
+    if(all.every(x=>H.has(x)&&standinOk(x,n))){ const t=SWAPTIP[n+">"+all[0]]; return {by:all,swap:true,tip:t!==undefined?t:SWAPTIP[n]||""}; } }
   return null;
 }
 // the stand-ins a recipe is leaning on right now, one per ingredient: [{k, by, tip, opt}]
