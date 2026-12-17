@@ -131,10 +131,11 @@ function standinOk(candidate,need){
 }
 function filledBy(k,H){
   if(H.has(k)) return {by:[k]};
-  const or=EITHER[k]||[], got=or.find(o=>H.has(o)&&standinOk(o,k));
+  const or=EITHER[k]||[];
+  const got=or.find(o=>H.has(o)&&!allergenIdsIn(o).size)||or.find(o=>H.has(o)&&standinOk(o,k));
   if(got) return {by:[got]};
   for(const n of or.length?or:[k]) for(const a of STANDIN[n]||[]){ const all=[].concat(a);
-    if(all.every(x=>H.has(x)&&standinOk(x,n))){ const t=SWAPTIP[n+">"+all[0]]; return {by:all,swap:true,tip:t!==undefined?t:SWAPTIP[n]||""}; } }
+    if(all.every(x=>H.has(x)&&standinOk(x,k))){ const t=SWAPTIP[n+">"+all[0]]; return {by:all,swap:true,tip:t!==undefined?t:SWAPTIP[n]||""}; } }
   return null;
 }
 // the stand-ins a recipe is leaning on right now, one per ingredient: [{k, by, tip, opt}]

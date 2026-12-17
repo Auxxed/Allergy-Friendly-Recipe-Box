@@ -64,6 +64,17 @@ test("a stand-in cannot add an allergen the recipe line does not already have", 
 
     on("beef");
     assert.equal(app.covers("ground turkey", ["ground beef"]), null, "Ground beef must not cover ground turkey once beef is on. " + FIX);
+
+    on("corn");
+    assert.equal(app.covers("flour tortillas", ["corn tortillas"]), null, "Corn tortillas must not cover flour tortillas once corn is on. " + FIX);
+    assert.deepEqual([...app.covers("corn or flour tortillas", ["flour tortillas", "corn tortillas"]).by], ["flour tortillas"]);
+
+    on("gluten");
+    assert.deepEqual([...app.covers("corn or flour tortillas", ["flour tortillas", "corn tortillas"]).by], ["corn tortillas"], "Prefer the allergen-free EITHER choice when both are on hand.");
+
+    on("citrus");
+    assert.equal(app.covers("buttermilk", ["milk", "lemons"]), null, "Lemons must not cover buttermilk once citrus is on. " + FIX);
+    assert.deepEqual([...app.covers("buttermilk", ["milk", "lemons", "white vinegar"]).by], ["milk", "white vinegar"], "Should fall back to citrus-free milk + white vinegar for buttermilk.");
   } finally {
     app.resetAllergy();
   }
