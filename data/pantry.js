@@ -226,7 +226,8 @@ const AISLE={
  "asparagus":"Produce","beets":"Produce","brussels sprouts":"Produce","collard greens":"Produce","malanga":"Produce",
  "dill":"Produce","thyme sprigs":"Produce","bag coleslaw mix":"Produce",
  "celery seed":"Pantry","dried corn husks":"Pantry","low-sodium chicken broth":"Pantry","low-sodium beef broth":"Pantry","vegetable broth":"Pantry","sun-dried tomatoes":"Pantry","turkey stock":"Pantry",
- "pan of our buttermilk cornbread":"Make first","pizza dough":"Bread & tortillas","taco shells":"Bread & tortillas"
+ "pan of our buttermilk cornbread":"Make first","pizza dough":"Bread & tortillas","taco shells":"Bread & tortillas",
+ "potato gnocchi":"Pantry"
 };
 
 /* Estimated fridge/counter shelf life in days for perishable items (used by Pantry's "Use soon" tracker).
