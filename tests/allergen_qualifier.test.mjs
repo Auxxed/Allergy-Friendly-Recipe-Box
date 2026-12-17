@@ -64,6 +64,42 @@ test("the safe product phrases the box already uses stay clear", () => {
   assert.ok(ids("soy sauce").includes("sesame"), "soy sauce with no sesame-free note must flag sesame. " + FIX);
 });
 
+const catalog = vm.runInContext("ALLERGEN_CATALOG", app);
+const hitsFor = (name, activeIds) => [
+  ...app.ingredientAllergenHits(name, catalog.filter(a => activeIds.includes(a.id))).map(h => h.id),
+];
+
+test("a -free qualifier stops at conjunctions and does not clear a later ingredient", () => {
+  assert.ok(hitsFor("egg-free bread and mayo", ["eggs"]).includes("eggs"));
+  assert.ok(hitsFor("egg-free buns with mayo", ["eggs"]).includes("eggs"));
+  assert.ok(hitsFor("egg-free pasta or egg noodles", ["eggs"]).includes("eggs"));
+  assert.ok(hitsFor("dairy-free oats with milk", ["dairy"]).includes("dairy"));
+  assert.ok(hitsFor("gluten-free rice with soy sauce", ["gluten"]).includes("gluten"));
+  assert.ok(hitsFor("egg-free, dairy-free bread and butter", ["eggs", "dairy"]).includes("dairy"));
+});
+
+test("compound, hyphenated, chained -free products and multiple okRe matches stay clear", () => {
+  for (const [name, activeIds] of [
+    ["dairy-free cream cheese", ["dairy"]],
+    ["dairy-free shredded mozzarella cheese", ["dairy"]],
+    ["dairy-free half-and-half", ["dairy"]],
+    ["gluten-free all-purpose flour", ["gluten"]],
+    ["gluten-free panko breadcrumbs", ["gluten"]],
+    ["gluten-free ramen noodles", ["gluten"]],
+    ["gluten-free, dairy-free bread", ["gluten", "dairy"]],
+    ["egg-free, dairy-free mayo", ["eggs", "dairy"]],
+    ["oat milk or soy milk", ["dairy"]],
+    ["butternut squash with peanut butter", ["dairy"]],
+    ["butter-free butter", ["dairy"]],
+    ["garlic-free garlic powder", ["allium"]],
+    ["citrus-free lemon juice", ["citrus"]],
+    ["nightshade-free tomato sauce", ["nightshade"]],
+  ]) {
+    assert.deepEqual(hitsFor(name, activeIds), [], `${name} should not flag ${activeIds.join(", ")}`);
+  }
+  assert.deepEqual(hitsFor("egg-free, dairy-free coconut milk", ["eggs", "dairy", "coconut"]), ["coconut"]);
+});
+
 test("scripts/check.js uses the shared scanner, not a second avoid list", () => {
   const src = fs.readFileSync(path.join(root, "scripts/check.js"), "utf8");
   assert.match(src, /ingredientAllergenHits/, "scripts/check.js must call ingredientAllergenHits from data/safety.js so the deploy check cannot drift from the in-app scanner. " + FIX);
