@@ -212,6 +212,79 @@ const ALLERGEN_CATALOG=[
 ];
 const DEFAULT_ALLERGY_IDS=ALLERGEN_CATALOG.filter(a=>a.def).map(a=>a.id);
 
+/* A "___-free" word only clears the allergen it names.
+   "egg-free mayo" is safe for eggs. "dairy-free coconut milk" is still coconut.
+   "egg-free peanut butter" is still peanuts. The product has to be written
+   immediately after the qualifier ("egg-free mayo"); a later ingredient on the
+   same line is never cleared. */
+const FREE_CLEARS={
+  egg:["eggs"],eggs:["eggs"],
+  dairy:["dairy"],milk:["dairy"],butter:["dairy"],
+  gluten:["gluten"],wheat:["gluten"],
+  peanut:["peanuts"],peanuts:["peanuts"],nut:["peanuts","treenuts"],nuts:["peanuts","treenuts"],"tree-nut":["treenuts"],"tree-nuts":["treenuts"],treenut:["treenuts"],
+  soy:["soy"],
+  fish:["fish"],anchovy:["fish"],
+  shellfish:["shellfish"],
+  sesame:["sesame"],
+  pea:["peas"],peas:["peas"],
+  coconut:["coconut"],
+  sunflower:["sunflower"],
+  berry:["berries"],berries:["berries"],
+  cilantro:["cilantro"],
+  mustard:["mustard"],
+  corn:["corn"],
+  garlic:["allium"],onion:["allium"],allium:["allium"],
+  nightshade:["nightshade"],
+  citrus:["citrus"],
+  pork:["pork"],
+  beef:["beef"]
+};
+const FREE_STOP=/^(?:and|or|with|plus|in|on|over|for|of|from|topped|served|without|w\/)$/i;
+function escAllergenRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+function clearedText(name,allergen){
+  const src=String(name||"");
+  let out="", last=0;
+  for(const m of src.matchAll(/\b([a-z]+(?:-[a-z]+)?)-free\b/gi)){
+    if(m.index<last) continue;
+    out+=src.slice(last,m.index);
+    const ids=FREE_CLEARS[m[1].toLowerCase()]||[];
+    if(!allergen||!ids.includes(allergen.id)){ out+=m[0]; last=m.index+m[0].length; continue; }
+    const rest=src.slice(m.index+m[0].length);
+    // Sibling qualifiers right after this one ("gluten-free, dairy-free bread") still modify the same product.
+    const chain=rest.match(/^(?:(?:\s*,\s*|\s+and\s+|\s+)[a-z]+(?:-[a-z]+)?-free\b)*/i);
+    const chainLen=chain?chain[0].length:0, after=rest.slice(chainLen);
+    const lead=after.match(/^\s*[a-z0-9][a-z0-9'’:-]*(?:\s+[a-z0-9][a-z0-9'’:-]*){0,3}/i);
+    let skip=0;
+    if(lead){
+      const raw=lead[0].trim().split(/\s+/), words=[];
+      for(const w of raw){ if(FREE_STOP.test(w)) break; words.push(w); }
+      let end=0;
+      for(let n=1;n<=words.length;n++) if(allergen.re.test(words.slice(end,n).join(" "))) end=n;
+      if(end){
+        const eaten=after.match(new RegExp("^\\s*"+words.slice(0,end).map(escAllergenRe).join("\\s+"),"i"));
+        if(eaten) skip=chainLen+eaten[0].length;
+      }
+    }
+    last=m.index+m[0].length+skip;
+  }
+  out+=src.slice(last);
+  if(allergen&&allergen.okRe){
+    const re=allergen.okRe.global?allergen.okRe:new RegExp(allergen.okRe.source,allergen.okRe.flags+"g");
+    out=out.replace(re," ");
+  }
+  return out;
+}
+function ingredientAllergenHits(name,allergens){
+  const list=Array.isArray(allergens)?allergens:[];
+  const label=String(name||""), hits=[];
+  if(list.some(a=>a.id==="sesame")&&/\bsoy sauce\b/i.test(label)&&!/sesame-free/i.test(label)){
+    const ses=list.find(a=>a.id==="sesame");
+    hits.push({id:"sesame",name:ses.name||"Sesame",ing:label,reason:"must specify sesame-free soy sauce"});
+  }
+  for(const a of list) if(a&&a.re&&a.re.test(clearedText(label,a))) hits.push({id:a.id,name:a.name,ing:label,reason:a.name});
+  return hits;
+}
+
 /* Cross-allergen-safe instant ingredient swaps (zero AI key needed).
    Each option is [swapText, forbiddenAllergenIds] so we never suggest coconut milk to someone avoiding coconut
    or almond milk to someone avoiding tree nuts. */

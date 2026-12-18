@@ -20,4 +20,4 @@ jobs:
       - name: Run scripts/check.js
         run: node scripts/check.js
       - name: Run cooking & property benchmarks
-        run: node --test tests/property_check.mjs tests/cooking_benchmarks.mjs
+        run: node --test tests/property_check.mjs tests/cooking_benchmarks.mjs tests/*.test.mjs

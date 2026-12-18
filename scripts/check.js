@@ -61,34 +61,23 @@ for (const r of R) {
   if (!SERV[r.id]) fail(`${r.id}: missing serving size in SERV (data/recipe-info.js)`);
 }
 
-// 4. allergens and avoid words. Words that look like a hit but are fine go in OK_WORDS.
-const AVOID = [
-  [/\beggs?\b|\byolks?\b|egg whites?|mayo(nnaise)?|meringue/i, "egg"],
-  [/\bpeas?\b|pea protein/i, "peas"],
-  [/coconut|\bmct\b/i, "coconut"],
-  [/peanut|almond|walnut|pecan|cashew|pistachio|hazelnut|macadamia|pine nut|brazil nut|praline|nutella/i, "peanuts / tree nuts"],
-  [/sunflower/i, "sunflower"],
-  [/sesame|tahini/i, "sesame"],
-  [/\bfish\b|anchov|bass\b|salmon|tuna|cod\b|tilapia|worcestershire/i, "fish"],
-  [/strawberr|blueberr|raspberr|blackberr|cranberr|\bberr(y|ies)\b/i, "berries"],
-  [/shrimp|prawn|crab|lobster|clam|oyster|scallop|squid|mussel/i, "shellfish"],
-  [/cilantro/i, "fresh cilantro"],
-];
-const OK_WORDS = /eggplant/i;
-const strip = (s) => s.replace(/\b[a-z]+-free(\s+[a-z]+)?/gi, ""); // "sesame-free soy sauce", "egg-free noodles" are the safe versions
-const hits = [];
-for (const r of R) for (const i of [...(r.ings || []), ...(r.opts || []).flatMap((o) => o.ings || []), ...(r.optGroups || []).flatMap((g) => (g.opts || []).flatMap((o) => o.ings || []))]) {
-  const name = String(i[3] || ""), test = strip(name);
-  if (/\bsoy sauce\b/i.test(name) && !/sesame-free/i.test(name)) fail(`${r.id}: "${name}" must specify sesame-free`);
-  if (OK_WORDS.test(test)) continue;
-  for (const [re, what] of AVOID) if (re.test(test)) hits.push(`${r.id}: "${name}" (${what})`);
-}
-for (const [k, subs] of Object.entries(STANDIN)) {
-  for (const s of subs.flat()) {
-    const test = strip(String(s || ""));
-    if (OK_WORDS.test(test)) continue;
-    for (const [re, what] of AVOID) if (re.test(test)) hits.push(`data/pantry.js STANDIN["${k}"]: "${s}" (${what})`);
-  }
+// 4. allergens. Same scanner the app uses (ingredientAllergenHits in data/safety.js).
+// A "-free" word only clears the allergen it names, so this cannot drift from the recipe filter.
+const scanList = [];
+for (const r of R) for (const i of [...(r.ings || []), ...(r.opts || []).flatMap((o) => o.ings || []), ...(r.optGroups || []).flatMap((g) => (g.opts || []).flatMap((o) => o.ings || []))]) scanList.push([r.id, String(i[3] || "")]);
+for (const [k, subs] of Object.entries(STANDIN)) for (const s of subs.flat()) scanList.push([`data/pantry.js STANDIN["${k}"]`, String(s || "")]);
+let hits = [];
+try {
+  ctx.__scan = scanList;
+  hits = vm.runInContext(`(() => {
+    if (typeof ingredientAllergenHits !== "function") throw new Error("ingredientAllergenHits is missing from data/safety.js");
+    const def = ALLERGEN_CATALOG.filter(a => a.def);
+    const out = [];
+    for (const pair of __scan) for (const h of ingredientAllergenHits(pair[1], def)) out.push(pair[0] + ': "' + pair[1] + '" (' + h.reason + ')');
+    return out;
+  })()`, ctx);
+} catch (e) {
+  fail(`allergen scan failed: ${e.message}. Fix ingredientAllergenHits in data/safety.js (a "-free" word only clears the allergen it names).`);
 }
 
 console.log(`${R.length} recipes, ${ids.size} unique ids, ${order.length} data files`);
@@ -96,7 +85,7 @@ if (hits.length) {
   bad += hits.length;
   console.log(`\n${hits.length} ingredient(s) look like something on the avoid list:`);
   for (const h of hits) console.log("  ✗ " + h);
-  console.log("  Swap them for a safe ingredient. Only if one is truly a false alarm (checked against data/safety.js), add the word to OK_WORDS in this script.");
+  console.log("  Swap them for a safe ingredient. A \"-free\" word only clears the allergen it names (ingredientAllergenHits in data/safety.js). Only if one is truly a false alarm, add it to that allergen's okRe in data/safety.js.");
 }
 if (bad) { console.log(`\n${bad} problem(s). Fix before deploying.`); process.exit(1); }
 console.log("\nAll good.");
