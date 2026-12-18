@@ -13,7 +13,9 @@ function rawKey(name){
   return n;
 }
 // the label checks that go with an ingredient, and the allergen word the list must not lose ("soy sauce, sesame-free")
-const LAB_BY=new Map(), labsOf=n=>{ if(!LAB_BY.has(n)) LAB_BY.set(n,LABELS.filter(([,re])=>re.test(n))); return LAB_BY.get(n); }, FREE=/\b(?:sesame|egg)-free\b/i;
+const LAB_BY=new Map(), labsOf=n=>{ if(!LAB_BY.has(n)) LAB_BY.set(n,LABELS.filter(([,re])=>re.test(n))); return LAB_BY.get(n); };
+// every "-free" product tag on the ingredient, not option labels like "(mustard-free option)"
+const freeTags=n=>{ const tags=[]; for(const m of String(n).matchAll(/\b[a-z]+(?:-[a-z]+)?-free\b(?!\s+option\b)/gi)){ const tag=m[0].toLowerCase(); if(!tags.includes(tag)) tags.push(tag); } return tags; };
 const withFree=(name,free)=>free.size?name+" ("+[...free].join(", ")+")":name;
 function buildShop(){
   const m={};
@@ -27,7 +29,7 @@ function buildShop(){
       const mk=key+"|"+fam, it=m[mk]||(m[mk]={key,fam,mk,total:0,recipes:new Set(),optional:true,labs:new Set(),free:new Set()});
       it.total+=base; it.recipes.add(r.title); if(!isOpt(n)) it.optional=false;
       for(const l of labsOf(n)) it.labs.add(l);
-      const fr=n.match(FREE); if(fr&&!key.toLowerCase().includes(fr[0].toLowerCase())) it.free.add(fr[0].toLowerCase());
+      for(const tag of freeTags(n)) if(!key.toLowerCase().includes(tag)) it.free.add(tag);
     }
   }
   return Object.values(m);
