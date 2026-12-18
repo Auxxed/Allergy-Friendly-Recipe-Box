@@ -2,7 +2,7 @@
 
 I built this so a household with food allergies can cook ordinary meals from a phone, without guessing which recipe is safe. It is a plain website: open it, pick a meal, and cook. There is no account.
 
-The box starts with 307 home-cooked recipes written around a default avoid list: eggs, peas and pea protein, coconut, peanuts, tree nuts, sunflower, sesame, fish, berries, shellfish, raw apples and stone fruit, and fresh cilantro. On the Allergies tab you can turn any of those off, or add your own. The recipe list, the swaps, and the Chef Card follow whatever you pick.
+The box starts with more than 350 home-cooked recipes written around a default avoid list: eggs, peas and pea protein, coconut, peanuts, tree nuts, sunflower, sesame, fish, berries, shellfish, raw apples and stone fruit, and fresh cilantro. On the Allergies tab you can turn any of those off, or add your own. The recipe list, the swaps, and the Chef Card follow whatever you pick.
 
 **Try it:** [allergy-friendly-recipe-box.vercel.app](https://allergy-friendly-recipe-box.vercel.app)
 

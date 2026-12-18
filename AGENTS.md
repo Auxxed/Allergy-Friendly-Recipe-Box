@@ -20,17 +20,19 @@ It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 | Path | What's in it |
 |---|---|
 | `data/safety.js` | **The household allergy and avoid rules. The source of truth. Read it before any recipe change.** Also store-bought label warnings and the allergy guide. |
-| `data/recipes-1.js` … `recipes-8.js`, `additions.js`, `staples.js`, `thanksgiving.js`, `holidays.js` | Recipes |
+| `data/recipes-1.js` … `recipes-12.js`, `additions.js`, `staples.js`, `thanksgiving.js`, `holidays.js` | Recipes |
 | `data/lighter.js` | Lighter versions of existing recipes |
 | `data/recipe-info.js` | Per-recipe extras keyed by recipe id: `ICONS` (emoji), `NUTRI` ([calories, protein g] per serving), `SUB` (group like "Chicken"), `SERV` |
 | `data/prep.js` | Meal-prep and storage info per recipe |
 | `data/kitchen.js` | Tools each recipe needs, kitchen tips, the color themes (`LOOKS`) |
 | `data/pantry.js` | Pantry item names, either/or items, substitutions |
 | `data/shopping.js` | Grocery list aisles and names |
-| `app/*.js` | The app: `browse` (recipe list), `detail` (recipe page and cook mode), `pantry`, `plan` (week plan), `shopping`, `holidays`, `sync` (local saves), `standalone` (Back up / Restore and offline cache), `main` (boot) |
+| `app/*.js` | The app: `browse` (recipe list), `detail` (recipe page and cook mode), `pantry`, `plan` (week plan), `shopping`, `holidays`, `ai` (optional Kitchen AI), `sync` (local saves), `standalone` (Back up / Restore and offline cache), `main` (boot) |
+| `api/gemini.js` | Vercel serverless function behind Kitchen AI (works only when `GEMINI_API_KEY` is set on the host) |
 | `index.html`, `styles.css` | Markup and styles |
 | `manifest.webmanifest`, `icons/`, `sw.js` | Home Screen app icon, name, and network-first offline cache |
 | `scripts/check.js` | Checks to run before every deploy |
+| `tests/` | Property and cooking checks that CI also runs (`node --test tests/property_check.mjs tests/cooking_benchmarks.mjs`) |
 
 To find a recipe, search for its id or title across `data/` instead of reading every file.
 
@@ -64,7 +66,7 @@ Favorites, shopping-list ticks, notes, photos, pantry and plans are saved in the
    - Ingredient ids are `"0001"`, `"0002"`… and steps refer to them as `{0001}`.
    - `id` is lowercase-with-dashes and must be unique.
 2. Add its emoji to `ICONS` and its calories and protein to `NUTRI` in `data/recipe-info.js` (and `SUB` for meals). Copy a similar recipe's entries.
-3. Put it at the end of the newest recipe file (`data/recipes-8.js`) unless it clearly belongs in a holiday file. If you create a new data file, add a `<script src>` for it in `index.html` next to the other data files.
+3. Put it at the end of the newest recipe file (the highest-numbered `data/recipes-N.js`, now `recipes-12.js`) unless it clearly belongs in a holiday file. If you create a new data file, add a `<script src>` for it in `index.html` next to the other data files.
 4. Check every ingredient against `data/safety.js`.
 
 ## Before every deploy
