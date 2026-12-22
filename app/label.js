@@ -240,8 +240,12 @@ function labelRead(o,act,cust,hits,asks,skip){
       }
     }
   }
-  // foods the allergy guide says to double-check: lentils for peas, raisins and allspice for berries
-  for(const [n,re,why,aid] of CHECKS){ const al=aid!=="mustard"&&act.find(x=>x.id===aid); if(al) for(const m of lbAll(re,t)){ const [a,b]=rawAt(m.index,m[0].length); if(!inMay(m.index)&&!(skip&&skip.some(r=>a<r[1]&&b>r[0]))) asks.push({term:n,word:m[0].trim(),a,b,why,ids:[aid],names:[]}); } }
+  // foods the allergy guide says to double-check: lentils for peas, raisins and allspice for berries.
+  // Mustard is one too for the box's own list, even though it isn't switched on there (the recipes do the same: checksFor in app/pantry.js)
+  const ours=!act.some(x=>x.id==="mustard")&&DEFAULT_ALLERGY_IDS.every(id=>act.some(x=>x.id===id)), mus=ours&&ALLERGEN_CATALOG.find(x=>x.id==="mustard");
+  const check=(term,re,why,id)=>{ for(const m of lbAll(re,t)){ const [a,b]=rawAt(m.index,m[0].length); if(!(skip&&skip.some(r=>a<r[1]&&b>r[0]))) asks.push({term,word:m[0].trim(),a,b,why,ids:[id],names:[],chk:true}); } };
+  for(const [n,re,why,aid] of CHECKS) if(aid!=="mustard"&&act.some(x=>x.id===aid)) check(n,re,why,aid);
+  if(mus) for(const re of [mus.re,...LABEL_WORDS.mustard.words.map(w=>w[0])]) check("mustard",re,"Mustard is a common hidden allergen. Double-check that it's OK first.","mustard");
   labelMisread(t,act.map(x=>x.id),(id,i,n,s)=>{ const al=act.find(x=>x.id===id); put(id,al.name,i,n,s&&t.slice(i,i+n)!==s?"This looks like “"+s+"”.":undefined); });
   if(act.some(x=>x.id==="dairy")) for(const m of o.t.matchAll(/\blactose[- ]free\b/g)){ const [a,b]=rawAt(m.index,m[0].length); asks.push({term:"lactose-free",word:m[0],a,b,why:"Lactose-free isn't milk-free. Most lactose-free food is still made with milk.",ids:["dairy"],names:["Milk / Dairy"]}); }
   return cleared.map(r=>rawAt(r[0],r[1]-r[0]));
@@ -282,7 +286,7 @@ function labelCheck(raw,act,cust){
   // the same name found twice is one line in the answer
   const group=g=>{ const by=new Map(); for(const h of hits.filter(h=>h.g===g).sort((x,y)=>x.a-y.a)){ let e=by.get(h.word); if(!e) by.set(h.word,e={word:h.word,ids:[],names:[],why:[]}); if(!e.ids.includes(h.id)){ e.ids.push(h.id); e.names.push(h.name); if(h.why&&!e.why.includes(h.why)) e.why.push(h.why); } } return [...by.values()]; };
   const has=group("has"), mayb=group("may"), ask=new Map();
-  for(const k of asks) if(!hits.some(h=>k.ids.length&&k.ids.every(id=>id===h.id)&&k.a<h.b&&k.b>h.a)){ const e=ask.get(k.term); if(e){ if(!e.words.includes(k.word)) e.words.push(k.word); } else ask.set(k.term,{term:k.term,words:[k.word],why:k.why,ids:k.ids,names:k.names}); }
+  for(const k of asks) if(!hits.some(h=>k.ids.length&&k.ids.every(id=>id===h.id)&&k.a<h.b&&k.b>h.a)){ const e=ask.get(k.term); if(e){ if(!e.words.includes(k.word)) e.words.push(k.word); } else ask.set(k.term,{term:k.term,words:[k.word],why:k.why,ids:k.ids,names:k.names,chk:!!k.chk}); }
   const live=asks.filter(k=>ask.has(k.term)), whole=shape==="list"||shape==="one"||shape==="nohead";
   // where to put the highlights: the stronger warning wins when two overlap
   const marks=[]; for(const [list,g] of [[hits.filter(h=>h.g==="has"),"has"],[hits.filter(h=>h.g==="may"),"may"],[live,"ask"]]) for(const h of list) if(!marks.some(m=>h.a<m.b&&h.b>m.a)) marks.push({a:h.a,b:h.b,g});
@@ -306,7 +310,9 @@ function labelHTML(r){
   if(r.has.length) out+=box("has","⛔","Has something you avoid","",r.has.map(row).join(""));
   if(r.may.length) out+=box("may","⚠️","May contain / shared line","The label warns about these.",r.may.map(row).join(""));
   if(!r.whole) out+=box("part","✋",n?"Check the rest too":"Not enough to check",LB_PART[r.shape]||LB_PART.nolist,"");
-  if(r.ask.length) out+=box("ask","❓","Ask the maker","These words don't say what's in them.",r.ask.map(e=>`<li><span class="lb-w"><b>${esc(e.words.join(", "))}</b></span><small>${esc(e.why)}${e.names.length?" Could be: "+esc(e.names.join(", "))+".":""}</small></li>`).join(""));
+  const ask=r.ask.filter(e=>!e.chk), chk=r.ask.filter(e=>e.chk);
+  if(chk.length) out+=box("ask","✋","Double-check first","",chk.map(e=>`<li><span class="lb-w"><b>${esc(e.words.join(", "))}</b></span><small>${esc(e.why)}</small></li>`).join(""));
+  if(ask.length) out+=box("ask","❓","Ask the maker","These words don't say what's in them.",ask.map(e=>`<li><span class="lb-w"><b>${esc(e.words.join(", "))}</b></span><small>${esc(e.why)}${e.names.length?" Could be: "+esc(e.names.join(", "))+".":""}</small></li>`).join(""));
   if(r.clear) out+=box("none","🔎","Nothing we recognize as a problem","Nothing on your list was found in what you pasted. That's not a promise. Read the whole label yourself every time, because makers change recipes, and they don't have to print a shared-line warning.","");
   if(!n&&r.whole&&r.shape==="nohead") out+=`<p class="footnote">We didn't see the word Ingredients, so make sure you copied the start of the list.</p>`;
   if(!n&&r.shape==="one") out+=`<p class="footnote">That's a very short list. Make sure you copied all of it.</p>`;
@@ -318,7 +324,8 @@ function labelSays(r){
   if(r.has.length) return "Has something you avoid: "+r.has.slice(0,4).map(e=>e.word).join(", ")+".";
   if(r.may.length) return "Shared-line warning: "+r.may.slice(0,4).map(e=>e.word).join(", ")+".";
   if(!r.whole) return "Not enough to check yet.";
-  return r.ask.length?c(r.ask.length,"thing")+" to ask the maker about.":"Nothing we recognize as a problem in what you pasted.";
+  const ask=r.ask.filter(e=>!e.chk).length, chk=r.ask.length-ask;
+  return r.ask.length?[chk&&c(chk,"thing")+" to double-check.",ask&&c(ask,"thing")+" to ask the maker about."].filter(Boolean).join(" "):"Nothing we recognize as a problem in what you pasted.";
 }
 let lbT=0;
 function renderLabel(){

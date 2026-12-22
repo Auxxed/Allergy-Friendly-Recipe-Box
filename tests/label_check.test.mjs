@@ -235,3 +235,14 @@ test("a huge or hostile paste stays quick", () => {
   for (const t of ["apple raw ".repeat(3000), "apple ".repeat(5000), "egg-".repeat(5000), "milk and ".repeat(3000), "no ".repeat(5000), "(".repeat(12000), "may contain ".repeat(1500), "a".repeat(12000), "peanut, ".repeat(2000), "peanut and ".repeat(1500), "p e a n u t ".repeat(1000), "egg-free, ".repeat(1200), "with\n".repeat(3000), "nut free ".repeat(1500)]) check(t, EVERY, ["avocado"]);
   assert.ok(Date.now() - t0 < 15000, "took " + (Date.now() - t0) + " ms");
 });
+
+test("mustard is a double-check for our own list, and never comes back clear", () => {
+  for (const label of ["Ingredients: vinegar, mustard seed, salt", "Ingredients: vinegar, dijon, salt", "Ingredients: brassica juncea, vinegar, water", "Ingredients: rice, salt, water. May contain mustard."]) {
+    const r = check(label);
+    assert.equal(r.clear, false, label);
+    assert.ok(r.ask.some(e => e.term === "mustard" && e.chk), label);
+  }
+  assert.equal(check("Ingredients: tomatoes, salt, basil. Contains no mustard.").ask.length, 0);
+  assert.equal(check("Ingredients: vinegar, mustard seed, salt", ["dairy"]).clear, true, "not on a different profile");
+  assert.ok(check("Ingredients: vinegar, mustard seed, salt", plus("mustard")).has.length, "a real match once it's switched on");
+});
