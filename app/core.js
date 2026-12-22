@@ -14,7 +14,7 @@ const MEALS=[["breakfast","Breakfast",["breakfast"],"🥞"],["lunch","Lunch",["l
 const SEC=Object.fromEntries(MEALS.map(m=>[m[0],m[2]]));
 const inSec=(r,k)=>SEC[k].includes(r.kind)||(r.also||[]).some(a=>SEC[k].includes(a));
 const isGD=r=>r.kind==="gameday"||(r.also||[]).includes("gameday");
-const isPancake=r=>/-pancakes$/.test(r.id), SWEET_AM=new Set(["egg-free-french-toast","egg-free-waffles","cinnamon-rolls","baked-oatmeal","overnight-oats","monkey-bread","cinnamon-coffee-cake"]);
+const isPancake=r=>/-pancakes$/.test(r.id), SWEET_AM=new Set(["egg-free-french-toast","egg-free-waffles","cinnamon-rolls","baked-oatmeal","overnight-oats","monkey-bread","cinnamon-coffee-cake","cinnamon-sugar-muffins","labouyi-bannann","maple-cinnamon-granola"]);
 const SUBG={
   simple:[["Dinners",r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="main"],["Breakfast",r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="breakfast"],["Sides",r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="side"],["Snacks & sweets",r=>["snack","dessert"].includes(COURSE_ID[r.id]||KIND_COURSE[r.kind])]],
   chef:[["Showstopper mains",r=>r.kind!=="dessert"&&SUB[r.id]!=="Pasta"&&SUB[r.id]!=="Meatless"],["Artisan risotto & gnocchi",r=>SUB[r.id]==="Pasta"||SUB[r.id]==="Meatless"],["Patisserie & desserts",r=>r.kind==="dessert"]],

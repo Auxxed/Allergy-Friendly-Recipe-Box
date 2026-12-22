@@ -137,7 +137,7 @@ test("6. Scaling, Pluralization & Metric Conversion Precision Benchmark", () => 
   assert.equal(A.pluralizeIng("bay leaf"), "bay leaves");
   assert.equal(A.pluralizeIng("3 garlic cloves, minced"), "3 garlic cloves, minced");
 
-  // Stress-scale all 356 recipes at 0.5x, 1x, 2x, 3x in US and Metric
+  // Stress-scale every recipe at 0.5x, 1x, 2x, 3x in US and Metric
   for (const unit of ["us", "metric"]) {
     A.setUnit(unit);
     for (const r of A.RECIPES) {
@@ -219,7 +219,7 @@ test("10. Curated Collections (3x3), Express & Master Chef Discovery + Search La
   const vegHits = A.RECIPES.filter(r => A.matchTier(r, vegWords) >= 0);
   assert.ok(vegHits.length >= 20, `Searching "vegetarian" should find meatless dishes, got ${vegHits.length}`);
 
-  // Latency benchmark: 200 full searches across 356 recipes must average < 2ms
+  // Latency benchmark: 200 full searches across the whole box must average < 2ms
   A.vocab();
   const t0 = performance.now();
   for (let i = 0; i < 200; i++) {
