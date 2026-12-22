@@ -71,3 +71,14 @@ test("deleting my own recipe also stops its timer", () => {
   app.run(`timers["my-stew-1a2bs0"] = { left: 0, total: 600, running: false, ringing: true, rid: "my-stew-1a2b", step: 0 }; deleteCustomRecipe("my-stew-1a2b");`);
   assert.equal(app.run("activeTimers()"), false);
 });
+
+test("Chef Tools never shows a swap with something the person avoids", () => {
+  const app = bootApp();
+  const shown = ids => JSON.parse(app.run(`(()=>{ me.allergy={...defaultAllergy(),on:${JSON.stringify(ids)}}; if(typeof clearAllergenCache==="function") clearAllergenCache(); chTab="swaps"; renderCheat(); return JSON.stringify([...document.getElementById("ch-body").innerHTML.matchAll(/<b>(.*?)<\\/b><small>(.*?)<\\/small>/g)].map(m=>[m[1],m[2],allergenHitsInIngs([["",1,"",m[2]]]).map(h=>h.name)])); })()`));
+  const all = JSON.parse(app.run("JSON.stringify(ALLERGEN_CATALOG.map(a=>a.id))"));
+  for (const ids of [["eggs", "sesame"], ...all.map(id => [id]), ["dairy", "gluten"], ["dairy", "gluten", "citrus", "corn", "eggs", "sesame", "peas"]])
+    for (const [need, text, hits] of shown(ids)) assert.deepEqual(hits, [], `${ids}: ${need} -> ${text}`);
+  // store-bought crumbs often hide egg and sesame, so the safe kind is always named
+  for (const ids of [["eggs"], ["dairy"], ["gluten"]]) for (const [, text] of shown(ids)) if (/crumbs/.test(text)) assert.match(text, /egg-free, sesame-free (bread)?crumbs/);
+  assert.ok(shown(["dairy", "gluten"]).every(([, text]) => !/None of our swaps/.test(text)));
+});

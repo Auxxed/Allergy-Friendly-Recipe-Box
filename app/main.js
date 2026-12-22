@@ -842,21 +842,28 @@ const CH_TEMPS=[
   ["🍞 Yeast bread water (blooming)",110,"Warm bathwater — 130°F+ kills yeast"],
   ["🍱 Reheating leftovers & meal prep",165,"Steaming hot throughout"]
 ];
+// each swap lists its options best first; swapFor shows the first one with nothing the person avoids in it
 const CH_SWAPS=[
-  ["1 cup Buttermilk","1 cup milk + 1 tbsp lemon juice or white vinegar (rest 5 min)",["dairy","citrus"],
-    "1 cup unsweetened oat milk + 1 tbsp white vinegar (rest 5 min)"],
-  ["1 cup Brown sugar","1 cup granulated sugar + 1 tbsp molasses (or 2 tbsp for dark)",[],null],
-  ["1 cup Cake flour","1 cup minus 2 tbsp all-purpose flour + 2 tbsp cornstarch (sifted)",["gluten","corn"],
-    "Use 1:1 gluten-free baking blend + arrowroot starch if avoiding wheat or corn"],
-  ["Egg binder (meatballs / loaf)","½ cup breadcrumbs soaked 5 min in ¼ cup milk per lb of meat",["dairy","gluten"],
-    "½ cup GF breadcrumbs or rolled oats soaked in ¼ cup warm broth"],
-  ["Egg wash (breading / crust)","Dip in flour → milk → crumbs (or brush pastry with milk + pinch of sugar)",["dairy"],
-    "Brush pastry with olive oil or unsweetened oat milk; dredge in flour → broth/oat milk → crumbs"],
-  ["1 tbsp Cornstarch thickener","2 tbsp all-purpose flour (cooked 1 min) or 1 tbsp arrowroot/potato starch",["gluten"],
+  ["1 cup Buttermilk","1 cup milk + 1 tbsp lemon juice or white vinegar (rest 5 min)",
+    "1 cup milk + 1 tbsp white vinegar (rest 5 min)",
+    "1 cup unsweetened certified gluten-free oat milk + 1 tbsp white vinegar (rest 5 min)"],
+  ["1 cup Brown sugar","1 cup granulated sugar + 1 tbsp molasses (or 2 tbsp for dark)"],
+  ["1 cup Cake flour","1 cup minus 2 tbsp all-purpose flour + 2 tbsp cornstarch (sifted)",
+    "1 cup minus 2 tbsp all-purpose flour + 2 tbsp arrowroot or potato starch (sifted)",
+    "1 cup 1:1 gluten-free baking blend (read the label for everything you avoid)"],
+  ["Egg binder (meatballs / loaf)","½ cup egg-free, sesame-free breadcrumbs soaked 5 min in ¼ cup milk per lb of meat",
+    "½ cup dairy-free, egg-free, sesame-free breadcrumbs soaked 5 min in ¼ cup warm broth per lb of meat",
+    "½ cup certified gluten-free rolled oats soaked 5 min in ¼ cup warm broth per lb of meat"],
+  ["Egg wash (breading / crust)","Dip in flour → milk → egg-free, sesame-free crumbs (or brush pastry with milk + pinch of sugar)",
+    "Dip in flour → broth → dairy-free, egg-free, sesame-free crumbs (or brush pastry with olive oil)",
+    "Dip in rice flour → broth → rice flour again (or brush pastry with olive oil)"],
+  ["1 tbsp Cornstarch thickener","2 tbsp all-purpose flour (cooked 1 min) or 1 tbsp arrowroot/potato starch",
     "1 tbsp arrowroot starch or potato starch mixed into cold water"],
-  ["½ cup Dry wine (for deglazing)","½ cup chicken/beef broth + 1 tbsp cider vinegar, balsamic or lemon juice",[],null],
-  ["1 tsp Baking powder","¼ tsp baking soda + ½ tsp cream of tartar (freshly mixed)",[],null]
+  ["½ cup Dry wine (for deglazing)","½ cup chicken/beef broth + 1 tbsp cider vinegar, balsamic or lemon juice",
+    "½ cup chicken/beef broth + 1 tbsp cider vinegar or balsamic"],
+  ["1 tsp Baking powder","¼ tsp baking soda + ½ tsp cream of tartar (freshly mixed)"]
 ];
+const swapFor=opts=>opts.find(t=>!allergenHitsInIngs([["",1,"",t]]).length)||"None of our swaps fit your allergy list.";
 function chFmt(n){
   if(!Number.isFinite(n)) return "—";
   if(Math.abs(n)>=100) return String(Math.round(n));
@@ -870,7 +877,7 @@ function renderCheatConv(){
   let rows=[];
   if(chUnit==="F"||chUnit==="C"){
     const f=chUnit==="F"?v:(v*9/5+32), c=chUnit==="C"?v:((v-32)*5/9);
-    rows=[["Fahrenheit",Math.round(f)+" °F"],["Celsius",Math.round(c)+" °C"],["Gas Mark",f<275?"Low":f<315?"2":f<340?"3":f<365?"4":f<390?"5":f<415?"6":f<440?"7":"8+"]];
+    rows=[["Fahrenheit",Math.round(f)+" °F"],["Celsius",Math.round(c)+" °C"],["Gas Mark",f<263?"Low":f<288?"1":f<315?"2":f<340?"3":f<365?"4":f<390?"5":f<415?"6":f<440?"7":"8+"]];
   } else {
     let ml=0;
     if(chUnit==="cup") ml=v*236.588;
@@ -925,13 +932,8 @@ function renderCheat(){
     body.innerHTML=`<div class="ch-temphead"><p class="footnote">USDA &amp; Master Chef internal doneness targets</p><button class="pchip" type="button" id="ch-unit-tog">${met?"Metric °C":"US °F"}</button></div>`+
       `<ul class="ch-list">${CH_TEMPS.map(([nm,f,note])=>`<li><div><b>${esc(nm)}</b><small>${esc(met?convertTemps(note):note)}</small></div><span class="ch-tval">${esc(fmtT(f))}</span></li>`).join("")}</ul>`;
   } else {
-    const on=new Set((me.allergy&&me.allergy.on)||[]);
     body.innerHTML=`<p class="footnote">100% egg-free, nut-free, coconut-free, sesame-free &amp; sunflower-free kitchen rescues — tailored to your active allergy profile.</p>`+
-      `<ul class="ch-list ch-swaps">${CH_SWAPS.map(([need,defTxt,badIds,altTxt])=>{
-        const conflict=badIds.some(id=>on.has(id));
-        const txt=conflict&&altTxt?altTxt:defTxt;
-        return `<li><div><b>${esc(need)}</b><small>${esc(txt)}</small></div></li>`;
-      }).join("")}</ul>`;
+      `<ul class="ch-list ch-swaps">${CH_SWAPS.map(([need,...opts])=>`<li><div><b>${esc(need)}</b><small>${esc(swapFor(opts))}</small></div></li>`).join("")}</ul>`;
   }
 }
 function openCheat(tab){
