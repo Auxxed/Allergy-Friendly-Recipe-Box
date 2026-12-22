@@ -1760,3 +1760,18 @@ body.tbar-on .toast{bottom:calc(var(--tabbar-h) + var(--tbar-h, 76px) + 18px + e
 .ct-row small{display:block;margin-top:2px;color:var(--muted);font-size:.84rem;line-height:1.35}
 .ct-go{flex:none;color:var(--muted);font-size:1.2rem}
 .ct-end{padding:10px 12px;font-weight:600;background:var(--accent-soft)}
+
+/* Send to another phone: what is inside a link, before anything is added */
+#sendsheet:focus{outline:none}
+#sd-body{display:flex;flex-direction:column;gap:12px}
+#sd-body p{margin:0}
+.sd-sum{font-size:1.05rem}
+.sd-sec h3{margin:0 0 4px}
+.sd-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sd-list li{padding:10px 12px;overflow-wrap:anywhere}
+.sd-list li+li{border-top:1px solid var(--line)}
+.sd-list small{color:var(--muted);margin-left:4px}
+.sd-list .ap-flag{display:block;margin-left:0}
+#sd-body .g-check{display:flex;align-items:center;gap:8px;min-height:40px;font-weight:600}
+#sd-body .g-check input{flex:none;width:22px;height:22px;accent-color:var(--accent)}
+#sendsheet .actions{--sd-pad:calc(16px + env(safe-area-inset-bottom,0px));position:sticky;bottom:calc(-1 * var(--sd-pad));padding:8px 0 var(--sd-pad);margin-bottom:calc(-1 * var(--sd-pad));background:var(--surface)}

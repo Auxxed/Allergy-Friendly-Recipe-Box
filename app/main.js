@@ -34,7 +34,7 @@ function navStart(was){
 /* the sheets that slide up (Decide, Chef Tools, Add a recipe, Kitchen AI, Add a meal, Use anything up?). Each gets a
    history entry while it's open, so the phone's back button closes the sheet instead of leaving the page or the app.
    The keyboard stays inside an open sheet, and goes back to the button that opened it. */
-const SHEETS={usedup:()=>closeUsedUp(),mealpick:()=>closePick(),"ai-sheet":()=>closeAIChat(),"add-sheet":()=>closeAddSheet(),"decide-sheet":()=>closeDecider(),"cheat-sheet":()=>closeCheat(),together:()=>closeTogether()};
+const SHEETS={usedup:()=>closeUsedUp(),mealpick:()=>closePick(),"ai-sheet":()=>closeAIChat(),"add-sheet":()=>closeAddSheet(),"decide-sheet":()=>closeDecider(),"cheat-sheet":()=>closeCheat(),together:()=>closeTogether(),sendsheet:()=>closeSend()};
 const SHEET_STOPS="button,input,select,textarea,a[href]";
 function trapSheet(e,box){
   const f=[...box.querySelectorAll(SHEET_STOPS)].filter(x=>!x.disabled&&x.getClientRects().length), at=document.activeElement; if(!f.length) return;
@@ -785,6 +785,9 @@ function boot(){
 }
 // open the recipe a link points at. A broken link or one to a recipe we don't have says so instead of just showing the home page
 function openLink(){
+  // a week, a list or a recipe sent from another phone (app/send.js). It leaves the address right away, so a reload doesn't ask again
+  const sent=/^#s(?:=|%3D)(.*)$/i.exec(location.hash);
+  if(sent){ try{ history.replaceState(history.state,"",location.pathname+location.search); }catch(e){} openSent("s="+sent[1]); return; }
   const id=linkId();
   if(okId(id)) open(id);
   else toast(id.startsWith("my-")?"That recipe was added on another phone, so it isn't in this box.":"That link doesn't match a recipe in this box.","OK",()=>{});
