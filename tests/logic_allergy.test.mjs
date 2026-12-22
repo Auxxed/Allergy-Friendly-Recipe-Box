@@ -44,7 +44,7 @@ test("milk inside our egg-free mayo counts when dairy is on", () => {
   assert.equal(isShown(run, "salade-russe"), false);
   assert.deepEqual(run(`allergenHitsInIngs([["1",1,"","egg-free mayo"]]).map(h=>h.id)`), ["dairy"]);
   // a name that says the food was left out is believed
-  assert.deepEqual(run(`allergenHitsInIngs([["1",1,"","dairy-free egg-free mayo"]])`), []);
+  assert.deepEqual(run(`allergenHitsInIngs([["1",1,"","egg-free mayo (dairy-free)"]])`), []);
 });
 
 test("no shown recipe calls for a homemade part that is hidden", () => {
