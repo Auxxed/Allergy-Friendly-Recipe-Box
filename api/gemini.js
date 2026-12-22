@@ -176,6 +176,13 @@ function extractRecipeFromHTML(html) {
   return { title, text: cleaned };
 }
 
+// a public-looking name can still point at a private address, so check where it really leads
+async function leadsInside(host) {
+  if (isPrivateHost(host)) return true;
+  const to = await require("node:dns").promises.lookup(host.replace(/^\[|\]$/g, ""), { all: true }).catch(() => []);
+  return to.some((x) => isPrivateHost(x.address));
+}
+
 async function fetchRecipeURL(rawUrl) {
   let u;
   try { u = new URL(rawUrl); } catch (e) { throw new Error("Please enter a valid http:// or https:// link."); }
@@ -185,7 +192,7 @@ async function fetchRecipeURL(rawUrl) {
     let r;
     for (let hop = 0; hop <= 5; hop++) {
       if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("Only http:// and https:// recipe links are supported.");
-      if (isPrivateHost(u.hostname)) throw new Error("That link cannot be fetched.");
+      if (await leadsInside(u.hostname)) throw new Error("That link cannot be fetched.");
       r = await fetch(u.toString(), {
         signal: ctrl.signal,
         redirect: "manual",
@@ -210,6 +217,7 @@ async function fetchRecipeURL(rawUrl) {
     return out;
   } catch (e) {
     if (e.name === "AbortError") throw new Error("That website took too long to respond. Copy & paste the recipe text below instead!");
+    if (e instanceof TypeError) throw new Error("Couldn't reach that website. Check the link, or copy & paste the recipe text below instead!");
     throw e;
   } finally {
     clearTimeout(timer);
@@ -247,12 +255,21 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  // only this site's own pages may ask, so another website can't send its visitors here to use up the key
+  const from = String(req.headers.origin || "");
+  if (from) {
+    let host = "";
+    try { host = new URL(from).host; } catch (e) {}
+    if (![req.headers.host, req.headers["x-forwarded-host"]].includes(host)) return res.status(403).json({ error: "Kitchen AI only works from the recipe box itself." });
+  }
+
   let body;
   try { body = await readBody(req); } catch (e) { return res.status(400).json({ error: "Invalid JSON body" }); }
+  if (!body || typeof body !== "object") return res.status(400).json({ error: "Invalid JSON body" });
 
   const serverKey = (process.env.GEMINI_API_KEY || "").trim();
   const userKey = String(req.headers["x-gemini-key"] || "").trim();
-  const apiKey = serverKey || userKey;
+  const apiKey = userKey || serverKey; // your own key first; the limit below covers every use of the shared one
   if (!apiKey) {
     return res.status(400).json({ error: "No Gemini API key configured yet. Add a free key in AI Settings.", needsKey: true });
   }

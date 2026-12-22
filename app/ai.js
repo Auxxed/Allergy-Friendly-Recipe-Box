@@ -273,7 +273,7 @@ function buildAIContext() {
 function syncKeyBox() {
   const hasKey = !!aiServerReady || !!getUserKey();
   document.querySelectorAll(".ai-key-status").forEach((el) => {
-    el.textContent = aiServerReady ? "✓ Built-in free Gemini AI ready" : getUserKey() ? "✓ Using your personal Gemini key (saved on this device only)" : "Add a free Gemini API key to enable AI";
+    el.textContent = getUserKey() ? "✓ Using your personal Gemini key (saved on this device only)" : aiServerReady ? "✓ Built-in free Gemini AI ready" : "Add a free Gemini API key to enable AI";
   });
   const cfg = document.getElementById("ai-key-box");
   if (cfg) cfg.hidden = hasKey;
