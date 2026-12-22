@@ -307,7 +307,7 @@ function labelHTML(r){
   if(r.may.length) out+=box("may","⚠️","May contain / shared line","The label warns about these.",r.may.map(row).join(""));
   if(!r.whole) out+=box("part","✋",n?"Check the rest too":"Not enough to check",LB_PART[r.shape]||LB_PART.nolist,"");
   if(r.ask.length) out+=box("ask","❓","Ask the maker","These words don't say what's in them.",r.ask.map(e=>`<li><span class="lb-w"><b>${esc(e.words.join(", "))}</b></span><small>${esc(e.why)}${e.names.length?" Could be: "+esc(e.names.join(", "))+".":""}</small></li>`).join(""));
-  if(r.clear) out+=box("none","🔎","Nothing we recognise as a problem","Nothing on your list was found in what you pasted. That's not a promise. Read the whole label yourself every time, because makers change recipes, and they don't have to print a shared-line warning.","");
+  if(r.clear) out+=box("none","🔎","Nothing we recognize as a problem","Nothing on your list was found in what you pasted. That's not a promise. Read the whole label yourself every time, because makers change recipes, and they don't have to print a shared-line warning.","");
   if(!n&&r.whole&&r.shape==="nohead") out+=`<p class="footnote">We didn't see the word Ingredients, so make sure you copied the start of the list.</p>`;
   if(!n&&r.shape==="one") out+=`<p class="footnote">That's a very short list. Make sure you copied all of it.</p>`;
   let at=0, txt=""; for(const m of r.marks){ txt+=esc(r.text.slice(at,m.a))+`<mark class="lb-${m.g}">${esc(r.text.slice(m.a,m.b))}</mark>`; at=m.b; }
@@ -318,7 +318,7 @@ function labelSays(r){
   if(r.has.length) return "Has something you avoid: "+r.has.slice(0,4).map(e=>e.word).join(", ")+".";
   if(r.may.length) return "Shared-line warning: "+r.may.slice(0,4).map(e=>e.word).join(", ")+".";
   if(!r.whole) return "Not enough to check yet.";
-  return r.ask.length?c(r.ask.length,"thing")+" to ask the maker about.":"Nothing we recognise as a problem in what you pasted.";
+  return r.ask.length?c(r.ask.length,"thing")+" to ask the maker about.":"Nothing we recognize as a problem in what you pasted.";
 }
 let lbT=0;
 function renderLabel(){

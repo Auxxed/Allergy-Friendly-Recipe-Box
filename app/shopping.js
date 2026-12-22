@@ -157,8 +157,8 @@ function renderShop(){
     let pruned=false; for(const k in got) if(!k.startsWith("x:")){ delete got[k]; pruned=true; } if(pruned) save();
     sub.textContent=extras.length?"Your own items. Add recipes too and their ingredients show up here.":"Pick recipes and this page adds up everything you need to buy.";
     shopNeedIds=new Set();
-    body.innerHTML=(extras.length?bar:"")+addForm+extraHTML+staplesLink+putAwayHTML()+(extras.length?`<div class="actions"><button class="act" id="l-copy">Copy list</button><button class="act" id="l-clear">Clear list</button></div><p class="status" id="l-status" role="status"></p><textarea class="fallback" id="l-fallback" readonly hidden aria-label="Shopping list as text"></textarea>`
-      :`<div class="empty"><p>Nothing on the list yet.</p><p>Open a recipe and tap Add to list, send your week from the Week tab, or type your own items above.</p><button class="act" data-v="recipes">Browse recipes</button></div>`);
+    body.innerHTML=(extras.length?bar:"")+addForm+extraHTML+staplesLink+putAwayHTML()+(extras.length?`<div class="actions"><button class="act" id="l-copy">Copy list</button><button class="act" data-send>📱 Send to another phone</button><button class="act" data-sendpaste>📥 Paste a link</button><button class="act" id="l-clear">Clear list</button></div><p class="status" id="l-status" role="status"></p><textarea class="fallback" id="l-fallback" readonly hidden aria-label="Shopping list as text"></textarea>`
+      :`<div class="empty"><p>Nothing on the list yet.</p><p>Open a recipe and tap Add to list, send your week from the Week tab, or type your own items above.</p><div class="actions"><button class="act" data-v="recipes">Browse recipes</button><button class="act" data-sendpaste>📥 Paste a link</button></div></div>`);
     updPutAway();
     return;
   }
@@ -179,7 +179,7 @@ function renderShop(){
   shopNeedIds=new Set(groups.flatMap(([,ls])=>ls.filter(l=>!l.home).map(l=>l.id)));
   body.innerHTML=`${bar}<details class="gd plsbox"${plsWasOpen?" open":""}><summary>🍳 ${plan.length} recipe${plan.length===1?"":"s"} · change servings or remove</summary><div class="gdb"><div class="pls">${plans}</div></div></details>${addForm}${extraHTML}${aisles}${putAwayHTML()}${homeHTML}${staplesLink}`+
     `<p class="footnote">Where we know the store sizes, amounts are rounded up to what stores sell, like whole lemons, sticks of butter and 8 oz bags of cheese, and \"needs\" shows how much the recipes use. Everything else, like spices, jars and herbs, shows what the recipes need, so check what you already have before you buy more. Items marked optional are only needed if you use that option.</p>`+
-    `<div class="actions"><button class="act" id="l-copy">Copy list</button><button class="act" id="l-clear">Clear list</button></div><p class="status" id="l-status" role="status"></p>`+
+    `<div class="actions"><button class="act" id="l-copy">Copy list</button><button class="act" data-send>📱 Send to another phone</button><button class="act" data-sendpaste>📥 Paste a link</button><button class="act" id="l-clear">Clear list</button></div><p class="status" id="l-status" role="status"></p>`+
     `<textarea class="fallback" id="l-fallback" readonly hidden aria-label="Shopping list as text"></textarea>`;
   updPutAway();
 }
