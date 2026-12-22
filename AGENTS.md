@@ -20,7 +20,7 @@ It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 | Path | What's in it |
 |---|---|
 | `data/safety.js` | **The household allergy and avoid rules. The source of truth. Read it before any recipe change.** Also store-bought label warnings and the allergy guide. |
-| `data/recipes-1.js` … `recipes-12.js`, `additions.js`, `staples.js`, `thanksgiving.js`, `holidays.js` | Recipes |
+| `data/recipes-1.js` … `recipes-13.js`, `additions.js`, `staples.js`, `thanksgiving.js`, `holidays.js` | Recipes |
 | `data/lighter.js` | Lighter versions of existing recipes |
 | `data/recipe-info.js` | Per-recipe extras keyed by recipe id: `ICONS` (emoji), `NUTRI` ([calories, protein g] per serving), `SUB` (group like "Chicken"), `SERV` |
 | `data/prep.js` | Meal-prep and storage info per recipe |
@@ -66,7 +66,7 @@ Favorites, shopping-list ticks, notes, photos, pantry and plans are saved in the
    - Ingredient ids are `"0001"`, `"0002"`… and steps refer to them as `{0001}`.
    - `id` is lowercase-with-dashes and must be unique.
 2. Add its emoji to `ICONS` and its calories and protein to `NUTRI` in `data/recipe-info.js` (and `SUB` for meals). Copy a similar recipe's entries.
-3. Put it at the end of the newest recipe file (the highest-numbered `data/recipes-N.js`, now `recipes-12.js`) unless it clearly belongs in a holiday file. If you create a new data file, add a `<script src>` for it in `index.html` next to the other data files.
+3. Put it at the end of the newest recipe file (the highest-numbered `data/recipes-N.js`, now `recipes-13.js`) unless it clearly belongs in a holiday file. If you create a new data file, add a `<script src>` for it in `index.html` next to the other data files.
 4. Check every ingredient against `data/safety.js`.
 
 ## Before every deploy

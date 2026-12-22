@@ -43,3 +43,29 @@ Object.assign(SERV,{
   "chef-chicken-piccata-veloute":"1–2 cutlets with lemon-caper sauce","chef-pork-osso-buco":"1 braised shank with sauce and gremolata","chef-brown-butter-squash-gnocchi":"1 bowl",
   "chef-duck-citrus-gastrique":"1 duck breast with orange gastrique","chef-vanilla-panna-cotta":"1 ramekin with caramelized citrus"
 });
+// recipes-13.js
+Object.assign(SUB,{
+  "slow-cooker-pot-roast":"Beef","sheet-pan-bbq-drumsticks":"Chicken","asopao-de-pollo":"Chicken","sweet-and-sour-pork":"Pork","salisbury-steak":"Beef",
+  "chicken-noodle-soup":"Chicken","chimi-burgers":"Beef"
+});
+Object.assign(ICONS,{
+  "blt-sandwiches":"🥓","italian-pasta-salad":"🥗","chicken-noodle-soup":"🍜","ham-cheddar-pinwheels":"🌀","chicken-salad-sandwiches":"🥪","chimi-burgers":"🍔","broccoli-cheddar-soup":"🥦",
+  "cinnamon-sugar-muffins":"🧁","breakfast-sausage-patties":"🍖","homemade-bagels":"🥯","mangu":"🧅","labouyi-bannann":"🥣","maple-cinnamon-granola":"🍁",
+  "dill-garlic-oyster-crackers":"🌿","plantain-chips":"🍌","chewy-granola-bars":"🍫","homemade-cheese-crackers":"🧀","pizza-pockets":"🍕",
+  "slow-cooker-pot-roast":"🥩","sheet-pan-bbq-drumsticks":"🍗","asopao-de-pollo":"🍲","sweet-and-sour-pork":"🍍","salisbury-steak":"🍄",
+  "arroz-con-leche":"🍚","pineapple-upside-down-cake":"🍍","oatmeal-chocolate-chip-cookies":"🍪","blender-salsa":"🌶️","mojo-de-ajo":"🧄"
+});
+Object.assign(NUTRI,{
+  "blt-sandwiches":[455,15],"italian-pasta-salad":[490,18],"chicken-noodle-soup":[325,28],"ham-cheddar-pinwheels":[605,27],"chicken-salad-sandwiches":[500,36],"chimi-burgers":[795,32],"broccoli-cheddar-soup":[490,21],
+  "cinnamon-sugar-muffins":[240,3],"breakfast-sausage-patties":[285,17],"homemade-bagels":[230,7],"mangu":[735,25],"labouyi-bannann":[335,9],"maple-cinnamon-granola":[230,4],
+  "dill-garlic-oyster-crackers":[195,3],"plantain-chips":[270,1],"chewy-granola-bars":[160,2],"homemade-cheese-crackers":[220,8],"pizza-pockets":[290,12],
+  "slow-cooker-pot-roast":[550,45],"sheet-pan-bbq-drumsticks":[615,40],"asopao-de-pollo":[360,27],"sweet-and-sour-pork":[735,42],"salisbury-steak":[495,32],
+  "arroz-con-leche":[260,7],"pineapple-upside-down-cake":[395,3],"oatmeal-chocolate-chip-cookies":[300,4],"blender-salsa":[15,1],"mojo-de-ajo":[130,0]
+});
+Object.assign(SERV,{
+  "blt-sandwiches":"1 sandwich","italian-pasta-salad":"about 1¾ cups","chicken-noodle-soup":"2 cups","ham-cheddar-pinwheels":"1 wrap, about 6 pinwheels","chicken-salad-sandwiches":"1 sandwich","chimi-burgers":"1 sandwich with sauce","broccoli-cheddar-soup":"1½ cups",
+  "cinnamon-sugar-muffins":"1 muffin","breakfast-sausage-patties":"2 patties","homemade-bagels":"1 bagel","mangu":"1 plate with ham, cheese and onions","labouyi-bannann":"about 1¼ cups","maple-cinnamon-granola":"½ cup (without milk)",
+  "dill-garlic-oyster-crackers":"about ¾ cup","plantain-chips":"1 bowl, half a plantain","chewy-granola-bars":"1 bar","homemade-cheese-crackers":"about 12 crackers","pizza-pockets":"1 pocket",
+  "slow-cooker-pot-roast":"1 plate with vegetables and gravy","sheet-pan-bbq-drumsticks":"2 drumsticks with potatoes and beans","asopao-de-pollo":"about 1¾ cups","sweet-and-sour-pork":"1 plate with rice","salisbury-steak":"1 patty with gravy",
+  "arroz-con-leche":"about ¾ cup","pineapple-upside-down-cake":"1 slice","oatmeal-chocolate-chip-cookies":"2 cookies","blender-salsa":"¼ cup","mojo-de-ajo":"2 tbsp"
+});
