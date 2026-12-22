@@ -4,14 +4,15 @@
    when each one goes in so they all come out together. Choices and ticks are kept on this phone. */
 const HPSTORE="recipebox.hp";
 let hpState={cur:"",plans:{}};
-try{ const s=JSON.parse(localStorage.getItem(HPSTORE)||"null"); if(isObj(s)){ if(typeof s.cur==="string") hpState.cur=s.cur; if(isObj(s.plans)) hpState.plans=s.plans; } }catch(e){}
+function hpLoad(){ try{ const s=JSON.parse(localStorage.getItem(HPSTORE)||"null"); if(isObj(s)){ if(typeof s.cur==="string") hpState.cur=s.cur; if(isObj(s.plans)) hpState.plans=s.plans; } }catch(e){} }
+hpLoad();
 // settings from when this was just the Thanksgiving planner
 try{ const o=JSON.parse(localStorage.getItem("recipebox.tg")||"null"); if(isObj(o)&&!hpState.plans.thanksgiving) hpState.plans.thanksgiving={main:o.turkey,guests:o.guests,time:o.time,menu:o.menu,done:{}}; }catch(e){}
 // one-time move (Nov 2026): guests come at 5, so a Thanksgiving dinner saved at 4:00 PM moves to 5:00 PM
 try{ if(!localStorage.getItem("recipebox.tg5pm")){ const t=hpState.plans.thanksgiving; if(isObj(t)&&t.time===16*60){ t.time=17*60; localStorage.setItem(HPSTORE,JSON.stringify(hpState)); } localStorage.setItem("recipebox.tg5pm","1"); } }catch(e){}
 // one-time move (Nov 26 2026): dinner pushed back, so this year's Thanksgiving dinner moves to 6:15 PM
 try{ if(!localStorage.getItem("recipebox.tg615")){ const t=hpState.plans.thanksgiving; if(isObj(t)){ t.time=18*60+15; localStorage.setItem(HPSTORE,JSON.stringify(hpState)); } localStorage.setItem("recipebox.tg615","1"); } }catch(e){}
-function hpSave(){ try{ localStorage.setItem(HPSTORE,JSON.stringify(hpState)); }catch(e){} }
+function hpSave(){ keepOn(()=>localStorage.setItem(HPSTORE,JSON.stringify(hpState))); }
 const hpPlan=id=>HOLIDAY_PLANS.find(p=>p.id===id);
 const hpDish=(P,id)=>P.dishes.find(d=>d[0]===id);
 const hpShown=id=>!!id&&RECIPES.some(r=>r.id===id&&shown(r));
@@ -23,26 +24,49 @@ function hpNext(P){
   for(const y of [now.getFullYear(),now.getFullYear()+1]){ const ds=[].concat(P.date(y)).map(dayStart).sort((a,b)=>a-b); const d=ds.find(x=>x>=now); if(d) return d; }
   return null;
 }
-const hpName=(P,d)=>P.title?P.title(d||hpNext(P)):P.name;
-const hpDays=P=>Math.round((hpNext(P)-dayStart(new Date()))/864e5);
+// a night that runs past midnight (New Year's Eve) isn't over at midnight
+const hpLate=(P,d)=>new Date().getHours()<4&&-hpGap(d)===1&&hpSchedule(P,hpChoices(P)).items.some(x=>x.t>=1440);
+const hpGap=d=>Math.round((dayStart(d)-dayStart(new Date()))/864e5);
+// the date the planner is about: the next one, or the one just gone while it still has jobs after it
+// (the leftovers soup, the New Year's Day cooking), so those days still have their page and keep their ticks
+function hpNow(P){
+  const y=new Date().getFullYear(), gone=[y-1,y].flatMap(yr=>[].concat(P.date(yr))).map(dayStart).filter(d=>hpGap(d)<0).sort((a,b)=>b-a)[0];
+  if(gone&&-hpGap(gone)<=6&&(Object.keys(hpAhead(P,hpChoices(P))).some(o=>o>=-hpGap(gone))||hpLate(P,gone))) return gone;
+  return hpNext(P);
+}
+const hpName=(P,d)=>P.title?P.title(d||hpNow(P)):P.name;
+// days until it; below 0 once it's over and only the jobs after it are left
+const hpDays=P=>{ const d=hpNow(P), n=hpGap(d); return n===-1&&hpLate(P,d)?0:n; };
+const hpInDays=n=>n===0?"today":n===1?"tomorrow":n===-1?"yesterday":n<0?-n+" days ago":n+" days";
+// nearest first; one that's over waits at the end unless it has something to do today
+const hpSoon=P=>{ const n=hpDays(P); return n>=0||hpToday(P)?n:n+400; }, hpByDate=()=>HOLIDAY_PLANS.map(P=>[P,hpSoon(P)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
 // this holiday's saved choices, checked against the plan; ticks start fresh for each year's date
 function hpSettings(P){
-  const s=isObj(hpState.plans[P.id])?hpState.plans[P.id]:{}, when=dkey(hpNext(P));
-  const st={
+  const s=isObj(hpState.plans[P.id])?hpState.plans[P.id]:{}, when=dkey(hpNow(P));
+  const st={...hpChoices(P),done:isObj(s.done)&&s.for===when?s.done:{}, for:when};
+  hpState.plans[P.id]=st; return st;
+}
+function hpChoices(P){
+  const s=isObj(hpState.plans[P.id])?hpState.plans[P.id]:{};
+  return {
     main:P.mains?(P.mains[s.main]?s.main:P.main):null,
     guests:s.guests>=1&&s.guests<=30?Math.round(s.guests):P.guests,
     time:typeof s.time==="number"&&s.time>=P.times[0]&&s.time<=P.times[1]?s.time:P.time,
-    menu:Array.isArray(s.menu)?s.menu.filter(id=>hpDish(P,id)):P.dishes.filter(d=>d[2]).map(d=>d[0]),
-    done:isObj(s.done)&&s.for===when?s.done:{}, for:when};
-  hpState.plans[P.id]=st; return st;
+    menu:Array.isArray(s.menu)?s.menu.filter(id=>hpDish(P,id)):P.dishes.filter(d=>d[2]).map(d=>d[0])};
 }
-const hpCur=()=>hpPlan(hpState.cur)||HOLIDAY_PLANS.slice().sort((a,b)=>hpDays(a)-hpDays(b))[0];
-function hpUse(id){ if(hpPlan(id)){ hpState.cur=id; hpSave(); } }
+// the one you picked until it's over, then the nearest again (not next year's Thanksgiving all December)
+function hpCur(){
+  const P=hpPlan(hpState.cur), s=P&&hpState.plans[P.id];
+  return P&&!(isObj(s)&&s.for&&s.for!==dkey(hpNow(P)))?P:hpByDate()[0];
+}
+function hpUse(id){ const P=hpPlan(id); if(P){ hpState.cur=id; hpSettings(P); hpSave(); } }
 const hpClock=m=>{ m=Math.round(m); const h=Math.floor(((m%1440)+1440)%1440/60), mm=((m%60)+60)%60; return (h%12||12)+":"+String(mm).padStart(2,"0")+" "+(h<12?"AM":"PM"); };
 const hpDayName=(d,o)=>{ const x=new Date(d); x.setDate(x.getDate()+o); return x.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"}); };
 const hpLink=id=>id?` <button class="linkbtn tg-open" data-id="${id}">${esc(titleOf(id))} →</button>`:"";
 const hpOpen=id=>id?`<button class="mini" data-id="${id}" aria-label="Open ${esc(titleOf(id))}">›</button>`:"";
-const hpMain=(P,st)=>{ const M=P.mains&&st.main?P.mains[st.main]:null; return M&&hpShown(M.id)?M:null; };
+// the main dish: your choice, or the first other one that fits while yours is hidden by your allergies (your choice is kept)
+const hpMainKey=(P,st)=>{ const ok=k=>!P.mains[k].id||hpShown(P.mains[k].id); return !P.mains||!st.main?"":ok(st.main)?st.main:Object.keys(P.mains).find(ok)||""; };
+const hpMain=(P,st)=>{ const M=P.mains&&P.mains[hpMainKey(P,st)]; return M&&M.id?M:null; };
 
 /* the day itself, worked back from the meal. Oven dishes share 4 spots (2 racks, 2 dishes side by side),
    longest first; rolls go in last so they're warm. Everything comes out 10 minutes before the meal. */
@@ -64,7 +88,7 @@ function hpSchedule(P,st){
   if(M){
     out=Math.min(E-W-10,T-20-M.restMin); rest=T-20-out;
     const inn=out-M.roast, oven=placed.length?(M.ovenUp||` Turn the oven up to ${P.oven}°F, with racks in the upper and lower middle.`):"";
-    M.day.forEach(([a,m,txt],i)=>add((a==="in"?inn:a==="out"?out:T)+m,txt.replace("{OVEN}",oven),M.id,"mn-"+st.main+"-"+i));
+    M.day.forEach(([a,m,txt],i)=>add((a==="in"?inn:a==="out"?out:T)+m,txt.replace("{OVEN}",oven),M.id,"mn-"+hpMainKey(P,st)+"-"+i));
     // a breakfast that bakes (like cinnamon rolls) can't share the oven with an early roast
     const heat=Math.min(...M.day.filter(([a,,txt])=>a==="in"&&/°F/.test(txt)).map(([,m])=>inn+m));
     for(const id of on){ const u=hpDish(P,id)[3].ovenUse; if(u&&heat<u[1]&&heat>u[0]-240) add(Math.min(u[0],heat)-60,`Heads up: the ${M.noun} needs the oven from ${hpClock(heat)}. Bake the ${(P.short&&P.short[id]||titleOf(id)).toLowerCase()} the day before and warm them, or move dinner later.`,id,"clash-"+id); }
@@ -86,7 +110,7 @@ function hpSchedule(P,st){
 function hpAhead(P,st){
   const days={}, add=(o,text,id,k)=>(days[o]=days[o]||[]).push({text,id,k}), M=hpMain(P,st), on=st.menu.filter(id=>hpOn(P,st,id)), v=x=>typeof x==="function"?x(st):x;
   for(const [o,txt,k] of P.ahead||[]) add(v(o),v(txt),null,"g-"+k);
-  if(M) (M.ahead||[]).forEach(([o,txt],i)=>add(v(o),v(txt),M.id,"mn-"+st.main+"-a"+i));
+  if(M) (M.ahead||[]).forEach(([o,txt],i)=>add(v(o),v(txt),M.id,"mn-"+hpMainKey(P,st)+"-a"+i));
   for(const id of on) (hpDish(P,id)[3].ahead||[]).forEach(([o,txt],i)=>add(o,txt,id,"a-"+id+"-"+i));
   for(const [o,txt,k] of P.aheadLast||[]) add(o,txt,null,"g-"+k);
   for(const id of on) (hpDish(P,id)[3].after||[]).forEach(([o,txt],i)=>add(o,txt,id,"a-"+id+"-"+i));
@@ -106,7 +130,7 @@ function hpTask(st,x,timeTxt,next){
 }
 // how much of each to make: the roast by size, pies and cookies by the batch, everything else at least one batch per person
 function hpServ(P,st,r){
-  const g=st.guests, M=P.mains&&st.main?P.mains[st.main]:null, how=(hpDish(P,r.id)||[])[3]?.serv;
+  const g=st.guests, M=hpMain(P,st), how=(hpDish(P,r.id)||[])[3]?.serv;
   if(M&&M.id===r.id) return M.serv?M.serv(g):r.base;
   if(how==="base") return r.base;
   if(how==="batch") return Math.min(planMax(r),Math.ceil(g/r.base*.8)*r.base||r.base);
@@ -118,22 +142,21 @@ function hpServ(P,st,r){
 const HP_LINK=`<button class="cando" data-v="holiday"><span class="cando-ico" aria-hidden="true">🗓️</span><span><b>Holiday planners</b><span>Menus and day-by-day cooking plans for ${HOLIDAY_PLANS.length} holidays</span></span></button>`;
 function renderHP(){
   const el=document.getElementById("hp-body"); if(!el) return;
-  const P=hpCur(), st=hpSettings(P), d=hpNext(P), left=hpDays(P), name=hpName(P,d);
+  const P=hpCur(), st=hpSettings(P), d=hpNow(P), left=hpDays(P), name=hpName(P,d);
   PLACE.holiday=name+" planner";
   document.getElementById("hp-title").textContent=P.ico+" "+name;
-  document.getElementById("hp-when").textContent=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:d.getFullYear()!==new Date().getFullYear()?"numeric":undefined})+" · "+(left===0?"Today!":left===1?"Tomorrow":"in "+left+" days");
-  const S=hpSchedule(P,st), A=hpAhead(P,st), M=P.mains&&st.main?P.mains[st.main]:null;
+  document.getElementById("hp-when").textContent=d.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:d.getFullYear()!==new Date().getFullYear()?"numeric":undefined})+" · "+(left===0?"Today!":left>1?"in "+left+" days":cap(hpInDays(left)));
+  const S=hpSchedule(P,st), A=hpAhead(P,st), M=hpMain(P,st), mk=hpMainKey(P,st);
   const times=[]; for(let m=P.times[0];m<=P.times[1];m+=30) times.push(m);
   if(!times.includes(st.time)) times.push(st.time), times.sort((a,b)=>a-b);
   const short=id=>(P.short&&P.short[id])||titleOf(id);
-  const picker=HOLIDAY_PLANS.slice().sort((a,b)=>hpDays(a)-hpDays(b)).map(H=>{ const n=hpDays(H); return `<button class="filter" data-hpset="${H.id}" aria-pressed="${H===P}">${H.ico} ${esc(hpName(H))} <small>${n===0?"today":n===1?"tomorrow":n+" days"}</small></button>`; }).join("");
+  const picker=hpByDate().map(H=>{ return `<button class="filter" data-hpset="${H.id}" aria-pressed="${H===P}">${H.ico} ${esc(hpName(H))} <small>${hpInDays(hpDays(H))}</small></button>`; }).join("");
   const menu=(P.groups||[]).map(([g,label])=>{
     const ds=P.dishes.filter(x=>x[1]===g&&hpShown(x[0]));
     if(!ds.length) return "";
     return `<div class="tg-grp"><h4 class="sub">${esc(label)}</h4><div class="pchips">${ds.map(([id])=>`<button class="pchip" data-hpdish="${id}" aria-pressed="${st.menu.includes(id)}" ${titleOf(id).toLowerCase().includes(short(id).toLowerCase())?"":` aria-label="${esc(short(id))}: ${esc(titleOf(id))}"`}>${ICONS[id]||""} ${esc(short(id))}</button>`).join("")}</div></div>`;
   }).join("");
-  const today=dayStart(new Date());
-  const isTodayOff=o=>{ const x=new Date(d); x.setDate(x.getDate()+o); return dayStart(x).getTime()===today.getTime(); };
+  const isTodayOff=o=>o===-left;
   const dayHTML=(list,label,isToday)=>`<section class="tg-day${isToday?" today":""}"${isToday?' id="tg-today"':""}><h3>${esc(label)}${isToday?` <span class="tg-now">Today</span>`:""}</h3><ul class="ings tg-list">${list}</ul></section>`;
   const offs=Object.keys(A).map(Number);
   const when=o=>o<0?`${hpDayName(d,o)} · ${-o} day${o===-1?"":"s"} before`:hpDayName(d,o);
@@ -141,13 +164,13 @@ function renderHP(){
   const ovenNote=S.placed.length?`<p class="footnote tg-oven">🔥 ${S.placed.length} dish${S.placed.length>1?"es":""} share the oven at ${P.oven}°F for ${S.W} minutes${S.out!=null?` while the ${S.M.noun} rests for ${S.rest}`:""}. Two racks, two 9×13 dishes side by side on each.${longRest?` <b>That's a long rest.</b> To shorten it, take one casserole off the menu, or bake it on the top rack during the last 45 minutes of roasting and add 15 minutes.`:""}</p>`:"";
   const doneN=Object.values(st.done).filter(Boolean).length;
   const T=hpToday(P);
-  const now=new Date(), nm=now.getHours()*60+now.getMinutes(), nx=left===0?S.items.find(x=>!st.done[x.k]&&x.t>=nm-15):null;
+  const now=new Date(), nm=now.getHours()*60+now.getMinutes()+(dkey(now)===dkey(d)?0:1440), nx=left===0?S.items.find(x=>!st.done[x.k]&&x.t>=nm-15):null;
   el.innerHTML=
    `<nav class="filters hp-pick" aria-label="Pick a holiday">${picker}</nav>
     <section class="prepbox tg-set">
       <div class="tg-row"><span class="tg-lbl" id="hp-glbl">People</span><div class="stepper" role="group" aria-labelledby="hp-glbl"><button data-hpg="-1" aria-label="Fewer people"${st.guests<=1?" disabled":""}>−</button><output class="num">${st.guests}</output><button data-hpg="1" aria-label="More people"${st.guests>=24?" disabled":""}>+</button></div></div>
       <div class="tg-row"><label class="tg-lbl" for="hp-time">${esc(P.event)} at</label><select class="filter" id="hp-time">${times.map(m=>`<option value="${m}"${m===st.time?" selected":""}>${hpClock(m)}</option>`).join("")}</select></div>
-      ${P.mains?`<div class="tg-row tg-turkey" role="group" aria-label="Main dish">${Object.entries(P.mains).filter(([,m])=>!m.id||hpShown(m.id)).map(([k,m])=>`<button class="pchip" data-hpmain="${k}" aria-pressed="${st.main===k}">${esc(m.chip)}</button>`).join("")}</div>`:""}
+      ${P.mains?`<div class="tg-row tg-turkey" role="group" aria-label="Main dish">${Object.entries(P.mains).filter(([,m])=>!m.id||hpShown(m.id)).map(([k,m])=>`<button class="pchip" data-hpmain="${k}" aria-pressed="${mk===k}">${esc(m.chip)}</button>`).join("")}</div>`:""}
       ${M&&M.size?`<p class="footnote">${esc(M.size(st.guests))}${hpLink(M.id)}</p>`:""}
       ${P.hint?`<p class="footnote">${esc(P.hint)}</p>`:""}
     </section>
@@ -180,7 +203,7 @@ document.addEventListener("click",e=>{
   else if(b.id==="hp-reset"){ const prev=st.done; keep(()=>{ st.done={}; }); toast("Cleared the ticks","Undo",()=>{ st.done=prev; hpSave(); if(view==="holiday") renderHP(); }); }
   else if(b.id==="hp-shop"){
     const before=plan.map(p=>({...p})); let n=0;
-    const ids=[P.mains&&st.main?P.mains[st.main].id:null,...st.menu].filter(id=>id&&hpShown(id)&&!(hpDish(P,id)||[])[3]?.noshop);
+    const ids=[(hpMain(P,st)||{}).id,...st.menu].filter(id=>id&&hpShown(id)&&!(hpDish(P,id)||[])[3]?.noshop);
     for(const id of new Set(ids)){ const r=RECIPES.find(x=>x.id===id), sv=hpServ(P,st,r), p=plan.find(x=>x.id===id); if(p) p.serv=sv; else { plan.push({id,serv:sv,at:Date.now()}); n++; } }
     save(); badge();
     toast(n?`Added ${n} dish${n>1?"es":""} to the shopping list`:"The menu is already on the shopping list","Undo",()=>{ plan=before; save(); badge(); if(view==="list") renderShop(); });

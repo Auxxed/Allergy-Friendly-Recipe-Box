@@ -91,10 +91,43 @@ function badgeHTML(r){ return `<span class="badge ${r.kind}" aria-hidden="true">
 function saveLocal(){
   const tm={};
   for(const k in timers){ const T=timers[k]; if(T.running||T.ringing||T.left<T.total) tm[k]=T; }
-  try{
+  keepOn(()=>{
     localStorage.setItem(STORE,JSON.stringify({fav,plan,got,cookAt,checked,timers:tm,notes,made,have:[...have],haveInit,haveAt,customFresh,week,brands,hidden,extras,servs}));
     localStorage.setItem(RSTORE,JSON.stringify(ratings));
-  }catch(e){}
+  });
+}
+// when this device won't keep a change (its storage is full), say so once, after the change's own message has had its time
+let saveStuck=false;
+function keepOn(write){
+  try{ write(); saveStuck=false; }
+  catch(e){ if(!saveStuck){ saveStuck=true; setTimeout(()=>toast("This device isn't keeping your latest changes. Its storage may be full: removing a few photos makes room.","OK",()=>{}),5200); } }
+}
+/* open in two tabs: take in what the other one saved, so the next save here doesn't put the old lists, notes and allergies back */
+const otherSaved=new Set(); let otherT=0;
+addEventListener("storage",e=>{ if(![STORE,RSTORE,PSTORE,MSTORE,"recipebox.custom","recipebox.hp"].includes(e.key)) return;
+  otherSaved.add(e.key); clearTimeout(otherT); otherT=setTimeout(takeOther,60); });
+function takeOther(){
+  const ks=new Set(otherSaved); otherSaved.clear();
+  try{
+    if(ks.has("recipebox.custom")){ // before the lists, which can name these recipes
+      loadCustomRecipes();
+      for(const r of RECIPES.filter(r=>r.custom&&!customRecipes.some(c=>c.id===r.id))){ RECIPES.splice(RECIPES.indexOf(r),1); delete NEEDS[r.id]; delete ALL_KEYS[r.id]; }
+      if(cur&&cur.custom){ cur=RECIPES.find(r=>r.id===cur.id)||null; if(!cur&&(view==="detail"||view==="cook")) show("recipes"); }
+    }
+    if(ks.has(STORE)||ks.has(RSTORE)) applySaved({...JSON.parse(localStorage.getItem(STORE)||"{}"),ratings:JSON.parse(localStorage.getItem(RSTORE)||"{}")});
+    if(ks.has(MSTORE)) loadMe();
+    if(ks.has(PSTORE)){ photos={}; loadPhotos(); }
+    if(ks.has("recipebox.hp")) hpLoad();
+  }catch(e){ return; }
+  redraw(); badge();
+}
+// draw the open page again where it is, unless someone is typing or choosing on it (the next visit draws it fresh)
+function redraw(){
+  const a=document.activeElement, s=[...document.querySelectorAll(".sheet")].some(x=>!x.hidden);
+  if(s||goalEdit||view==="cook"||(a&&a.matches&&a.matches("input:not([type=checkbox]),textarea,select"))) return false;
+  const draw={recipes:renderList,list:renderShop,pantry:renderPantry,plan:renderWeek,holiday:renderHP,detail:renderDetail,checklist:renderChecklist,guide:renderGuide,staples:renderStaples}[view];
+  if(draw&&(view!=="detail"||cur)) keepPlace(draw);
+  return true;
 }
 function save(){
   saveLocal();
@@ -151,11 +184,18 @@ let me={goal:0,pgoal:0,show:true,look:"editorial",theme:"auto",unit:"us",por:{},
 let _allergyCache=new Map(), _allergySig="";
 function allergySig(){ const a=me.allergy||defaultAllergy(); return a.on.join(",")+"|"+a.custom.join(",")+"|"+(a.hide?1:0); }
 function clearAllergenCache(){ _allergyCache.clear(); _allergySig=""; }
+// typed under "Add your own", these mean a whole built-in allergen: no recipe line says "dairy", it says butter or cheese
+const WHOLE_ALLERGEN={lactose:["dairy"],"tree nut":["treenuts"],"tree nuts":["treenuts"],berries:["berries"],nightshades:["nightshade"],...Object.fromEntries(
+  "egg eggs dairy milk gluten wheat peanut peanuts nut nuts soy fish shellfish sesame pea peas coconut sunflower berry mustard corn nightshade citrus pork beef cilantro".split(" ").map(w=>[w,FREE_CLEARS[w]]))};
 function normAllergy(raw){
   if(!isObj(raw)) return defaultAllergy();
-  const on=Array.isArray(raw.on)?[...new Set(raw.on.filter(id=>typeof id==="string"&&VALID_ALLERGY_IDS.has(id)))]:[...DEFAULT_ALLERGY_IDS];
-  const custom=Array.isArray(raw.custom)?[...new Set(raw.custom.map(x=>String(x||"").trim().slice(0,40)).filter(Boolean))].slice(0,25):[];
-  return {on,custom,hide:raw.hide!==false};
+  const on=new Set(Array.isArray(raw.on)?raw.on.filter(id=>typeof id==="string"&&VALID_ALLERGY_IDS.has(id)):DEFAULT_ALLERGY_IDS), custom=new Set();
+  // "tomatoes, onions" typed in one go is two things to avoid
+  for(const x of Array.isArray(raw.custom)?raw.custom:[]) for(const w of /^half.and.half$/i.test(x)?[x]:String(x||"").split(/[,;\n]+|\s+(?:and|or|&)\s+/i)){
+    const t=w.trim().slice(0,40); if(!t) continue;
+    const whole=WHOLE_ALLERGEN[plain(t)]; if(whole) whole.forEach(id=>on.add(id)); else custom.add(t);
+  }
+  return {on:[...on],custom:[...custom].slice(0,200),hide:raw.hide!==false}; // the cap only stops a damaged save: a dropped word would be a food nobody warns about
 }
 function activeAllergens(){ const on=new Set((me.allergy&&me.allergy.on)||[]); return ALLERGEN_CATALOG.filter(a=>on.has(a.id)); }
 function customAllergens(){ return (me.allergy&&me.allergy.custom)||[]; }
@@ -164,7 +204,22 @@ function isDefaultAllergyProfile(){
   return !a.custom.length&&a.on.length===DEFAULT_ALLERGY_IDS.length&&DEFAULT_ALLERGY_IDS.every(id=>a.on.includes(id));
 }
 function escapeRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
-function allergenHitsInIngs(ings){
+const plain=s=>String(s==null?"":s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[\s-]+/g," ").trim();
+// a food someone avoids, as a test for ingredient names already run through plain(). Accents, hyphens and one or many
+// don't matter: "jalapeno" finds jalapeño, "tomatoes" finds tomato paste, "cherry" finds cherries
+const AVOID_RE=new Map();
+function avoidRe(term){
+  if(!AVOID_RE.has(term)){
+    const t=plain(term), forms=[t];
+    if(/..ies$/.test(t)) for(const end of ["y","ie","i"]) forms.push(t.slice(0,-3)+end);
+    else if(/[^aeiou]y$/.test(t)) forms.push(t.slice(0,-1)+"ies");
+    else if(/..[^su]s$/.test(t)&&!/is$/.test(t)){ forms.push(t.slice(0,-1)); if(/(o|ch|sh|x|z|s)es$/.test(t)) forms.push(t.slice(0,-2)); }
+    AVOID_RE.set(term,new RegExp("(?:^|[^a-z0-9])(?:"+forms.map(escapeRe).join("|")+")(?:s|es)?(?![a-z0-9])"));
+  }
+  return AVOID_RE.get(term);
+}
+// seen: homemade parts already being looked through, so two that use each other can't loop
+function allergenHitsInIngs(ings,seen=[]){
   const act=activeAllergens(), cust=customAllergens();
   if(!act.length&&!cust.length) return [];
   const hits=[];
@@ -173,10 +228,14 @@ function allergenHitsInIngs(ings){
     // One scanner for the catalog (data/safety.js). A "-free" word must not hide a second allergen.
     if(typeof ingredientAllergenHits==="function") for(const h of ingredientAllergenHits(name,act)) hits.push(h);
     // Custom avoids: drop only the "___-free" token, never the food written after it.
-    const bare=name.replace(/\b[a-z]+(?:-[a-z]+)?-free\b/gi," ");
-    for(const term of cust){
-      const re=new RegExp("\\b"+escapeRe(term)+(term.length>3&&!/s$/i.test(term)?"(?:s|es)?":"")+"\\b","i");
-      if(re.test(bare)) hits.push({id:"custom:"+term.toLowerCase(),name:term,ing:name,reason:term});
+    const bare=plain(name.replace(/\b[a-z]+(?:-[a-z]+)?-free\b/gi," "));
+    for(const term of cust) if(avoidRe(term).test(bare)) hits.push({id:"custom:"+term.toLowerCase(),name:term,ing:name,reason:term});
+    // One of our homemade parts brings its own ingredients along: our egg-free mayo is made with milk, and its name doesn't say so.
+    // "dairy-free egg-free mayo" does say which food was left out, so that one is believed.
+    if(typeof partIdsOf==="function") for(const pid of partIdsOf(name)){
+      const p=!seen.includes(pid)&&RECIPES.find(x=>x.id===pid); if(!p) continue;
+      const without=[...name.matchAll(/\b([a-z]+(?:-[a-z]+)?)-free\b/gi)].flatMap(m=>[...(FREE_CLEARS[m[1].toLowerCase()]||[]),"custom:"+m[1].toLowerCase()]);
+      for(const h of allergenHitsInIngs(p.ings,[...seen,pid])) if(!without.includes(h.id)&&!hits.some(x=>x.id===h.id&&x.ing===name)) hits.push({...h,ing:name,reason:h.name+" in our "+p.title});
     }
   }
   return hits;
@@ -186,7 +245,7 @@ function allergenHits(r){
   const sig=allergySig();
   if(sig!==_allergySig){ _allergyCache.clear(); _allergySig=sig; }
   if(_allergyCache.has(r.id)) return _allergyCache.get(r.id);
-  const hits=allergenHitsInIngs(r.ings);
+  const hits=allergenHitsInIngs(r.ings,[r.id]);
   _allergyCache.set(r.id,hits);
   return hits;
 }
@@ -233,4 +292,4 @@ function setMe(d){
 const por=id=>me.por&&me.por[id]||1;
 const porTxt=x=>fmt(x)+(x===1?" serving":" servings");
 function loadMe(){ try{ setMe(JSON.parse(localStorage.getItem(MSTORE)||"{}")); }catch(e){} }
-function saveMe(){ try{ localStorage.setItem(MSTORE,JSON.stringify(me)); }catch(e){} }
+function saveMe(){ keepOn(()=>localStorage.setItem(MSTORE,JSON.stringify(me))); }
