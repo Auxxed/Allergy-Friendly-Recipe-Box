@@ -126,7 +126,7 @@ const STANDIN={
  // dairy and fats
  "grated Parmigiano-Reggiano":["finely grated pecorino romano"],
  "finely grated pecorino romano":["grated Parmigiano-Reggiano"],
- "cheese slices":["shredded cheddar"],
+ "cheese slices":["shredded cheddar"], "fresh mozzarella":["shredded mozzarella"],
  "buttermilk":[["milk","lemons"],["milk","white vinegar"]],
  "vegetable shortening":["butter","lard"],
  "lard":["vegetable shortening"],
@@ -267,7 +267,7 @@ const SHELF={
  "cooked chicken":4,"deli ham or genoa salami":4,"deli turkey breast":4,"leftover turkey":4,
  "fully cooked spiral-cut ham":7,"ham":7,"hot dogs":7,"slices bacon":7,"smoked andouille sausage":7,"smoked turkey wings or legs":7,
  // perishable dairy (7–14 days)
- "crumbled feta":7,"heavy cream":7,"milk":7,"shredded mozzarella":7,"whole-milk ricotta":7,
+ "crumbled feta":7,"heavy cream":7,"milk":7,"shredded mozzarella":7,"fresh mozzarella":5,"whole-milk ricotta":7,
  "buttermilk":10,"plain yogurt":10,
  "cheese slices":14,"cream cheese":14,"mozzarella string cheese sticks":14,"provolone cheese":14,"shredded cheddar":14,"sour cream":14,
  // fresh bread & tortillas (3–10 days)

@@ -48,7 +48,7 @@ const EXACT = [
   ["nut free granola", ""],
   ["peanut-free, tree-nut-free granola", ""],
   ["tree-nut-free granola", ""],
-  ["peanut butter (nut-free)", ""],
+  ["peanut butter (nut-free)", "peanuts"],
   ["2 eggs, beaten", "eggs"],
   ["brioche buns", "eggs gluten"],
   ["challah bread", "eggs gluten"],

@@ -524,13 +524,13 @@ document.addEventListener("click",e=>{
     if(favOnly&&view==="recipes") keepPlace(renderList);
     else document.querySelectorAll(".mini.star[data-fav]").forEach(x=>{ if(x.dataset.fav!==id) return; x.classList.toggle("on",on); x.setAttribute("aria-pressed",String(on)); x.innerHTML=on?SVG_STAR_ON:SVG_STAR_OFF; x.setAttribute("aria-label",(on?"Remove from favorites":"Add to favorites")+": "+titleOf(id)); });
     toast(on?"Saved to favorites":"Removed from favorites"); }
-  else if(b.dataset.cart){ const id=b.dataset.cart, was=plan.find(p=>p.id===id); toggleCart(id,+b.dataset.serv||0); syncCarts();
-    if(was) toast("Taken off the shopping list","Undo",()=>{ if(!inPlan(id)){ plan.push(was); save(); syncCarts(); } });
+  else if(b.dataset.cart){ const id=b.dataset.cart, was=plan.find(p=>p.id===id), ticks=clone(got); toggleCart(id,+b.dataset.serv||0); syncCarts();
+    if(was) toast("Taken off the shopping list","Undo",()=>{ if(!inPlan(id)){ plan.push(was); got={...ticks,...got}; save(); syncCarts(); } });
     else toast("Added to the shopping list","View list",()=>show("list")); }
   else if(b.id==="d-fav"){ toggleFav(cur.id); renderDetail(); toast(fav.includes(cur.id)?"Saved to favorites":"Removed from favorites"); }
-  else if(b.id==="d-plan"){ const id=cur.id, was=plan.find(p=>p.id===id); toggleCart(id,serv); renderDetail(); badge();
+  else if(b.id==="d-plan"){ const id=cur.id, was=plan.find(p=>p.id===id), ticks=clone(got); toggleCart(id,serv); renderDetail(); badge();
     if(inPlan(id)) toast("Added to the shopping list","View list",()=>show("list"));
-    else toast("Taken off the shopping list","Undo",()=>{ if(!inPlan(id)){ plan.push(was); save(); badge(); if(view==="detail"&&cur&&cur.id===id) renderDetail(); } }); }
+    else toast("Taken off the shopping list","Undo",()=>{ if(!inPlan(id)){ plan.push(was); got={...ticks,...got}; save(); badge(); if(view==="detail"&&cur&&cur.id===id) renderDetail(); } }); }
   else if(b.id==="d-awake"){
     if(stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); renderDetail(); }
     else { stayAwake=true; awakeMsg=""; renderDetail();

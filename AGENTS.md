@@ -32,7 +32,7 @@ It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 | `index.html`, `styles.css` | Markup and styles |
 | `manifest.webmanifest`, `icons/`, `sw.js` | Home Screen app icon, name, and network-first offline cache |
 | `scripts/check.js` | Checks to run before every deploy |
-| `tests/` | Property and cooking checks that CI also runs (`node --test tests/property_check.mjs tests/cooking_benchmarks.mjs`) |
+| `tests/` | Property and cooking checks that CI also runs (`node --test tests/*.mjs`) |
 
 To find a recipe, search for its id or title across `data/` instead of reading every file.
 
@@ -75,7 +75,7 @@ Favorites, shopping-list ticks, notes, photos, pantry and plans are saved in the
 node scripts/check.js
 ```
 
-It checks that every file parses, that the data files load in page order, that recipe ids are unique, that every `{0001}` in a step points at a real ingredient, and it fails on any ingredient that looks like one of the household's allergens or cilantro. Fix anything it reports. Never edit the check just to make it pass. To see the page, run `python3 -m http.server` in this folder and open http://localhost:8000.
+It checks that every file parses, that the data files load in page order, that recipe ids are unique, that every `{0001}` in a step points at a real ingredient, and it fails on any ingredient that looks like one of the household's allergens or cilantro. It also reads the steps, notes, options, tips and holiday plans, and fails on a line that suggests one ("top with toasted almonds"). Warnings are fine ("no egg", "skip the walnuts"). Fix anything it reports. Never edit the check just to make it pass. To see the page, run `python3 -m http.server` in this folder and open http://localhost:8000.
 
 Also look at your diff: only the lines you meant to change should change.
 

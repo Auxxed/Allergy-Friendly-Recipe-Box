@@ -13,7 +13,7 @@ If asked to make a recipe lighter, give 3 to 5 specific swaps that keep it safe 
 const ALLERGEN_CATALOG=[
   {
     id:"eggs",name:"Eggs",group:"top",def:true,
-    re:/\beggs?\b|\byolks?\b|egg whites?|\begg ?nogs?\b|mayo(nnaise)?|miracle whip|meringue|aioli|hollandaise|b[eé]arnaise|tarta?re? sauce|r[eé]moulade|caesar (salad )?(dressing|kit)|ranch dressing|thousand island|\bcustards?\b|lemon curd|royal icing|marshmallow (fluff|cr[eè]me)|(nilla|vanilla) wafers?|\bbrioches?\b|\bchallahs?\b|hawaiian (sweet )?(rolls?|buns?|bread)|lady ?fingers|(sponge|angel food) cake|quiche|frittata|\bfresh (pasta|fettuccine|linguine|tagliatelle|pappardelle|ravioli|tortellini)|egg lysozyme/i,
+    re:/\beggs?\b|\byolks?\b|egg whites?|\begg ?nogs?\b|mayo(nnaise)?|miracle whip|meringue|aioli|hollandaise|b[eé]arnaise|tarta?re? sauce|r[eé]moulade|caesar (salad )?(dressing|kit)|ranch dressing|thousand island|\bcustards?\b|lemon curd|royal icing|marshmallow (fluff|cr[eè]me)|(nilla|vanilla) wafers?|\bbrioches?\b|\bchallahs?\b|hawaiian (sweet )?(rolls?|buns?|bread)|lady ?fingers|(sponge|angel food) cake|quiche|frittata|\bfresh (pasta|fettuccine|linguine|tagliatelle|pappardelle|ravioli|tortellini)|\b(ov)?albumins?\b|\bgelato\b|egg lysozyme/i,
     okRe:/eggplants?|egg-free|custard (powder|apples?)|ranch dressing (mix|powder|packet|seasoning)/i,
     chef:{en:"Eggs",es:"Huevos",ht:"Ze"},
     h:"Fresh pasta and egg noodles. Breads, buns, tortillas and baked goods. Mayonnaise, ranch, Caesar and other creamy dressings. Meatballs, meatloaf and breaded or battered foods. Custard-style ice cream and some marshmallows. Grana Padano and some other aged cheeses (made with egg lysozyme).",
@@ -216,7 +216,8 @@ const DEFAULT_ALLERGY_IDS=ALLERGEN_CATALOG.filter(a=>a.def).map(a=>a.id);
    "egg-free mayo" is safe for eggs. "dairy-free coconut milk" is still coconut.
    "egg-free peanut butter" is still peanuts. The product has to be written
    immediately after the qualifier ("egg-free mayo"); a later ingredient on the
-   same line is never cleared. */
+   same line is never cleared.
+   "nut-free" can't take the peanuts out of a line that names them: "peanut butter (nut-free)" is still peanuts. */
 const FREE_CLEARS={
   egg:["eggs"],eggs:["eggs"],
   dairy:["dairy"],milk:["dairy"],butter:["dairy"],
@@ -278,7 +279,8 @@ function clearedText(name,allergen){
   for(const m of src.matchAll(new RegExp("\\b"+FREE_WORD+"(?![a-z-])","gi"))){
     if(m.index<last) continue;
     out+=src.slice(last,m.index);
-    const ids=FREE_CLEARS[m[0].toLowerCase().replace(/-free$/,"")]||[];
+    const word=m[0].toLowerCase().replace(/-free$/,""), named=/^nuts?$/.test(word)&&allergen&&allergen.id==="peanuts"&&/\bpeanuts?\b(?!-free)|groundnut/i.test(src);
+    const ids=named?[]:FREE_CLEARS[word]||[];
     if(!allergen||!ids.includes(allergen.id)){ out+=m[0]; last=m.index+m[0].length; continue; }
     const rest=src.slice(m.index+m[0].length);
     // Sibling qualifiers right after this one ("gluten-free, dairy-free bread") still modify the same product.

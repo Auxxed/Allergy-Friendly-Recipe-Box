@@ -634,7 +634,7 @@ function pairsFor(r){
   const txt=[...r.steps.map(s=>s[1]),...(r.notes||[])].join(" "), ingTxt=r.ings.map(i=>i[3]).join(" | ");
   const usesAsIng=id=>r.ings.some(i=>MAKE_ID[ingKey?ingKey(i[3]):i[3]]===id);
   // only sentences that are about serving count: "Use our Homemade Taco Seasoning" names a part of the dish, not a side
-  const serveTxt=txt.split(/(?<=[.!?])\s+/).filter(x=>/\bserv(e|ed|ing)\b|alongside|on the side|(goes|pairs|great) (well )?with/i.test(x)).join(" ");
+  const serveTxt=(txt.match(/.+?(?:[.!?](?=\s|$)|$)/gs)||[]).filter(x=>/\bserv(e|ed|ing)\b|alongside|on the side|(goes|pairs|great) (well )?with/i.test(x)).join(" ");
   const named=pairIndex().map(([id,re])=>{ const m=serveTxt.match(re); return m&&!re.test(ingTxt)&&!usesAsIng(id)?[id,m.index]:null; }).filter(Boolean).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   const st=starchOf(r), t=r.title.replace(/\s*\(.*\)\s*$/,"").toLowerCase(), seen=new Set([r.id]), out=[];
   for(const id of [...named,...PAIR_SETS[pairStyle(r)]]){
