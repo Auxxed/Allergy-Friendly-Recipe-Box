@@ -104,6 +104,7 @@
     <div class="head">
       <h2>Shopping list</h2>
       <p id="l-sub"></p>
+      <button class="linkbtn lb-link" type="button" data-lb="open">🏷️ Check a product's label</button>
     </div>
     <div id="l-body" class="view"></div>
   </div>
@@ -211,6 +212,7 @@
       <div id="g-res" role="status" hidden></div>
       <button class="hpill g-ai-btn" id="g-ai" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4M21 5h-4"/></svg><span>Ask Kitchen AI about any food or label</span></button>
     </div>
+    <button class="cando" type="button" data-lb="open"><span class="cando-ico" aria-hidden="true">🏷️</span><span><b>Check a label</b><span>Paste a product's ingredients and see what clashes with your list. Works offline.</span></span></button>
     <button class="cando" data-v="chef"><span class="cando-ico" aria-hidden="true">🪪</span><span><b>Chef card</b><span>Big-text allergy list tailored to your profile — English, Español &amp; Kreyòl.</span></span></button>
     <button class="cando" data-v="tips"><span class="cando-ico" aria-hidden="true">💡</span><span><b>Cooking tips &amp; kitchen tools</b><span>Knife skills, egg-free swaps, cross-contact prevention &amp; cookware checklist.</span></span></button>
     <div id="g-top" class="view"></div>
@@ -581,6 +583,24 @@
   </div>
   <div class="ch-body" id="ch-body"></div>
 </section>
+<div class="sheet-bg" id="lb-bg" data-lb="close" hidden></div>
+<section class="sheet mpick labelsheet" id="label-sheet" role="dialog" aria-modal="true" aria-labelledby="lb-title" tabindex="-1" hidden>
+  <div class="mp-head"><h2 id="lb-title">Check a label</h2><button class="mini" type="button" data-lb="close" aria-label="Close">✕</button></div>
+  <div class="lb-body" id="lb-body">
+    <textarea class="mynote" id="lb-in" rows="6" placeholder="Paste or type the ingredients, with any Contains and May contain lines" aria-label="Ingredients from the label" aria-describedby="lb-tip" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="sr-only" id="lb-say" role="status"></p>
+    <div class="lb-res" id="lb-res"></div>
+    <form class="bform lb-save" id="lb-save" autocomplete="off" hidden>
+      <p><b>Read the whole label too?</b> Save it to Our safe brands.</p>
+      <input id="lb-item" class="search" placeholder="Product" aria-label="Product" maxlength="60" required>
+      <input id="lb-brand" class="search" placeholder="Brand" aria-label="Brand" maxlength="60" required>
+      <button class="act primary" type="submit">Save</button>
+    </form>
+    <button class="act" type="button" id="lb-again" data-lb="again" hidden>Check another</button>
+    <p class="footnote" id="lb-tip">On an iPhone, take a photo of the label, press and hold the words in the photo, copy them, and paste them here.</p>
+    <p class="footnote" id="lb-for"></p>
+  </div>
+</section>
 <div class="sheet-bg" id="ct-bg" hidden></div>
 <section class="sheet mpick" id="together" role="dialog" aria-modal="true" aria-labelledby="ct-title" tabindex="-1" hidden>
   <div class="mp-head"><h2 id="ct-title">Ready at the same time</h2><button class="mini" id="ct-close" type="button" aria-label="Close">✕</button></div>
@@ -614,6 +634,7 @@
 <script src="data/lighter.js"></script>
 <script src="data/recipe-info.js"></script>
 <script src="data/safety.js"></script>
+<script src="data/label-words.js"></script>
 <script src="data/shopping.js"></script>
 <script src="data/pantry.js"></script>
 <script src="data/prep.js"></script>
@@ -632,6 +653,7 @@
 <script src="app/detail.js"></script>
 <script src="app/holidays.js"></script>
 <script src="app/ai.js"></script>
+<script src="app/label.js"></script>
 <script src="app/together.js"></script>
 <script src="app/send.js"></script>
 <script src="app/main.js"></script>

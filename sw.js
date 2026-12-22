@@ -27,6 +27,7 @@ const ASSETS = [
   "./data/lighter.js",
   "./data/recipe-info.js",
   "./data/safety.js",
+  "./data/label-words.js",
   "./data/shopping.js",
   "./data/pantry.js",
   "./data/prep.js",
@@ -45,6 +46,7 @@ const ASSETS = [
   "./app/detail.js",
   "./app/holidays.js",
   "./app/ai.js",
+  "./app/label.js",
   "./app/together.js",
   "./app/send.js",
   "./app/main.js"

@@ -1,0 +1,223 @@
+/* Words that turn up on store labels but not in recipes, for the label checker (app/label.js).
+   data/safety.js stays the main list: this only adds to it, one entry per allergen id in ALLERGEN_CATALOG.
+     words   [name on the label, what it is]. Only names that really are that allergen. It reads "Albumen is egg white."
+     plain   names in the main list that need no explaining
+     gen     what to say about any other name in the main list (mayonnaise, pesto)
+     ok      phrases that look like the allergen on a label but aren't
+     stems   the names to look for in badly read or misspelled text ("M1LK", "S E S A M E", "almnds")
+     glue    names run together with no space ("soylecithin"), and glueOk the ones to leave alone
+   Names that only MIGHT be the allergen belong in LABEL_VAGUE, never here.
+   The text is made lowercase with plain letters (creme, jalapeno) before these are tried.
+   No lookbehind in here: older iPhones can't load a file that has one. */
+const LABEL_WORDS={
+  eggs:{plain:/egg|yolk/, gen:"usually made with egg",
+    words:[
+      [/\balbum[ei]ns?\b/i,"egg white"],
+      [/\bov(?:albumins?|omuc(?:oid|in)s?|otransferrins?|oglobulins?|ovitellins?|oinhibitors?)\b|\bconalbumins?\b|\bavidin\b/i,"an egg white protein"],
+      [/\blysozymes?\b|\b(?:e|ins)[ -]?1105\b|^\s*1105\s*$/i,"a preservative made from egg white"],
+      [/\blivetins?\b|\b(?:apo|lipo)?-?vitellins?\b|\bphosvitins?\b/i,"an egg yolk protein"],
+      [/\bsimplesse\b/i,"a fat replacer made from egg or milk"], [/\bcreme (?:brulee|anglaise|patissiere)\b|\bflan\b|\bpavlovas?\b|\bsouffles?\b|\begg ?wash\b/i,"made with egg"],
+      [/\bhuevos?\b|\boeufs?\b/i,"egg in another language"]],
+    ok:/\begg[- ]replacers?\b/gi,
+    stems:"egg eggs yolk yolks albumen albumin mayonnaise lysozyme",
+    glue:/^(?:whole|dried|liquid|frozen|fresh|powdered|pasteurized|pasteurised|hen)eggs?|^eggs?(?:white|yolk|powder|solid|albumen|noodle|wash|product|lecithin|protein)/},
+  dairy:{plain:/milk|cream|butter|cheese|dairy|yogh?urt/, gen:"usually made with milk",
+    words:[
+      [/\bdairy\b/i,"milk"],
+      [/\bwhey\b/i,"part of milk"],
+      [/\bcasein\w*|\bpara-?casein\w*|\brecaldent\b/i,"a milk protein"],
+      [/\blact(?:o|alb)\w*(?:globulin|albumin|ferrin)s?\b|\blactalbumins?\b|\blactalbumin phosphate\b/i,"a milk protein"],
+      [/\blactose\b|\blactulose\b/i,"milk sugar"],
+      [/\bghee\b/i,"butter with the solids taken out"],
+      [/\bmilk[- ]?(?:fat|solids?|powder|protein)s?\b|\bbutter ?(?:fat|oil|solids?)s?\b/i,"from milk"],
+      [/\bcurds?\b|\bkashk\b|\bkh?oya\b|\bkhoa\b|\bmawa\b|\bmalai\b|\blassi\b|\bdahi\b|\bfromage\b|\bcaciocavallo\b|\bgrana\b|\bemmental(?:er)?\b|\bedam\b|\blimburger\b|\bsherbets?\b|\blattes?\b/i,"made from milk"],
+      [/\bsimplesse\b/i,"a fat replacer made from egg or milk"],
+      [/\bcreme (?:brulee|anglaise|patissiere)\b|\bflan\b/i,"made with milk or cream"],
+      [/\blait\b|\bleche\b|\bsuero de leche\b|\bmantequilla\b|\bbeurre\b|\blactoserum\b/i,"milk or butter in another language"]],
+    ok:/\bmilk thistle\b|\bswiss (?:water|dark|made)\b|\b(?:mango|avocado|illipe|sal|kokum|cupuacu|murumuru|vegan) butter\b|\b(?:bean|tofu|soy(?:bean)?) curds?\b/gi,
+    stems:"milk whey casein caseinate cheese cheddar lactose butter buttermilk yogurt cream",
+    glue:/milk|cheese|whey|casein|lactose|butter(?:fat|oil|cream)|(?:salted|sweet|cultured|anhydrous)butter$|(?:sour|heavy|light|whipping|whipped)cream/,
+    glueOk:/(?:soy|soya|almond|oat|rice|coconut|cashew|hemp|flax|pea|nut)milk|milk(?:weed|thistle)/},
+  gluten:{plain:/wheat|gluten|flour|bread|\bbarley|\brye\b/, gen:"usually made with wheat or barley",
+    words:[
+      [/\bgluten\b|\bglutin\b/i,"wheat protein"],
+      [/\bsemolina\b|\bdurum\b|\bfarina\b|\bgraham\b|\batta\b|\bmaida\b|\bs[ou]o?ji\b|\brava\b|\bcouscous\b|\bbulgh?[ua]r\b|\bfreekeh\b|\bseitan\b|\bcracked wheat\b|\bwheat ?(?:germ|bran|starch|berr\w+)\b|\btriticum\b/i,"wheat"],
+      [/\bspelt\b|\bemmer\b|\beinkorn\b|\bfarro\b|\bkamut\b|\bkhorasan\b|\bdinkel\b/i,"a kind of wheat"],
+      [/\btriticale\b/i,"a mix of wheat and rye"],
+      [/\bmalt(?:ed|s)?\b|\bmaltextract\b/i,"usually made from barley"],
+      [/\bhordeum\b|\bhordein\b|\bscotch barley\b/i,"barley"], [/\bsecale\b|\bsecalin\b/i,"rye"],
+      [/\bgliadins?\b|\bglutenins?\b/i,"a wheat protein"],
+      [/\bwafers?\b|\bpastr(?:y|ies)\b|\bcrumbs?\b|\broux\b|\bbreadings?\b|\bbatter(?:ed)?\b|\bstrudel\b|\bcrepes?\b|\bpancakes?\b|\bwaffles?\b|\bbrownies?\b|\bmuffins?\b|\bpie crust\b/i,"usually made with wheat flour"],
+      [/\btrigo\b|\b(?:farine|amidon|gluten|germe|son) de ble\b|\borge\b|\bcebada\b|\bseigle\b|\bcenteno\b|\bweizen\w*/i,"wheat, barley or rye in another language"]],
+    ok:/\b(?:oat|pea|lentil|banana|lupine?|peanut|sesame|sunflower|hemp|flax(?:seed)?|bean|fava|mung bean|tiger ?nut|mustard|taro|carob|acorn|chestnut|hazelnut|walnut|guinea|yam|rice bran|flaxseed) flour\b|\b(?:rice|corn|sorghum) malt\b|\brice (?:cakes?|crackers?|noodles?|crumbs?)\b/gi,
+    stems:"wheat gluten barley flour semolina malt rye spelt",
+    glue:/wheat|gluten|barley|semolina|breadcrumb|\w{3}flour$|^flour(?!less|ish|ide)\w{3}|^malt(?:extract|syrup|vinegar|powder|flour)/,
+    glueOk:/buckwheat|glutenfree|(?:rice|corn|potato|tapioca|soy|soya|coconut|almond|oat|pea|cassava|chickpea|bean)flour/},
+  peanuts:{plain:/peanut|groundnut/, gen:"can mean peanuts too",
+    words:[
+      [/\barachis\b|\barachides?\b|\barachidyl\b|\bhypogaea\b|\bground[- ]nuts?\b|\bearth ?nuts?\b|\bmonkey nuts?\b|\bgoobers?\b/i,"another name for peanut"],
+      [/\bmandelonas?\b|\bbeer nuts?\b/i,"flavored peanuts"], [/\bnut ?meats?\b/i,"nuts, and that can mean peanuts"],
+      [/\bcacahu[ae]tes?\b|\bcacahouetes?\b|\berdnuss\w*|\bamendoim\b/i,"peanut in another language"]],
+    ok:/\b(?:kola|cola|shea|palm|betel|areca) nuts?\b|\bnuts? ?free facility\b/gi,
+    stems:"peanut peanuts groundnut", glue:/nutmeats?$/},
+  treenuts:{plain:/nut|almond|cashew|pecan|pistachio|macadamia|filbert/, gen:"usually made with tree nuts",
+    words:[
+      [/\bnut ?meats?\b|\btreenuts?\b/i,"nuts"],
+      [/\bpi[gn]nolias?\b|\bpin[iy]?ons?\b/i,"pine nuts"],
+      [/\bmarchpane\b|\bamandine\b|\bmandorl[ae]\b|\balmendras?\b|\bamandes?\b|\bprunus (?:dulcis|amygdalus)\b|\bamygdalus\b/i,"almond"],
+      [/\bjuglans\b|\bnuez de nogal\b|\bnoix de grenoble\b/i,"walnut"], [/\bcarya\b/i,"pecan or hickory"], [/\banacardi\w+\b|\bcajou\b/i,"cashew"],
+      [/\bcorylus\b|\bnoisettes?\b|\bcobnuts?\b|\bavellanas?\b|\bnocciol[ae]\b/i,"hazelnut"], [/\bpistacia\b|\bpistaches?\b|\bpistachos?\b/i,"pistachio"],
+      [/\bbertholletia\b/i,"Brazil nut"], [/\bmarrons?\b|\bcastanea\b|\bchinquapins?\b/i,"chestnut"], [/\bbeech ?nuts?\b|\bbutter ?nuts\b/i,"a tree nut"],
+      [/\bgianduia\b|\bnougatines?\b|\bturrone?\b|\bmarcipan\b/i,"candy made with nuts"], [/\bnuez\b(?! moscada)|\bnueces\b|\bnoix\b(?! de (?:coco|muscade))/i,"nuts in another language"]],
+    ok:/\b(?:kola|cola|shea|palm|betel|areca) nuts?\b/gi,
+    stems:"almond almonds walnut walnuts pecan pecans cashew cashews pistachio pistachios hazelnut hazelnuts macadamia",glue:/nutmeats?$/},
+  soy:{plain:/soy/, gen:"made from soybeans",
+    words:[
+      [/\bsoya? ?beans?\b|\bsoja\b|\bsojabohne\w*|\bglycine max\b/i,"soy"],
+      [/\btofu\b|\btempeh\b|\bnatto\b|\bmiso\b|\bedamame\b|\byuba\b|\bokara\b|\bkinako\b|\bsufu\b/i,"made from soybeans"],
+      [/\bt\.?v\.?p\b|\btextured (?:vegetable|soy|plant) protein\b/i,"usually made from soy"]],
+    ok:null, stems:"soy soya soybean soybeans tofu edamame", glue:/^soya?(?!lent)\w{3}|soybean/},
+  fish:{plain:/fish|salmon|tuna|\bcod\b|trout|anchov/, gen:"fish, or usually made with it",
+    words:[
+      [/\b(?!(?:shell|craw|cray|jelly|star|cuttle|gold|sel)fish)\w{0,12}fish(?:es|y|meal)?\b/i,"fish"],
+      [/\bisinglass\b|\bichthyocolla\b/i,"a gelatin made from fish"], [/\bsurimi\b|\bkamaboko\b|\bcrab ?stick\b/i,"made from fish"],
+      [/\banchov\w*|\bgarum\b|\bcolatura\b|\bboquerones\b/i,"fish"], [/\bbottarga\b|\bmasago\b|\btobiko\b|\bikura\b|\bcapelin\b|\btaramasalata\b/i,"fish eggs"], [/\bkatsuobushi\b|\bkatsuo\b/i,"dried fish flakes"],
+      [/\bpangasius\b|\bbasa\b|\bhoki\b|\bsaithe\b|\bwahoo\b|\bmarlin\b|\bpompano\b|\bsprats?\b|\bbrisling\b|\bsmelts?\b|\bsturgeon\b|\bcarp\b|\bpike\b|\bshark\b|\borange roughy\b|\bjohn dory\b|\bsaury\b|\bbloaters?\b|\bpilchards?\b|\balbacore\b|\bskipjack\b|\bmenhaden\b|\blutefisk\b|\bgravlax\b/i,"fish"],
+      [/\bmarine collagen\b|\bcod liver\b/i,"from fish"], [/\bpescados?\b|\bpoissons?\b|\batun\b|\bsaumon\b|\bbacalao\b|\bmorue\b/i,"fish in another language"]],
+    ok:/\bcape cod\b|\bsole (?:distributor|agent|importer|proprietor|purpose|responsib\w+|source|use)\b|\bswedish fish\b|\bpike (?:place|street|st)\b/gi,
+    stems:"fish salmon tuna anchovy anchovies tilapia sardine sardines", glue:/^fish(?:oil|sauce|gelatin|powder|protein|stock|collagen|extract)/},
+  shellfish:{plain:/shellfish|shrimp|crab|lobster|clam|oyster|scallop|prawn|mussel/, gen:"shellfish, or usually made with it",
+    words:[
+      [/\bcrustac\w+|\bmollus[ck]\w*/i,"shellfish"], [/\bchitosan\b|\bchitin\b/i,"usually made from shrimp or crab shells"],
+      [/\bbelac[ah]an\b|\bbelachan\b|\bterasi\b|\bbagoong\b|\bkapi\b/i,"shrimp paste"],
+      [/\bwhelks?\b|\bperiwinkles?\b|\bgeoducks?\b|\bquahogs?\b|\blimpets?\b|\bsea urchins?\b|\bcalamars?\b|\becrevisses?\b|\bgambas?\b|\bsquid ink\b/i,"shellfish"],
+      [/\bcamaron(?:es)?\b|\bmariscos\b|\bcrevettes?\b|\bcangrejos?\b|\blangostas?\b|\bhomard\b|\bcrabe\b|\balmejas?\b|\bostras?\b|\bmoules?\b|\bpalourdes?\b/i,"shellfish in another language"]],
+    ok:null, stems:"shellfish shrimp lobster crab oyster scallops prawns", glue:null},
+  sesame:{plain:/sesame/, gen:"usually made with sesame",
+    words:[
+      [/\bt[ae]h[ie]n[aei]h?\b/i,"ground sesame"], [/\bbenn?e(?: seeds?)?\b|\bgingell?[iy]\b|\bgingil[iy]\b|\bsim[- ]?sim\b|\bsesam(?:um|o|ol|olin|e)?\b|\bajonjoli\b/i,"another name for sesame"],
+      [/^\s*til\s*$|\btil (?:oil|seeds?|paste)\b|\btill? (?:oil|seeds?) \(/i,"another name for sesame"], [/\bhalvah?\b|\bhelva\b/i,"usually made with sesame"], [/\bneri goma\b|\bgomas[hi]+o\b/i,"sesame"]],
+    ok:null, stems:"sesame tahini tahina", glue:null},
+  peas:{plain:/\bpeas?\b/, gen:"often has peas in it",
+    words:[[/\bpisum\b|\bmarrowfat\b|\bpois\b(?! chiches?)|\bguisantes?\b|\bchicharos?\b/i,"another name for peas"]],
+    ok:/\bbutterfly pea(?: flowers?)?\b/gi, stems:null, glue:/^peas?(?:protein|starch|fib|flour|hull|powder|isolate)/},
+  coconut:{plain:/coconut/, gen:"usually made with coconut",
+    words:[
+      [/\bcopra\b/i,"dried coconut"], [/\bcocos nucifera\b|\bcocos\b|\bcoco[- ]nuts?\b|\bcocoanuts?\b|\bnata de coco\b|\bnoix de coco\b|\baceite de coco\b/i,"another name for coconut"],
+      [/\bmcts?\b|\bmedium[- ]chain triglycerides?\b/i,"an oil usually made from coconut"], [/\bcoco (?:oil|fat|sugar|milk|cream|water|butter|flour|nectar|aminos)\b/i,"from coconut"],
+      [/\bcocoates?\b|\bcocami\w+|\bcoco-?(?:glucoside|betaine|sulfate)\b/i,"made from coconut"]],
+    ok:null, stems:"coconut coconuts", glue:null},
+  sunflower:{plain:/sunflower/, gen:"made from sunflower",
+    words:[[/\bhelianthus\b|\bsun[- ]flowers?\b|\bgirasol\b|\btournesol\b|\bsonnenblumen\w*/i,"another name for sunflower"], [/\bsun ?seeds?\b/i,"made from sunflower"]],
+    ok:null, stems:"sunflower", glue:null},
+  berries:{plain:/berr/, gen:"a berry, or made from one",
+    words:[
+      [/\bfrag[ao]ria\b|\bfraises?\b|\bfresas?\b/i,"strawberry"], [/\bframboises?\b|\bframbuesas?\b|\brubus\b/i,"raspberry or blackberry"], [/\bvaccinium\b|\bmyrtilles?\b|\bbleuets?\b|\barandanos?\b|\bcanneberges?\b|\blingon\b/i,"blueberry or cranberry"],
+      [/\baronia\b/i,"chokeberry"], [/\bsambucus\b|\belderflowers?\b/i,"from the elderberry plant"], [/\bribes\b/i,"currant"]],
+    ok:null, stems:"strawberry strawberries blueberry blueberries raspberry raspberries blackberry blackberries cranberry cranberries berries", glue:null},
+  birch:{plain:/raw|unpeeled|uncooked|kiwi/, gen:"can bother people with a birch allergy when raw", words:[[/\bactinidia\b/i,"kiwi"]], ok:null, stems:"kiwi", glue:null},
+  mustard:{plain:/mustard/, gen:"made with mustard",
+    words:[[/\bsinapis\b|\bbrassica (?:juncea|nigra|alba)\b|\bmostarda\b|\bmostaza\b|\bmoutarde\b|\ballyl isothiocyanate\b/i,"another name for mustard"], [/\bhoney dijon\b|\bdijonnaise\b/i,"made with mustard"]],
+    ok:null, stems:"mustard dijon", glue:/mustard/},
+  corn:{plain:/corn|maize/, gen:"made from corn",
+    words:[
+      [/\bhfcs\b/i,"corn syrup"], [/\bzein\b/i,"corn protein"], [/\bzea mays\b|\bmaiz\b|\bmais\b|\bcom ?(?:starch|syrup|meal|flour|oil)\b|\bcorns?\b/i,"corn"],
+      [/\bhuitlacoche\b|\bnixtamal\w*|\bchicos\b|\bpozole\b|\bsamp\b|\bcornstarch\b/i,"made from corn"]],
+    ok:null, stems:"corn cornstarch maize cornmeal",
+    glue:/^corn(?:starch|syrup|flour|meal|oil|masa|gluten|fiber|fibre|solid|bran|sugar|sweetener|flake|dextrin)|^(?:sweet|yellow|white|whole|wholegrain|dent|modified)corn/},
+  allium:{plain:/garlic|onion/, gen:"in the garlic and onion family, or usually made with them",
+    words:[[/\ballium\b|\bajo\b|\bcebollas?\b|\boignons?\b|\bechalotes?\b|\bramsons?\b|\bcipollini\b|\baioli\b|\bgremolata\b/i,"garlic or onion, or made with them"]],
+    ok:null, stems:"garlic onion onions shallot shallots", glue:/garlic|onion/},
+  nightshade:{plain:/tomato|potato|pepper|chil[ie]/, gen:"made from tomatoes, potatoes or peppers",
+    words:[
+      [/\bcapsicums?\b|\bcapsaicin\b|\bcapsanthin\b|\baji\b|\bancho\b|\bcayennes?\b|\bpiri[- ]?piri\b|\bpaprikas?\b/i,"from peppers"],
+      [/\bgoji\b|\bwolfberr\w+|\bashwagandha\b|\bsolanum\b|\bphysalis\b|\bwithania\b/i,"in the nightshade family"],
+      [/\btomates?\b|\bpommes? de terre\b|\bpapas\b|\bpatatas?\b/i,"tomato or potato in another language"]],
+    ok:null, stems:"tomato tomatoes potato potatoes paprika cayenne jalapeno", glue:/tomato|^potato|paprika|jalapeno/},
+  citrus:{plain:/citrus|lemon|lime|orange|grapefruit|citric/, gen:"citrus, or usually made with it",
+    words:[
+      [/\bcitron\b|\bbergamot\b|\bneroli\b|\bpetitgrain\b|\bcalamansi\b|\bcalamondin\b|\bhesperidin\b|\bnaringin\b|\bd?-?limonene\b|\btangelos?\b|\bsudachi\b|\bugli\b/i,"citrus, or made from it"],
+      [/\blimon\b|\blimones\b|\bnaranjas?\b|\bpamplemousse\b|\btoronja\b/i,"citrus in another language"]],
+    ok:/\blemon ?(?:balm|verbena|thyme|myrtle|grass)\b|\b(?:treated|cooked|processed|prepared) with (?:water and |hydrated )?lime\b|\btraces? of lime\b|\bhydrated lime\b|\blime[- ]treated\b/gi,
+    stems:"lemon orange citrus citric", glue:/^(?:lemon|lime|orange|citrus|grapefruit)(?:juice|peel|zest|oil|extract|pulp|fib|powder|puree|concentrate)|citricacid/},
+  pork:{plain:/pork|ham|bacon|sausage/, gen:"pork, or usually made with it",
+    words:[
+      [/\bporcine\b|\bfat ?back\b|\bpork rinds?\b|\bhog casings?\b|\bcracklins?\b/i,"from pork"], [/\bjamon\b|\blardo\b|\bnduja\b|\bcoppa\b|\bbraunschweiger\b|\blinguica\b|\bliverwurst\b|\btocino\b/i,"pork, or usually made with it"],
+      [/\bcerdo\b|\bpuerco\b|\bporc\b|\bsaindoux\b|\bmanteca de cerdo\b/i,"pork in another language"]],
+    ok:null, stems:"pork bacon sausage", glue:/^(?:pork|bacon)\w{3}/},
+  beef:{plain:/beef|lamb|veal|steak/, gen:"beef or lamb, or usually made with it",
+    words:[[/\bbovine\b|\boleo ?(?:stock|stearin)\b|\bcalf\b|\bcattle\b|\bovine\b/i,"from beef or lamb"], [/\bbiltong\b|\bboeuf\b|\bagneau\b|\bcarne de res\b|\bcordero\b|\bgyro meat\b/i,"beef or lamb"]],
+    ok:null, stems:"beef lamb", glue:/^beef\w{3}/},
+  cilantro:{plain:/cilantro/, gen:"cilantro, or usually made with it",
+    words:[[/\bchinese parsley\b|\bdhania (?:leaf|leaves)\b/i,"another name for cilantro"]], ok:null, stems:"cilantro", glue:/cilantro/}
+};
+
+/* Vague words that can hide an allergen: the "Ask the maker" list.
+   [test, name to show, allergen ids it can hide (null = any, even the person's own words), why, source]
+   source: a test for the words that say what it's made from ("soy lecithin", "vegetable oil (canola)"), so there's nothing left to ask.
+   Without one, a bracket that lists what's inside answers the question. */
+const LB_OILS=/\b(?:canola|rapeseed|soy|soya|soybean|palm|corn|maize|olive|safflower|sunflower|cottonseed|peanut|coconut|avocado|rice bran|grape ?seed|sesame)\b/i;
+const LABEL_VAGUE=[
+  [/\b(?:natural|artificial|added|other)(?: (?:and|&|or) (?:natural|artificial))?(?: \w+)? flavou?r(?:ings?|s|ants?)?\b|\bflavou?ring?s?\b|^\s*flavou?rs?\s*$|\baromas?\b/i,"natural flavors",null,"Flavors can be made from almost anything."],
+  [/\bspices?\b|\bseasonings?\b|\bspice (?:extract|blend|mix)\w*|\bcurry powder\b|\bgaram masala\b|\bchill?i powder\b|\bfive[- ]spice\b|\bmarinade\b|\bspice rub\b/i,"spices and seasoning",null,"Spices don't have to be named one by one."],
+  [/\bherbs?\b/i,"herbs",["cilantro"],"The label doesn't say which herbs."],
+  [/\bvegetable (?:oils?|fats?|shortening)\b|\bshortening\b|\b(?:frying|cooking|high[- ]oleic|plant|edible) oils?\b|^\s*oils?\s*$/i,"vegetable oil",["sunflower","coconut","soy","corn","peanuts","sesame","treenuts"],"The label doesn't say which oil. Blends often use sunflower, soybean, corn or coconut oil.",LB_OILS],
+  [/\bmargarine\b|\bbuttery spread\b|\bnon-?dairy creamer\b|\bcreamer\b/i,"margarine or creamer",["sunflower","coconut","soy","dairy","corn","peas"],"These are often made with coconut, sunflower or soybean oil, and some have milk in them."],
+  [/\blecithins?\b|\be ?322i?\b/i,"lecithin",["soy","sunflower","eggs"],"Lecithin is made from soy, sunflower or egg, and the label doesn't say which.",/\b(?:soy|soya|soja|soybeans?|sunflower|egg|canola|rapeseed)\b/i],
+  [/\bemulsifiers?\b/i,"emulsifier",["soy","sunflower","eggs"],"The label doesn't say what it's made from. Many are lecithin from soy, sunflower or egg."],
+  [/\bmodified (?:food |vegetable )?starch\b|\b(?:food|vegetable|thickening) starch\b|^\s*starch\s*$|\bmalto ?dextrins?\b|\bdextrins?\b/i,"starch or dextrin",["gluten","corn","nightshade"],"These are usually made from corn, and can be made from wheat or potato.",/\b(?:corn|maize|wheat|potato|tapioca|cassava|rice|arrowroot|pea)\b/i],
+  [/\bbroths?\b|\bstocks?\b|\bbouillons?\b|\bsoup base\b|\bconsomme\b|\bdemi-?glace\b|\bau jus\b|\bgravy\b|\bfumet\b/i,"broth or stock",["beef","pork","fish","shellfish","allium","nightshade","peas","dairy","gluten","soy","sunflower","mustard"],"Broth is often made with onion, garlic and added oils or flavors."],
+  [/\bhydroly[sz]ed (?:vegetable|plant) proteins?\b|\b(?:vegetable|plant|textured vegetable) proteins?\b|\bprotein (?:isolate|blend|concentrate)s?\b|\bhvp\b|\bvegetable (?:gum|fib(?:er|re))\b/i,"plant protein",["soy","gluten","corn","peas","peanuts"],"The label doesn't say which plant. Pea, soy, wheat and corn are the common ones.",/\b(?:soy|soya|soybeans?|wheat|corn|peas?|rice|canola|potato|milk|whey|pumpkin|hemp|faba|fava|mung|chickpea|egg)\b/i],
+  [/\bgelatine?\b|\be ?441\b|\bcollagen\b|\banimal (?:fats?|shortening|proteins?)\b|\bmeat extract\b|\bcasings?\b/i,"gelatin or animal fat",["pork","beef","fish"],"This can come from pork, beef or fish.",/\b(?:pork|porcine|beef|bovine|fish|marine|chicken|cellulose|vegetable)\b/i],
+  [/\b(?:mono-?(?: ?(?:and|&) ?)?-?di-?|mono|di)glycerides?\b|\bglycerine?\b|\bmagnesium stearate\b|\bstearic acid\b/i,"glycerides, glycerin and stearates",["pork","beef"],"These can be made from animal fat or from plants.",/\b(?:vegetable|palm|soy|canola|plant)\b/i],
+  [/\brennet\b|\banimal enzymes?\b/i,"rennet",["beef"],"Rennet often comes from calves.",/\b(?:vegetable|microbial|vegetarian)\b/i],
+  [/\b(?:natural|added|fruit|vegetable) colou?r(?:ings?|s)?\b|\bfruit (?:and|&|or) vegetable juices?\b|\bvegetable juices?\b|\banthocyanins?\b|\bcolou?red with (?:fruit|vegetable)\w*/i,"natural colors",["berries","nightshade","citrus"],"Red and purple colors are often made from berries, and orange ones from paprika.",/\b(?:beet|carrot|annatto|turmeric|spirulina|cabbage|caramel)\b/i],
+  [/\bfruit (?:juices?|purees?|concentrates?|pulp|blend|flavou?rs?|fillings?|preserves|pieces|powders?|extracts?)\b|\b(?:mixed|dried|other|tropical) fruits?\b|^\s*(?:fruits?|jam|jelly|preserves)\s*$|\bjuice concentrates?\b/i,"fruit with no name",["berries","citrus","birch"],"The label doesn't say which fruit.",/\b(?:monk|jack|apples?|grapes?|pears?|pineapples?|mango(?:es)?|bananas?|peach(?:es)?|cherr(?:y|ies)|lemons?|oranges?|cranberr\w+|passion ?fruit|papaya|dates?|figs?|carrots?|beets?|limes?)\b/i],
+  [/^\s*(?:mixed |assorted |other |toasted |multi ?)?seeds?(?: (?:mix|blend))?\s*$|\bmulti-?(?:grain|seed)s?\b/i,"seeds",["sesame","sunflower","mustard"],"The label doesn't say which seeds."],
+  [/\btocopherols?\b/i,"tocopherols",["soy","sunflower"],"This is vitamin E, and it's often made from soybean or sunflower oil.",/\b(?:soy|soybean|sunflower)\b/i],
+  [/\bomega[- ]?3s?\b|\bdha\b|\bepa\b/i,"omega-3",["fish"],"Omega-3 oil can come from fish, algae or flax.",/\b(?:alga[el]|algal|flax\w*|chia|fish)\b/i],
+  [/\bglucosamine\b/i,"glucosamine",["shellfish"],"Most glucosamine is made from shellfish shells."],
+  [/\bsoya? sauce\b|\bteriyaki\b|\bshoyu\b|\btamari\b|\bponzu\b/i,"soy sauce",["sesame"],"Some soy-based sauces are made with sesame."],
+  [/\boats?\b|\boat(?:meal| ?bran| ?flour| ?fib(?:er|re))\b/i,"oats",["gluten"],"Oats are often grown and packed with wheat. Look for certified gluten-free oats."],
+  [/\byeast extract\b|\bbrewer'?s yeast\b|\bautoly[sz]ed yeast\b/i,"yeast extract",["gluten"],"Some yeast is left over from brewing beer with barley."],
+  [/\bbaking powder\b|\b(?:powdered|confectioner'?s'?|icing) sugar\b|\bdextrose\b|\bglucose(?:[- ]fructose)?\b|\bfructose\b|\bsorbitol\b|\berythritol\b|\bmaltitol\b|\bxylitol\b|\bxanthan(?: gum)?\b|\bcitric acid\b|\bcaramel colou?r\w*|\blactic acid\b|\bascorbic acid\b|\bstarch\b|\bmaltose\b|\binvert sugar\b|\bcereal\b/i,"sugars, starches and acids often made from corn",["corn"],"In the US these are usually made from corn.",/\b(?:wheat|potato|tapioca|cassava|rice|arrowroot|pea|corn)\b/i],
+  [/\bcitrates?\b|\bpectins?\b/i,"citrates and pectin",["citrus"],"These are often made from citrus or citric acid.",/\bapple\b/i],
+  [/\blycopene\b/i,"lycopene",["nightshade"],"This red color is often made from tomatoes."],
+  [/\blupine?s?\b|\blupini?\b/i,"lupin",["peanuts"],"Lupin is related to peanuts, and some people with a peanut allergy react to it."],
+  [/\b(?:kola|cola|shea) nuts?\b|\bginkgo nuts?\b/i,"kola or shea nut",["treenuts","peanuts"],"It isn't usually counted as a tree nut, but ask your allergist."],
+  [/\bchana\b|\bbesan\b|\bgram flour\b|\baquafaba\b|\bd(?:h)?als?\b|\bpulses?\b|\blegumes?\b|\bfaba beans?\b|\bfava\b/i,"legumes close to peas",["peas"],"Chickpeas, lentils and other pulses are close relatives of peas."],
+  [/\bbutterfly pea\b/i,"butterfly pea flower",["peas"],"It's a flower, not a garden pea, but it's in the same family."],
+  [/\begg[- ]replacers?\b/i,"egg replacer",["eggs","peas"],"Most have no egg, but some use pea protein, and a few use egg white."],
+  [/\bnougat\b|\bmarshmallows?\b|\bicing\b|\bfrosting\b|\bfondant\b|\bglaze\b|\bbatter\b|\bbreadings?\b|\bsurimi\b|\bimitation crab\b|\bnoodles?\b|\bpasta\b|\bmacaroni\b|\b(?:waffle|pancake)s?\b/i,"foods often made with egg",["eggs"],"Some kinds have egg in them."],
+  [/\bgrana padano\b|\bparmesan\b|\bprovolone\b|\basiago\b/i,"aged cheese",["eggs"],"Some aged cheeses are made with egg lysozyme."],
+  [/\bwines?\b(?! vinegar)/i,"wine",["eggs","fish","dairy"],"Some wines are cleared with egg white, milk protein or isinglass, which comes from fish."],
+  [/\bcaramels?\b(?! colou?r)|\bnougat\b|\bchocolate\b(?! liquor)|\btoffee\b|\bfudge\b|\bcremes?\b/i,"chocolate, caramel or toffee",["dairy"],"These often have milk in them, and dark chocolate is often made on the same lines as milk chocolate."],
+  [/\bsurimi\b|\bimitation crab\b/i,"surimi",["shellfish"],"It's made from fish, and often has crab or shrimp in it."],
+  [/\bcurrants\b/i,"currants",["berries"],"These may be small raisins or real currants, which are berries."],
+  [/\bacerola\b|\bjuniper\b|\bsuperfruits?\b/i,"acerola or juniper",["berries"],"It isn't a true berry, but ask your allergist."],
+  [/\bapples?\b(?! (?:juice|cider|vinegar|sauce|butter|pectin|fib|puree|flavou?r|powder|cider vinegar))|\bpears?\b(?! juice)|\bpeach(?:es)?\b(?! (?:juice|flavou?r))|\bcherr(?:y|ies)\b(?! (?:juice|flavou?r|tomato|pepper))|\b(?:plums?|nectarines?|apricots?)\b(?! juice)/i,"apple, pear or stone fruit",["birch"],"Fresh or dried without cooking, these can bother people with a birch pollen allergy.",/\b(?:cooked|baked|canned|stewed)\b/i],
+  [/\bpalm sugar\b|\bcoco\b|\bcapr(?:ylic|ic)\b.*triglycerides?|\bvegetable fats?\b/i,"palm sugar, coco or triglycerides",["coconut"],"These are sometimes made from coconut."],
+  [/\bjerusalem artichokes?\b|\bsunchokes?\b/i,"sunchoke",["sunflower"],"Sunchokes are a kind of sunflower."],
+  [/\bcoriander\b|\bcoriandrum\b|\bchutney\b|\bsalsa\b|\bchimichurri\b|\bguacamole\b/i,"coriander or salsa",["cilantro"],"It can mean fresh cilantro. Dried ground coriander seed tastes different."],
+  [/\bcurry\b|\bpickles?\b|\bpickled\b|\brelish\b|\bvinaigrette\b|\bsalad dressing\b|\bmayonnaise\b|\bketchup\b|\bb(?:ar)?b(?:e|q)\w* sauce\b|\bworcest\w+/i,"sauces and pickles",["mustard"],"These are often made with mustard."]
+];
+
+/* Other names for foods people often type in themselves. The key is the word they typed, one of it, in lowercase. */
+const LABEL_ALIAS={
+  msg:/\bmsg\b|\bglutamates?\b|\be ?621\b/i, "monosodium glutamate":/\bmsg\b|\bglutamates?\b|\be ?621\b/i,
+  sulfite:/\bsul(?:f|ph)it\w+|\bsul(?:f|ph)ur dioxide\b|\b(?:meta)?bisul\w+|\be ?22[0-8]\b/i, sulphite:/\bsul(?:f|ph)it\w+|\bsul(?:f|ph)ur dioxide\b|\b(?:meta)?bisul\w+|\be ?22[0-8]\b/i,
+  lupin:/\blupin\w*/i, lupine:/\blupin\w*/i, celery:/\bceler(?:y|iac)\b|\bapium\b/i,
+  chickpea:/\bchick[- ]?peas?\b|\bgarbanzos?\b|\bbesan\b|\bgram flour\b|\bchana\b|\bhummus\b|\baquafaba\b/i, garbanzo:/\bchick[- ]?peas?\b|\bgarbanzos?\b|\bbesan\b|\bgram flour\b|\bchana\b|\bhummus\b|\baquafaba\b/i,
+  lentil:/\blentils?\b|\bdh?al\b|\bmasoor\b/i, avocado:/\bavocados?\b|\bguacamole\b|\bpersea\b/i, cinnamon:/\bcinnamon\b|\bcassia\b|\bcinnamomum\b|\bcanela\b/i,
+  banana:/\bbananas?\b|\bplantains?\b|\bmusa\b/i, gelatin:/\bgelatine?\b|\be ?441\b/i, oat:/\boat\w*|\bavena\b|\bgranola\b|\bmuesli\b/i, buckwheat:/\bbuckwheat\b|\bkasha\b|\bsoba\b|\bfagopyrum\b/i,
+  mushroom:/\bmushrooms?\b|\bshiitakes?\b|\bporcini\b|\bportobellos?\b|\bcremini\b|\bmycoprotein\b/i, flax:/\bflax\w*|\blinseed\b|\blinum\b/i, honey:/\bhoney\b|\bmiel\b/i,
+  "red 40":/\bred (?:no ?|# ?|dye )?40\b|\ballura red\b|\be ?129\b/i, "yellow 5":/\byellow (?:no ?|# ?)?5\b|\btartrazine\b|\be ?102\b/i, "yellow 6":/\byellow (?:no ?|# ?)?6\b|\bsunset yellow\b|\be ?110\b/i, "blue 1":/\bblue (?:no ?|# ?)?1\b|\bbrilliant blue\b|\be ?133\b/i,
+  "food dye":/\b(?:red|yellow|blue|green) (?:no ?|# ?)?(?:40|3|5|6|1|2)\b|\bartificial colou?r\w*|\btartrazine\b|\ballura\b/i, "food coloring":/\b(?:red|yellow|blue|green) (?:no ?|# ?)?(?:40|3|5|6|1|2)\b|\bcolou?r(?:s|ing|ings)?\b|\btartrazine\b/i,
+  carmine:/\bcarmine\b|\bcochineal\b|\bnatural red 4\b|\be ?120\b/i, annatto:/\bannatto\b|\bachiote\b|\bnorbixin\b|\bbixin\b/i, carrageenan:/\bcarrageenan\b|\birish moss\b|\be ?407a?\b/i,
+  aspartame:/\baspartame\b|\bphenylalanine\b|\bphenylketonurics\b|\be ?951\b/i, sucralose:/\bsucralose\b|\bsplenda\b|\be ?955\b/i, stevia:/\bstevi\w+|\breb(?:audioside)? [am]\b/i,
+  caffeine:/\bcaffeine\b|\bcoffee\b|\bguarana\b|\b(?:green|black) tea\b|\byerba mate\b|\bespresso\b/i, chocolate:/\bchocolate\b|\bcocoa\b|\bcacao\b/i, cocoa:/\bchocolate\b|\bcocoa\b|\bcacao\b/i,
+  almond:/almonds?|\bmarzipan\b|\bfrangipane\b|\borgeat\b|\bamarett[oi]\b|\bprunus (?:dulcis|amygdalus)\b/i, hazelnut:/hazelnuts?|\bfilberts?\b|\bnoisettes?\b|\bpraline\b|\bgianduj?i?a\b|\bcorylus\b/i, cashew:/cashews?|\banacardium\b/i, walnut:/walnuts?|\bjuglans\b/i,
+  tomato:/\btomat\w+|\bketchup\b|\bmarinara\b|\bpassata\b|\bsalsa\b|\blycopene\b/i, potato:/\bpotato\w*/i, garlic:/\bgarlic\w*|\ballium sativum\b|\baioli\b/i, onion:/\bonions?\b|\ballium cepa\b|\bshallots?\b/i, chili:/\bchill?i\w*|\bchiles?\b|\bcapsicums?\b|\bcayenne\b|\bjalapenos?\b|\bpaprika\b/i,
+  shrimp:/shrimps?|\bprawns?\b|\bcamaron\w*/i, anchovy:/\banchov\w+|\bfish sauce\b|\bworcest\w+|\bgarum\b/i, chicken:/\bchicken\b|\bpoultry\b|\bschmaltz\b/i, fenugreek:/\bfenugreek\b|\bmethi\b|\btrigonella\b/i, pineapple:/\bpineapples?\b|\bbromelain\b/i, papaya:/\bpapayas?\b|\bpapain\b/i,
+  casein:/\bcasein\w*/i, mango:/\bmango(?:es|s)?\b|\bmangifera\b|\bamchu?u?r\b/i, strawberry:/strawberr\w+|\bfraises?\b|\bfresas?\b|\bfragaria\b/i
+};

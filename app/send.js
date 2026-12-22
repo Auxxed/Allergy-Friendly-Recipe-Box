@@ -72,7 +72,7 @@ function unpackOwn(a){
   return {id:a[0],kind:OWN_KINDS.includes(a[2])?a[2]:"dinner",title,icon:oneEmoji(line(a[3],OWN_MAX.ico))||"🍽️",time:line(a[4],OWN_MAX.time)||"30 min",base,yield:`${base} serving${base===1?"":"s"}`,
     calories:num(a[6],0,3000),protein:num(a[7],0,300),servNote:"1 serving",desc:line(a[8],OWN_MAX.desc),ings,steps,notes:str(a[11],OWN_MAX.notes).split(/\n/).map(x=>x.trim()).filter(Boolean).slice(0,40)};
 }
-// what a recipe says, however it was typed, so the same one is recognised on both phones
+// what a recipe says, however it was typed, so the same one is recognized on both phones
 const ownSig=c=>JSON.stringify(packOwn(unpackOwn(packOwn(c))||c).slice(1));
 const sigHash=s=>{ let h=5381; for(let i=0;i<s.length;i++) h=(h*33^s.charCodeAt(i))>>>0; return h.toString(36); };
 // "s=1.…" -> {w,l,x,r,past,gone} with only what checks out, or {err}

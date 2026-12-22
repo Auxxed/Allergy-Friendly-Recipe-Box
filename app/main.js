@@ -34,7 +34,7 @@ function navStart(was){
 /* the sheets that slide up (Decide, Chef Tools, Add a recipe, Kitchen AI, Add a meal, Use anything up?). Each gets a
    history entry while it's open, so the phone's back button closes the sheet instead of leaving the page or the app.
    The keyboard stays inside an open sheet, and goes back to the button that opened it. */
-const SHEETS={usedup:()=>closeUsedUp(),mealpick:()=>closePick(),"ai-sheet":()=>closeAIChat(),"add-sheet":()=>closeAddSheet(),"decide-sheet":()=>closeDecider(),"cheat-sheet":()=>closeCheat(),together:()=>closeTogether(),sendsheet:()=>closeSend()};
+const SHEETS={usedup:()=>closeUsedUp(),mealpick:()=>closePick(),"ai-sheet":()=>closeAIChat(),"add-sheet":()=>closeAddSheet(),"decide-sheet":()=>closeDecider(),"cheat-sheet":()=>closeCheat(),together:()=>closeTogether(),sendsheet:()=>closeSend(),"label-sheet":()=>closeLabel()};
 const SHEET_STOPS="button,input,select,textarea,a[href]";
 function trapSheet(e,box){
   const f=[...box.querySelectorAll(SHEET_STOPS)].filter(x=>!x.disabled&&x.getClientRects().length), at=document.activeElement; if(!f.length) return;
@@ -654,6 +654,7 @@ document.addEventListener("keydown",e=>{
   { const m=document.getElementById("d-menu"); if(e.key==="Escape"&&m&&!m.hidden){ m.hidden=true; const b=document.getElementById("d-more"); b.setAttribute("aria-expanded","false"); b.focus(); return; } }
   { const cs=document.getElementById("cheat-sheet"); if(e.key==="Escape"&&cs&&!cs.hidden){ closeCheat(); return; } }
   { const ds=document.getElementById("decide-sheet"); if(e.key==="Escape"&&ds&&!ds.hidden){ closeDecider(); return; } }
+  { const ls=document.getElementById("label-sheet"); if(e.key==="Escape"&&ls&&!ls.hidden){ closeLabel(); return; } }
   if(e.key==="Escape"&&!document.getElementById("looks").hidden){ showLooks(false); document.getElementById("look-open").focus(); return; }
   if(e.key==="Tab"&&!e.defaultPrevented){ const s=openSheet(); if(s&&!mp) trapSheet(e,s); return; }
   if(view!=="cook"||openSheet()||e.target.closest("input,textarea,select,button")) return;
