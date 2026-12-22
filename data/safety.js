@@ -4,7 +4,7 @@ Answer the question about the recipe below in plain text: 2 to 6 short sentences
 If asked to make a recipe lighter, give 3 to 5 specific swaps that keep it safe for their allergies and keep enough protein to stay filling, then a rough calories and protein per serving after the swaps, starting from the estimate given with the recipe.`;
 
 /* Universal customizable allergen catalog:
-   - def: true  -> enabled in the box's default starter profile (matches all 307 built-in recipes)
+   - def: true  -> enabled in the box's default starter profile (matches the built-in recipes)
    - def: false -> one-tap extra allergens/avoids anyone can turn on (Milk/Dairy, Wheat/Gluten, Soy, Corn, Mustard, etc.)
    - re / okRe  -> ingredient scanner for filtering recipes, recipe warnings, and custom/imported recipe audits
    - chef       -> English, Español & Kreyòl Chef Card lines
@@ -13,8 +13,8 @@ If asked to make a recipe lighter, give 3 to 5 specific swaps that keep it safe 
 const ALLERGEN_CATALOG=[
   {
     id:"eggs",name:"Eggs",group:"top",def:true,
-    re:/\beggs?\b|\byolks?\b|egg whites?|mayo(nnaise)?|meringue|aioli/i,
-    okRe:/eggplant|egg-free/i,
+    re:/\beggs?\b|\byolks?\b|egg whites?|\begg ?nogs?\b|mayo(nnaise)?|miracle whip|meringue|aioli|hollandaise|b[eé]arnaise|tarta?re? sauce|r[eé]moulade|caesar (salad )?(dressing|kit)|ranch dressing|thousand island|\bcustards?\b|lemon curd|royal icing|marshmallow (fluff|cr[eè]me)|(nilla|vanilla) wafers?|\bbrioches?\b|\bchallahs?\b|hawaiian (sweet )?(rolls?|buns?|bread)|lady ?fingers|(sponge|angel food) cake|quiche|frittata|\bfresh (pasta|fettuccine|linguine|tagliatelle|pappardelle|ravioli|tortellini)|egg lysozyme/i,
+    okRe:/eggplants?|egg-free|custard (powder|apples?)|ranch dressing (mix|powder|packet|seasoning)/i,
     chef:{en:"Eggs",es:"Huevos",ht:"Ze"},
     h:"Fresh pasta and egg noodles. Breads, buns, tortillas and baked goods. Mayonnaise, ranch, Caesar and other creamy dressings. Meatballs, meatloaf and breaded or battered foods. Custard-style ice cream and some marshmallows. Grana Padano and some other aged cheeses (made with egg lysozyme).",
     s:"Milk and flour for crumb coatings. Soured milk (milk plus lemon juice) for fluffy pancakes and cakes. Milk-soaked breadcrumbs to hold meatballs and meatloaf together. Flour or cornstarch to thicken sauces and fillings. Ripe banana in banana bread. Skip boxed egg replacers if avoiding pea protein.",
@@ -22,8 +22,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"dairy",name:"Milk / Dairy",group:"top",def:false,
-    re:/\b(milk|butter|buttermilk|cream|cheese|cheddar|mozzarella|parmesan|parmigiano|pecorino|provolone|ricotta|feta|gouda|gruy[eè]re|brie|swiss cheese|monterey jack|american cheese|cotija|queso|yogurt|sour cream|cream cheese|half[- ]and[- ]half|heavy cream|whipping cream|condensed milk|evaporated milk|ghee|whey|casein|mascarpone|paneer|ice cream)\b/i,
-    okRe:/dairy-free|milk-free|butter-free|butternut|peanut butter|almond butter|sunflower butter|apple butter|cocoa butter|oat milk|soy milk|almond milk|coconut milk|coconut cream|cream of tartar/i,
+    re:/\b(milk|milkshake|butter|buttercream|butterscotch|buttermilk|cream|creamer|cheeses?|cheesecake|cheddar|colby|mozzarella|burrata|bocconcini|parmesan|parmigiano|grana padano|pecorino|romano cheese|asiago|manchego|provolone|ricotta|feta|halloumi|gouda|havarti|m[uü]e?nster|gruy[eè]re|brie|camembert|gorgonzola|roquefort|stilton|swiss|monterey(?! bay)|pepper[- ]?jack|neufch[aâ]tel|velveeta|cheez whiz|boursin|cotija|queso|yogh?urts?|kefir|labneh|skyr|quark|tzatziki|raita|cr[eè]me fra[iî]che|half[- ](?:and|&|n)[- ]half|ghee|whey|caseinate|casein|mascarpone|paneer|ice cream|gelato|custard|caramel sauce|caramels|dulce de leche|cajeta|b[eé]chamel|alfredo|white chocolate|nutella|whipped topping|cool whip|ranch|ranch-style|caesar (?:salad )?(?:dressing|kit)|pesto|burger sauce|egg-free mayo(?:nnaise)?)\b/i,
+    okRe:/dairy-free|milk-free|butter-free|butternut|\b(peanut|almond|cashew|pecan|walnut|hazelnut|pistachio|nut|soynut|seed|sun|sunflower|sunflower seed|apple|pumpkin|cocoa|shea) butter|\bbutter (lettuce|beans?)\b|\bbread[- ](and|&|n)[- ]butter (pickles?|chips)|\b(oat|soy|almond|coconut|cashew|rice|hemp|flax|pea|macadamia|hazelnut|pistachio|nut)[- ]?milk|coconut cream|cream of (tartar|coconut|wheat|rice)|cream[- ]style corn|cream (soda|sherry)|\bswiss (chard|steak)|\bnon-?dairy (milk|butter|yogurt|sour cream|cream cheese|cheese|ice cream|heavy cream|whipping cream)|custard (powder|apples?)/i,
     chef:{en:"Milk and all dairy (butter, cheese, cream, yogurt, whey, casein)",es:"Leche y todos los lácteos (mantequilla, queso, crema, yogur, suero de leche)",ht:"Lèt ak tout pwodui lèt (bè, fwomaj, krèm, yogout)"},
     h:"Butter, ghee, cheese, cream, yogurt, sour cream, buttermilk, whey and casein. Baked goods, mashed potatoes, cream soups, sauces, chocolate, caramel, and many restaurant rolls or steaks finished with butter.",
     s:"Olive or canola oil, dairy-free butter/spreads (check label for coconut/sunflower if avoiding those), oat or soy milk (if safe for your profile), broth, and nutritional yeast for cheesy flavor.",
@@ -31,8 +31,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"gluten",name:"Wheat / Gluten",group:"top",def:false,
-    re:/\b(wheat|flour|bread|buns?|rolls?|pasta|spaghetti(?! squash)|fettuccine|penne|rigatoni|macaroni|elbows|rotini|linguine|ziti|ditalini|orzo|lasagna|noodles?|ramen|udon|breadcrumbs?|panko|crackers?|graham crackers?|pretzels?|tortillas?|pitas?|flatbreads?|naan|biscuits?|croutons?|couscous|barley|rye|semolina|seitan|soy sauce|teriyaki|cake mix|pie crust|pizza dough|puff pastry|wonton|dumpling wrapper|shortbread|oreos?)\b/i,
-    okRe:/gluten-free|wheat-free|rice flour|corn flour|almond flour|rice noodles?|glass noodles?|corn tortillas?|tamari|pasta water/i,
+    re:/\b(wheat|flour|breads?|breaded|cornbread|breadsticks?|toast|baguettes?|ciabatta|sourdough|focaccia|brioches?|challahs?|bagels?|croissants?|english muffins?|buns?|rolls?|pasta|spaghetti(?! squash)|fettuccine|tagliatelle|pappardelle|linguine|angel hair|vermicelli|fideos?|penne|rigatoni|macaroni|elbows|rotini|fusilli|farfalle|bow ?ties?|cavatappi|orecchiette|ziti|ditalini|orzo|manicotti|cannelloni|tortellini|ravioli|gnocchi|lasagna|noodles?|ramen|udon|soba|lo mein|chow mein|breadcrumbs?|panko|crackers?|graham crackers?|pretzels?|tortillas?|pitas?|flatbreads?|naan|biscuits?|croutons?|stuffing mix|couscous|barley|rye|spelt|farro|bulgur|tabbouleh|freekeh|kamut|durum|farina|semolina|seitan|malt|malted|beer|ales?|lager|stout|matzoh?|phyllo|filo|soy sauce|soya sauce|shoyu|ponzu|hoisin|teriyaki|cake mix|pancake mix|brownie mix|bisquick|pie crusts?|pie shells?|pizza dough|puff pastry|wonton|dumpling wrappers?|cookies?|shortbread|oreos?|doughnuts?|donuts?|corn ?flakes|rice krispies|crisp(?:y|ed)? rice(?: cereal)?|cream of (?:mushroom|chicken|celery|onion)|caesar (?:salad )?(?:dressing|kit))\b/i,
+    okRe:/gluten-free|wheat-free|\b(rice|corn|almond|coconut|chickpea|garbanzo|besan|tapioca|potato|cassava|buckwheat|sorghum|millet|quinoa|teff|amaranth|arrowroot|soy|plantain|masa) flour|\b(rice|glass|cellophane|bean thread|mung bean|zucchini|kelp|shirataki|konjac|sweet potato|hearts of palm)( (vermicelli|ramen|stick))? noodles?|\brice (vermicelli|pasta|penne|spaghetti|macaroni|ramen|sticks)|\b(chickpea|lentil|corn) (pasta|penne|spaghetti|rotini|macaroni|elbows|fusilli)|(corn|cassava) tortillas?|tortilla chips|tamari|(pasta|spaghetti) (water|sauce)|\b(ginger|root|birch) (beer|ale)|\bbread[- ](and|&|n)[- ]butter (pickles?|chips)/i,
     chef:{en:"Wheat and gluten (flour, bread, pasta, soy sauce, barley, rye)",es:"Trigo y gluten (harina, pan, pasta, salsa de soya, cebada, centeno)",ht:"Ble ak gluten (farin, pen, pasta, sòs soya)"},
     h:"All-purpose flour, bread, buns, pasta, breadcrumbs, panko, crackers, flour tortillas, standard soy sauce, beer, malt vinegar, gravies thickened with flour, and many spice packets or bouillons.",
     s:"Rice, potatoes, corn tortillas, rice noodles, certified gluten-free oats, cornstarch for thickening, gluten-free tamari instead of regular soy sauce, and 1:1 gluten-free flour blends.",
@@ -40,8 +40,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"peanuts",name:"Peanuts",group:"top",def:true,
-    re:/peanut|groundnut/i,
-    okRe:/peanut-free/i,
+    re:/peanut|groundnut|\bnuts?\b|trail mix|\bsatay\b|\bmole (sauce|paste)|nutter butter|reese'?s/i,
+    okRe:/peanut-free|\b(pine|brazil|tree|macadamia|hickory|corn|grape|soy|tiger)[- ]?nuts?\b/i,
     chef:{en:"Peanuts, including peanut oil and peanut butter",es:"Cacahuates / maní (incluido aceite y mantequilla de maní)",ht:"Pistach (enkli lwil pistach ak manba)"},
     h:"Peanut butter, peanut oil (common in restaurant fryers), Thai and Vietnamese sauces, African stews, chili, mole, baked goods, granola bars, candy, and shared factory lines.",
     s:"Olive or canola oil for frying and cooking, safe seed/bean dips if tolerated, and homemade sauces so every ingredient is verified.",
@@ -49,8 +49,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"treenuts",name:"Tree nuts",group:"top",def:true,
-    re:/almond|walnut|pecan|cashew|pistachio|hazelnut|macadamia|pine nut|brazil nut|praline|nutella|marzipan|frangelico|amaretto/i,
-    okRe:/nut-free|tree-nut-free|butternut|nutmeg|doughnut|donut/i,
+    re:/\bnuts?\b|almond|walnut|pecan|cashew|pistachio|hazelnut|filbert|macadamia|chestnut|pine nut|pignoli|brazil nut|\bpesto\b|praline|nutella|gianduja|marzipan|frangipane|nougat|baklava|macar(on|oon)s?\b|frangelico|amarett[oi]|disaronno|nocino|orgeat|trail mix/i,
+    okRe:/nut-free|tree-nut-free|butternut|nutmeg|doughnut|donut|water chestnuts?|\b(corn|grape|soy)[- ]?nuts?\b/i,
     chef:{en:"All tree nuts (almonds, walnuts, pecans, cashews, pistachios, hazelnuts, pine nuts)",es:"Todos los frutos secos / nueces de árbol (almendras, nueces, pacanas, anacardos, pistachos, avellanas, piñones)",ht:"Tout kalite nwa (zanmann, nwa, kajou, pistache vèt, nwazèt)"},
     h:"Pesto (pine nuts), almond milk and almond flour, chocolate-hazelnut spreads, bakery items, granola, chocolate bars and chips (shared lines), mole, curries thickened with cashews, and nut liqueurs.",
     s:"Plain unseasoned breadcrumbs, nut-free chocolate, dairy or oat milk, cream or pureed vegetables to thicken curries, and nut-free herb sauces.",
@@ -58,7 +58,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"soy",name:"Soy",group:"top",def:false,
-    re:/\b(soy|tofu|edamame|miso|tempeh|tamari|teriyaki|soybean)\b/i,
+    re:/\b(soy|soya|tofu|bean curd|edamame|miso|tempeh|natto|tamari|shoyu|ponzu|hoisin|teriyaki|soybeans?|gochujang|doenjang|liquid aminos|black bean (?:garlic )?(?:sauce|paste)|tvp|textured vegetable protein|caesar (?:salad )?(?:dressing|kit))\b/i,
     okRe:/soy-free/i,
     chef:{en:"Soy, including soy sauce, tofu, edamame, miso and soybean oil",es:"Soya / soja (incluida salsa de soya, tofu, edamame, miso y aceite de soya)",ht:"Soya (enkli sòs soya, tofou, miso ak lwil soya)"},
     h:"Soy sauce, tamari, teriyaki, tofu, edamame, miso, tempeh, vegetable/soybean oil, soy lecithin in chocolate and baked goods, canned tuna, and many packaged snacks or marinades.",
@@ -67,8 +67,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"fish",name:"Fish",group:"top",def:true,
-    re:/\bfish\b|anchov|bass\b|salmon|tuna|cod\b|tilapia|halibut|snapper|herring|sardine|mackerel|trout|catfish|worcestershire/i,
-    okRe:/fish-free|anchovy-free/i,
+    re:/\bfish\b|(white|sword|monk|cat|cod|salt|blue|king|stock|rock)fish\b|anchov|bass\b|salmon|tuna|cod\b|bacala|tilapia|halibut|snapper|herring|sardine|mackerel|trout|haddock|pollock|\bmahi\b|grouper|flounder|\bsole\b|\bperch\b|walleye|\bhake\b|\bwhiting\b|branzino|\bbream\b|arctic char|turbot|barramundi|swai\b|\beels?\b|unagi|\blox\b|\bkippers?\b|caviar|\broe\b|bonito|dashi|surimi|imitation crab|crab sticks?|seafood|worcest|worchest|nam pla|nuoc mam|caesar (salad )?(dressing|kit)|puttanesca|tapenade|kimchi/i,
+    okRe:/fish-free|anchovy-free|seafood seasoning/i,
     chef:{en:"All fish, including fish sauce, anchovies and Worcestershire",es:"Todo tipo de pescado, incluida salsa de pescado, anchoas y salsa inglesa",ht:"Tout kalite pwason, enkli sòs pwason ak anchwa"},
     h:"Fish sauce and traditional Worcestershire sauce (anchovies). Caesar dressing. Seafood stock. Restaurant fryers and grills shared with fish.",
     s:"Chicken, pork, beef or plant proteins. Use anchovy-free/vegan Worcestershire or savory soy sauce + vinegar for umami.",
@@ -76,8 +76,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"shellfish",name:"Shellfish",group:"top",def:true,
-    re:/shrimp|prawn|crab|lobster|clam|oyster|scallop|squid|mussel|crawfish|crayfish|conch|calamari/i,
-    okRe:/shellfish-free|oyster mushroom/i,
+    re:/shellfish|seafood|shrimp|prawn|crab|lobster|langoustine|langostino|\bscampi\b|clam|oyster|\bscallops?\b|squid|octopus|cuttlefish|mussel|cockles?\b|abalone|escargot|\bsnails?\b|crawfish|crayfish|\bkrill\b|\bconch\b|\blambi\b|calamari|kimchi/i,
+    okRe:/shellfish-free|oyster mushrooms?|oyster crackers?|vegetarian (mushroom )?oyster (flavou?red )?sauce|crab ?apples?|seafood seasoning/i,
     chef:{en:"All shellfish (shrimp, crab, lobster, clams, mussels, oysters, scallops, squid)",es:"Mariscos y moluscos (camarones, cangrejo, langosta, almejas, mejillones, ostras, vieiras, calamar)",ht:"Tout fwidmè ak krustase (kribich, krab, woma, lanbi, moule, kalma)"},
     h:"Shrimp, crab, lobster and imitation crab. Clams, oysters, scallops and squid (which US labels don't always have to bold). Oyster sauce, shrimp paste, seafood stock, and shared restaurant fryers or grills.",
     s:"Plain meats, poultry and vegetables, with mushroom-based or clean-label sauces instead of oyster sauce.",
@@ -85,7 +85,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"sesame",name:"Sesame",group:"top",def:true,
-    re:/sesame|tahini|halva|furikake|hummus/i,
+    re:/sesame|tahin[ia]|halva|furikake|hummus|za['’]?atar|everything (but the )?bagel|dukkah|gomas[ih]o|\bbenne\b|baba gh?an|hoisin|togarashi|\bmole (sauce|paste)/i,
     okRe:/sesame-free/i,
     chef:{en:"Sesame: oil, seeds, tahini and hummus",es:"Sésamo / ajonjolí: aceite, semillas, tahini y hummus",ht:"Sezam: lwil, grenn, tahini ak hummus"},
     h:"Sesame oil, tahini and hummus. Seeded buns, bagels and flatbreads. Stir-fry sauces, marinades and some soy sauces. Crackers, spice blends and some breads.",
@@ -94,8 +94,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"peas",name:"Peas & pea protein",group:"more",def:true,
-    re:/\bpeas?\b|pea protein|split pea|snow pea|snap pea/i,
-    okRe:/pea-free|black-eyed peas?|chickpeas?/i,
+    re:/\bpeas?\b|pea protein|split pea|snow pea|snap pea|\bpeapods?\b|gandules|petits? pois|mixed (vegetables|veggies)|\bbeyond (meat|beef|burgers?|sausage)/i,
+    okRe:/pea-free|black[- ]?eyed?[- ]peas?|chick[- ]?peas?/i,
     chef:{en:"Peas, including green peas, split peas and pea protein",es:"Guisantes / chícharos (incluida proteína de guisante)",ht:"Pwa vèt / pwa frans (green peas), enkli pwoteyin pwa vèt"},
     h:"Pea protein in boxed egg replacers, plant-based milks and meat alternatives, protein bars, and some pastas and snacks. Split peas, snap peas, snow peas, and frozen mixed vegetables. (Note: regular beans and green beans are different; double-check lentils and chickpeas.)",
     s:"Broccoli, corn, green beans, potatoes, bell peppers and regular beans if tolerated.",
@@ -103,7 +103,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"coconut",name:"Coconut",group:"more",def:true,
-    re:/coconut|\bmct\b/i,
+    re:/coconut|\bmct\b|cool whip|whipped topping|\bmalibu\b|pi[ñn]a colada|coco lopez|macaroons?\b|\bkremas\b/i,
     okRe:/coconut-free/i,
     chef:{en:"Coconut, including coconut oil, milk, cream and aminos",es:"Coco, incluido aceite, leche, crema y aminos de coco",ht:"Kokoye, enkli lwil kokoye ak lèt kokoye"},
     h:"Coconut oil, coconut milk and cream, coconut aminos, shredded coconut, and MCT oil. Some margarines, vegan butters, whipped toppings, baked goods, granola, popcorn, chocolates and curries.",
@@ -112,7 +112,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"sunflower",name:"Sunflower",group:"more",def:true,
-    re:/sunflower/i,
+    re:/sunflower|\bsun ?butter\b/i,
     okRe:/sunflower-free/i,
     chef:{en:"Sunflower: oil, seeds, butter and lecithin",es:"Girasol: aceite, semillas, mantequilla y lecitina",ht:"Tounèsòl (sunflower): lwil, grenn ak lesitin"},
     h:"Sunflower oil, including in \"vegetable oil\" blends, chips and taco shells. Sunflower lecithin (an emulsifier in chocolate, chocolate chips and some breads). Sunflower seeds and butter in multigrain bread, granola and bars.",
@@ -121,8 +121,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"berries",name:"Berries",group:"more",def:true,
-    re:/strawberr|blueberr|raspberr|blackberr|cranberr|boysenberr|elderberr|acai|açaí|\bberr(y|ies)\b/i,
-    okRe:/berry-free/i,
+    re:/strawberr|blueberr|raspberr|blackberr|cranberr|boysenberr|elderberr|acai|açaí|berr(y|ies)\b|craisin|\bcassis\b|chambord|sloe gin|\b(red|black|white) ?currants?\b|currant (jelly|jam|preserves)/i,
+    okRe:/berry-free|\bwheat ?berr(y|ies)\b/i,
     chef:{en:"Berries of any kind (strawberries, blueberries, raspberries, blackberries, cranberries)",es:"Bayas / frutos rojos (fresas, arándanos, frambuesas, moras)",ht:"Tout kalite bè (frèz, mirtiy, franbwaz, bè)"},
     h:"Cranberry sauce. Jams and jellies, fruit snacks, yogurts, cereals, granola bars, muffins, smoothies, and berry-flavored syrups, liqueurs and drinks. Allspice is a dried berry spice — double-check first.",
     s:"Banana, citrus, mango, pineapple, and cooked peeled apple.",
@@ -130,8 +130,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"birch",name:"Raw apples/stone fruit (birch)",group:"more",def:true,
-    re:/\braw\s+(apples?|pears?|peaches?|cherries|plums?)|\bkiwi\b/i,
-    okRe:/birch-safe/i,
+    re:/\b(raw|unpeeled|uncooked)\s+(\w+\s+)?(apples?|pears?|peach(es)?|cherr(y|ies)|plums?|nectarines?|apricots?)\b|\b(apples?|pears?|peach(es)?|plums?|nectarines?|apricots?|cherries)\b[^;]*\b(unpeeled|raw|skin[- ]on)\b|\bkiwi(s|fruits?)?\b/i,
+    okRe:/birch-safe|\bnot raw\b|\bno raw\b/i,
     chef:{en:"Raw apples, pears, peaches, cherries, plums and kiwi (peeled & cooked is fine)",es:"Manzanas, peras, duraznos, cerezas, ciruelas y kiwi crudos (pelados y cocidos están bien)",ht:"Pòm, pwa (pears), pèch, seriz ak kiwi ki kri (lè yo kwit, yo pa gen pwoblèm)"},
     h:"Oral allergy cross-reaction with birch pollen: raw apples, pears, cherries, peaches, plums and kiwi (as well as raw hazelnuts and almonds) can make the mouth itch or tingle.",
     s:"Heat usually breaks down the trigger, so peel and cook apples, pears or peaches completely soft — or choose citrus, banana, mango or pineapple.",
@@ -139,7 +139,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"mustard",name:"Mustard",group:"more",def:false,
-    re:/\bmustard\b|\bdijon\b/i,
+    re:/\bmustards?\b|\bdijon\b|\bpiccalilli\b/i,
     okRe:/mustard-free/i,
     chef:{en:"Mustard (yellow, Dijon, whole grain, mustard seed/powder)",es:"Mostaza (amarilla, Dijon, en grano o en polvo)",ht:"Moutad (tout kalite moutad ak grenn moutad)"},
     h:"Yellow and Dijon mustard, salad dressings, mayonnaise, barbecue sauce, marinades, pickles, curry powder, chili powder, sausages, hot dogs, and ketchup under \"spices\" or \"natural flavors.\"",
@@ -148,7 +148,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"corn",name:"Corn",group:"more",def:false,
-    re:/\b(corn|cornmeal|cornstarch|masa harina|grits|polenta|popcorn|hominy|tortilla chips)\b/i,
+    re:/\b(corn|sweetcorn|corn ?meal|corn ?starch|corn ?flour|corn ?flakes|cornbread|masa|masa harina|masarepa|maize|grits|polenta|popcorn|hominy|tortilla chips|taco shells?|tostadas?|tamales?)\b/i,
     okRe:/corn-free|peppercorn|corned beef/i,
     chef:{en:"Corn, including cornstarch, cornmeal, masa, grits and corn syrup",es:"Maíz, incluidos maicena (fécula de maíz), harina de maíz, masa y jarabe de maíz",ht:"Mayi (enkli farin mayi, lanmidon mayi ak siwo mayi)"},
     h:"Cornstarch, cornmeal, masa harina, grits, polenta, corn tortillas and chips, corn oil, baking powder (often uses cornstarch), powdered sugar, and high-fructose corn syrup.",
@@ -157,7 +157,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"allium",name:"Garlic & Onion",group:"more",def:false,
-    re:/\b(garlic|onions?|shallots?|scallions?|green onions?|chives?|leeks?)\b/i,
+    re:/\b(garlic|onions?|shallots?|scallions?|green onions?|chives?|leeks?|ramps|adobo|saz[oó]n|taco seasoning|epis|pikliz|ti malice|pico de gallo|ranch|ranch-style|pesto|burger sauce|bbq sauce|barbecue sauce|marinara|caesar (?:salad )?(?:dressing|kit))\b/i,
     okRe:/garlic-free|onion-free/i,
     chef:{en:"Garlic, onions, shallots, scallions, chives and leeks",es:"Ajo, cebolla, chalote, cebollín y puerro",ht:"Lay, zonyon, echalòt, siv ak pwaro"},
     h:"Fresh, powdered or granulated garlic and onion; spice blends (adobo, sazón, Italian, Cajun, chili powder); store-bought broths, marinara, salsa, ketchup, BBQ sauce, and marinades.",
@@ -166,7 +166,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"nightshade",name:"Nightshades",group:"more",def:false,
-    re:/\b(tomato(es)?|marinara|ketchup|salsa|potato(es)?|bell peppers?|jalape[ñn]o|serrano|habanero|poblano|chipotle|chili|chile|paprika|cayenne|red pepper flakes|eggplant|gochugaru|gochujang)\b/i,
+    re:/\b(tomato(es)?|tomatillos?|passata|marinara|ketchup|salsa|pico de gallo|enchilada sauce|pizza sauce|burger sauce|bbq sauce|barbecue sauce|potato(es)?|russets?|hash browns?|tater tots?|french fries|gnocchi|(?:bell|sweet|hot|red|green|yellow|orange|chile|chili|banana|cherry|cubanelle|scotch bonnet) peppers?|peppers|jalape[ñn]os?|serranos?|habaneros?|poblanos?|scotch bonnets?|chipotles?|anchos?|guajillos?|chill?i(?:e?s)?|chiles?|pimi?entos?|piment[oó]n|pepperoncini|paprika|cayenne|red pepper flakes|hot sauce|sriracha|tabasco|harissa|taco seasoning|cajun seasoning|epis|pikliz|ti malice|eggplants?|aubergines?|gochugaru|gochujang)\b/i,
     okRe:/sweet potato(es)?|black pepper|white pepper|peppercorn|nightshade-free/i,
     chef:{en:"Nightshades (tomatoes, white potatoes, bell/chile peppers, paprika, cayenne, eggplant)",es:"Solanáceas (tomate, papa blanca, pimientos, chiles, pimentón/paprika, cayena, berenjena)",ht:"Tomat, pòmdetè, piman dous/pike, paprika ak berejèn"},
     h:"Tomatoes, tomato paste, marinara, ketchup, salsa, white potatoes, bell peppers, hot peppers, paprika, cayenne, chili powder, hot sauce, and eggplant.",
@@ -175,8 +175,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"citrus",name:"Citrus",group:"more",def:false,
-    re:/\b(lemons?|limes?|oranges?|grapefruits?|tangerines?|clementines?|yuzu|citric acid)\b/i,
-    okRe:/citrus-free/i,
+    re:/\b(citrus|lemons?|lemonade|limes?|limeade|oranges?|grapefruits?|tangerines?|clementines?|mandarins?|satsumas?|pomelos?|kumquats?|yuzu|ponzu|marmalade|limoncello|triple sec|cointreau|grand marnier|citric acid|epis|pikliz|ti malice|ranch-style|burger sauce|caesar (?:salad )?(?:dressing|kit)|pesto|egg-free mayo(?:nnaise)?)\b/i,
+    okRe:/citrus-free|\borange (bell |sweet )?(peppers?|food colou?ring|potato(es)?)/i,
     chef:{en:"Citrus fruits (lemon, lime, orange, grapefruit, tangerine)",es:"Cítricos (limón, lima, naranja, toronja, mandarina)",ht:"Sitwon, zoranj, chadèk ak tout fwi sitris"},
     h:"Fresh juice and zest, marinades, salad dressings, cocktails, lemon-pepper seasoning, and citric acid in canned goods and drinks.",
     s:"Apple cider vinegar, white wine vinegar, rice vinegar, or sumac/tamarind (if otherwise safe) for bright acidity.",
@@ -184,8 +184,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"pork",name:"Pork",group:"more",def:false,
-    re:/\b(pork|bacon|ham\b|sausage|pepperoni|salami|pancetta|prosciutto|lard|andouille|carnitas|pernil|griot|chorizo|guanciale)\b/i,
-    okRe:/turkey bacon|turkey sausage|chicken sausage|beef sausage|pork-free/i,
+    re:/\b(pork|bacon|hams?|sausages?|hot dogs?|bratwursts?|kielbasa|pepperoni|salami|soppressata|mortadella|capicola|pancetta|prosciutto|speck|lard|lardons?|andouille|carnitas|pernil|griot|chorizo|guanciale|chicharr[oó]n(?:es)?|baby back ribs|spare ?ribs)\b/i,
+    okRe:/\b(turkey|chicken|beef|vegetarian)\s+((smoked|breakfast|italian|sweet|mild|hot|spicy|apple|andouille|ground|sliced)\s+){0,2}(bacon|hams?|sausages?|hot dogs?|bratwursts?|kielbasa|pepperoni|salami|andouille|chorizo)\b|\bhot dog (buns?|rolls?)|pork-free/i,
     chef:{en:"Pork and pork products (bacon, ham, pork sausage, lard)",es:"Cerdo / puerco (tocino, jamón, salchicha de cerdo, manteca)",ht:"Vyann kochon (bekonn, janbon, sosis kochon)"},
     h:"Bacon, ham, pork chops/shoulder/tenderloin, pepperoni, salami, andouille, traditional sausages, lard in some tortillas or refried beans, and gelatin in some marshmallows.",
     s:"Chicken, turkey, beef, turkey bacon, chicken/beef sausage, and olive or canola oil.",
@@ -193,8 +193,8 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"beef",name:"Beef & Lamb",group:"more",def:false,
-    re:/\b(beef|steak|sirloin|rib[- ]?eye|brisket|chuck|flank|skirt steak|t-bone|porterhouse|filet mignon|oxtail|veal|lamb|short ribs?)\b/i,
-    okRe:/beef-free/i,
+    re:/\b(beef|steaks?|sirloin|rib[- ]?eyes?|brisket|chuck|flank|skirt steak|t-bone|porterhouse|filet mignon|prime rib|tri[- ]tip|oxtails?|veal|lamb|mutton|short ribs?|stew meat|pastrami|bresaola|hamburger|burger patt(?:y|ies)|tallow|suet)\b/i,
+    okRe:/beef-free|\b(pork|ham|tuna|salmon|swordfish|turkey|cauliflower|cabbage) steaks?|\bsteak (seasoning|sauce|fries|rub)|\bhamburger (buns?|rolls?|pickles?|dill)|\b(turkey|chicken|veggie|vegetable|black bean) burger patt(y|ies)/i,
     chef:{en:"Beef, veal and lamb (including beef broth)",es:"Carne de res, ternera y cordero (incluido caldo de res)",ht:"Vyann bèf ak mouton (enkli bouyon bèf)"},
     h:"Ground beef, steaks, roasts, beef broth/bouillon, lamb, and beef-based sausages or gravies.",
     s:"Chicken, ground turkey, pork (if eaten), beans, mushrooms, and chicken or vegetable broth.",
@@ -202,7 +202,7 @@ const ALLERGEN_CATALOG=[
   },
   {
     id:"cilantro",name:"Fresh cilantro",group:"more",def:true,
-    re:/\bcilantro\b/i,
+    re:/\bcilantro\b|\b(fresh|chopped) coriander\b|\bcoriander (leaf|leaves|sprigs?|stems?|stalks?)\b|\bcoriander,? (\w+ly )?chopped|\b(bunch|handful|sprigs?) (of )?coriander\b|pico de gallo/i,
     okRe:/cilantro-free/i,
     chef:{en:"Fresh cilantro (avoid — please leave off even as garnish)",es:"Cilantro fresco (por favor omitir, incluso como adorno)",ht:"Silantro fre (tanpri pa mete l menm kòm dekorasyon)"},
     h:"Salsas, guacamole, tacos, curries, pho, banh mi, chimichurri, and garnishes on Mexican, Thai, Vietnamese and Indian dishes.",
@@ -224,8 +224,8 @@ const FREE_CLEARS={
   peanut:["peanuts"],peanuts:["peanuts"],nut:["peanuts","treenuts"],nuts:["peanuts","treenuts"],"tree-nut":["treenuts"],"tree-nuts":["treenuts"],treenut:["treenuts"],
   soy:["soy"],
   fish:["fish"],anchovy:["fish"],
-  shellfish:["shellfish"],
-  sesame:["sesame"],
+  shellfish:["shellfish"],seafood:["fish","shellfish"],
+  sesame:["sesame"],tahini:["sesame"],
   pea:["peas"],peas:["peas"],
   coconut:["coconut"],
   sunflower:["sunflower"],
@@ -237,21 +237,52 @@ const FREE_CLEARS={
   nightshade:["nightshade"],
   citrus:["citrus"],
   pork:["pork"],
-  beef:["beef"]
+  beef:["beef"],
+  // not "-free" words, but they promise the same thing
+  eggless:["eggs"],
+  vegan:["eggs","dairy","fish","shellfish","pork","beef"],"plant-based":["eggs","dairy","fish","shellfish","pork","beef"]
 };
 const FREE_STOP=/^(?:and|or|with|plus|in|on|over|for|of|from|topped|served|without|w\/)$/i;
+const FREE_WORD="(?:[a-z]+(?:-[a-z]+)?-free|vegan|plant-based|eggless)";
 function escAllergenRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+// People type "gluten free flour", "tree nut-free" and "egg- and dairy-free". Write them all the "gluten-free" way first.
+// "free-range" and "free range" are about hens, not allergens.
+function tidyFree(s){
+  return s.replace(/\bplant based\b/gi,"plant-based")
+    .replace(/\btree nuts?(?=[- ]free\b)/gi,"tree-nut").replace(/\bpine nuts?(?=[- ]free\b)/gi,"pine-nut")
+    .replace(/\b([a-z]+(?:-nut)?) free\b(?!-| (?:range|run|roam))/gi,(m,w)=>FREE_CLEARS[w.toLowerCase()]?w+"-free":m)
+    .replace(/\b([a-z]+)-(?=(?:\s*(?:,|and|&|or)\s*(?:and\s+)?[a-z]+-)*\s*(?:,|and|&|or)\s*(?:and\s+)?[a-z]+(?:-[a-z]+)?-free\b)/gi,(m,w)=>FREE_CLEARS[w.toLowerCase()]?w+"-free":m);
+}
+// The qualifier came after its food, so take that one food off the end of the text: back to the last comma, "and", "or" or "with".
+// "mayo and buns (egg-free)" clears only the buns. "soy sauce (low sodium, sesame-free)" clears the soy sauce.
+const FREE_TAIL=new RegExp("(?:[\\s,(\\[:&–—-]|\\b(?:and|our|certified|check(?: the)? labels?)\\b|\\b"+FREE_WORD+")*$","i");
+const PLAIN_NOTE=/^\s*(?:low|reduced|less|lite|light|full|no added|plain|unseasoned|organic|large|small|softened|melted|chopped|sliced|divided|optional|store-bought|homemade)\b/i;
+function clearBefore(text,re){
+  const at=text.match(FREE_TAIL).index;
+  let head=text.slice(0,at), tail=text.slice(at);
+  for(let k=0;k<3;k++){
+    const from=Math.max(...[...",;()[]–—"].map(c=>head.lastIndexOf(c)))+1, seg=head.slice(from), w=seg.split(/(\s+)/);
+    let i=w.length;
+    while(i>0&&!FREE_STOP.test(w[i-1])&&w[i-1]!=="&") i--;
+    const food=w.slice(i).join("");
+    if(re.test(food)) return head.slice(0,from)+w.slice(0,i).join("")+tail;
+    // Nothing to clear in this bit. Look past a note like "low sodium," or an opening bracket, but no further.
+    if(i>0||!from||!(head[from-1]==="("||head[from-1]==="["||PLAIN_NOTE.test(food))) break;
+    tail=head.slice(from-1)+tail; head=head.slice(0,from-1);
+  }
+  return text;
+}
 function clearedText(name,allergen){
-  const src=String(name||"");
+  const src=tidyFree(String(name||""));
   let out="", last=0;
-  for(const m of src.matchAll(/\b([a-z]+(?:-[a-z]+)?)-free\b/gi)){
+  for(const m of src.matchAll(new RegExp("\\b"+FREE_WORD+"(?![a-z-])","gi"))){
     if(m.index<last) continue;
     out+=src.slice(last,m.index);
-    const ids=FREE_CLEARS[m[1].toLowerCase()]||[];
+    const ids=FREE_CLEARS[m[0].toLowerCase().replace(/-free$/,"")]||[];
     if(!allergen||!ids.includes(allergen.id)){ out+=m[0]; last=m.index+m[0].length; continue; }
     const rest=src.slice(m.index+m[0].length);
     // Sibling qualifiers right after this one ("gluten-free, dairy-free bread") still modify the same product.
-    const chain=rest.match(/^(?:(?:\s*,\s*|\s+and\s+|\s+)[a-z]+(?:-[a-z]+)?-free\b)*/i);
+    const chain=rest.match(new RegExp("^(?:(?:\\s*,\\s*|\\s+(?:and|&)\\s+|\\s+)"+FREE_WORD+"(?![a-z-]))*","i"));
     const chainLen=chain?chain[0].length:0, after=rest.slice(chainLen);
     const lead=after.match(/^\s*[a-z0-9][a-z0-9'’:-]*(?:\s+[a-z0-9][a-z0-9'’:-]*){0,3}/i);
     let skip=0;
@@ -265,23 +296,35 @@ function clearedText(name,allergen){
         if(eaten) skip=chainLen+eaten[0].length;
       }
     }
+    // Written after the food: "mayo (egg-free)" or "soy sauce, sesame-free". Nothing else may follow it.
+    if(!skip&&/^(?:\s+(?:recipe|version|kind|brand))?\s*(?:$|[,;()\]])/i.test(after)) out=clearBefore(out,allergen.re);
     last=m.index+m[0].length+skip;
   }
   out+=src.slice(last);
+  if(allergen){
+    // "buns, no sesame seeds" and "made without egg" name the food to say it isn't there.
+    // Only the very next word counts: "no-stir peanut butter" and "no salt peanuts" are still peanuts.
+    const re=new RegExp("(?:"+allergen.re.source+")","i");
+    out=out.replace(/\b(?:no|without|free of|free from)\s+(?:any\s+|added\s+)?(?=[a-z])/gi,(m,at,all)=>{ const hit=all.slice(at+m.length).match(re); return hit&&hit.index===0?"\u0000":m; });
+    if(out.includes("\u0000")) out=out.split("\u0000").map((part,i)=>i?part.replace(re," "):part).join(" ");
+  }
   if(allergen&&allergen.okRe){
     const re=allergen.okRe.global?allergen.okRe:new RegExp(allergen.okRe.source,allergen.okRe.flags+"g");
     out=out.replace(re," ");
   }
   return out;
 }
+// Some soy-based sauces are made with sesame, so the line has to say sesame-free about that sauce, not about the noodles next to it.
+const SOY_SAUCE={id:"sesame",re:/\b(soya?|teriyaki) sauce\b|\bshoyu\b|\btamari\b|\bponzu\b/i};
 function ingredientAllergenHits(name,allergens){
   const list=Array.isArray(allergens)?allergens:[];
-  const label=String(name||""), hits=[];
-  if(list.some(a=>a.id==="sesame")&&/\bsoy sauce\b/i.test(label)&&!/sesame-free/i.test(label)){
+  const label=String(name||""), tidy=tidyFree(label), hits=[];
+  if(SOY_SAUCE.re.test(tidy)&&list.some(a=>a.id==="sesame")&&SOY_SAUCE.re.test(clearedText(label,SOY_SAUCE))&&!/\b(no|without) sesame\b/i.test(label)){
     const ses=list.find(a=>a.id==="sesame");
     hits.push({id:"sesame",name:ses.name||"Sesame",ing:label,reason:"must specify sesame-free soy sauce"});
   }
-  for(const a of list) if(a&&a.re&&a.re.test(clearedText(label,a))) hits.push({id:a.id,name:a.name,ing:label,reason:a.name});
+  // clearing only ever takes words away, so most names can stop at the first test
+  for(const a of list) if(a&&a.re&&a.re.test(tidy)&&a.re.test(clearedText(label,a))) hits.push({id:a.id,name:a.name,ing:label,reason:a.name});
   return hits;
 }
 
