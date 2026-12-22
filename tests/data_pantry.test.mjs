@@ -68,3 +68,33 @@ test("no table keeps a recipe that is gone", () => {
   for (const d of app.TG_DISHES) if (!ids.has(d[0])) bad.push(`TG_DISHES: ${d[0]}`);
   assert.deepEqual(bad, []);
 });
+
+// Fix: 23 cooked dishes said 4–5 days (tamales 5–7), while the box's own kitchen tip and the USDA say 3–4.
+// Epis said 2 weeks and pesto 5 days; food made of raw garlic and oil gets 4 days in the fridge.
+test("cooked meals and garlic in oil get safe fridge times", () => {
+  const days = s => Math.max(0, ...[...String(s || "").matchAll(/(\d+)(?:[–-](\d+))?\s*(day|week|month)/g)].map(x => (+x[2] || +x[1]) * { day: 1, week: 7, month: 30 }[x[3]]));
+  const sweet = new Set(["dessert", "celebrate", "drink", "cocktail"]), bad = [];
+  // bacon baked into muffins is cured and cooked dry: 4–5 days
+  const cooked = /\b(chicken|beef|pork|turkey|lamb|sausage|ham|steaks?|beans|rice|pasta|spaghetti|ziti|potatoes)\b/i;
+  for (const r of app.RECIPES) {
+    const p = app.PREP[r.id]; if (!p || sweet.has(r.kind) || ["sauce", "basic"].includes(r.kind)) continue;
+    if (r.ings.some(g => cooked.test(g[3].replace(/\([^)]*\)/g, "")) && g[2] !== "tsp") && days(p[1]) > 4) bad.push(`${r.id}: ${p[1]}`);
+  }
+  assert.deepEqual(bad, []);
+  for (const id of ["haitian-epis", "nut-free-pesto"]) assert.ok(days(app.PREP[id][1]) <= 4, id);
+  // a dressing made with our mayo doesn't outlast the mayo
+  assert.ok(days(app.PREP["caesar-dressing"][1]) <= days(app.PREP["milk-mayo"][1]));
+});
+
+test("the pantry and the recipe agree on how long homemade things keep", () => {
+  const days = s => { const m = /(\d+)(?:[–-](\d+))?\s*(day|week)/.exec(s || ""); return m ? (+m[2] || +m[1]) * (m[3] === "week" ? 7 : 1) : 0; };
+  for (const [name, id] of Object.entries(app.MAKE_ID)) {
+    const shelf = app.SHELF[app.homeKey(name) || name], p = app.PREP[id];
+    if (shelf && p && p[1]) assert.ok(shelf <= days(p[1]), `${name}: the pantry says ${shelf} days, the recipe says ${p[1]}`);
+  }
+});
+
+test("a counter time isn't shown as a fridge time", () => {
+  const bad = Object.entries(app.PREP).filter(([, p]) => /airtight|wrapped|room temperature|counter/i.test(p[1] || "")).map(([id, p]) => `${id}: ${p[1]}`);
+  assert.deepEqual(bad, []);
+});

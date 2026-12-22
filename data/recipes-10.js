@@ -9,7 +9,7 @@ RECIPES.push(
   ings:[["0001",.5,"cup","egg-free mayo"],["0002",.25,"cup","sour cream"],["0003",.33,"cup","grated Parmigiano-Reggiano"],["0004",2,"tbsp","fresh lemon juice"],["0005",2,"","garlic cloves, finely minced"],["0006",1,"tbsp","capers, drained and finely minced"],["0007",1,"tsp","soy sauce, sesame-free"],["0008",.5,"tsp","black pepper"],["0009",2,"tbsp","milk (or water, to thin)"]],
   steps:[["Whisk the base","Whisk {0001}, {0002}, {0003}, {0004}, {0005}, {0006}, {0007}, and {0008} together in a bowl until completely smooth.",0],
   ["Thin to taste","Whisk in {0009} a tablespoon at a time until it's pourable enough to coat crisp romaine. Chill at least 15 minutes if you have time so the garlic mellows.",900]],
-  notes:["Restaurant Caesar dressing nearly always contains raw egg yolk, anchovies (fish) and Worcestershire sauce. Minced capers + sesame-free soy sauce deliver the exact savory-briny depth completely fish- and egg-free.","Use real Parmigiano-Reggiano (Grana Padano and some blends use egg lysozyme) and our Egg-Free Mayo from Sauces & basics.","No capers on hand? Use 1 tablespoon of finely chopped green olives (plain, not anchovy- or almond-stuffed) or an extra ½ teaspoon of sesame-free soy sauce.","Keeps up to 1 week in a sealed jar in the fridge."]},
+  notes:["Restaurant Caesar dressing nearly always contains raw egg yolk, anchovies (fish) and Worcestershire sauce. Minced capers + sesame-free soy sauce deliver the exact savory-briny depth completely fish- and egg-free.","Use real Parmigiano-Reggiano (Grana Padano and some blends use egg lysozyme) and our Egg-Free Mayo from Sauces & basics.","No capers on hand? Use 1 tablespoon of finely chopped green olives (plain, not anchovy- or almond-stuffed) or an extra ½ teaspoon of sesame-free soy sauce.","Keeps up to 5 days in a sealed jar in the fridge, the same as our Egg-Free Mayo."]},
 
 { id:"chicken-caesar-wraps", kind:"lunch", also:["simple"], title:"Chicken Caesar Wraps", base:4,
   optsLabel:"Style",
@@ -29,7 +29,7 @@ RECIPES.push(
   steps:[["Season and sear chicken","Pat {0001} dry and season with {0002}, {0003}, and {0004}. Heat {0005} in a large skillet over medium-high heat and cook until golden and 165°F inside, about 5–6 minutes per side. Let rest 5 minutes, then slice into strips.",660],
   ["Toss the salad","In a large bowl, toss {0006}, {0007}, and {0008} together until evenly coated.",0],
   ["Wrap and serve","Warm {0009} briefly so they fold easily. Divide the Caesar salad and warm sliced chicken down the center of each tortilla, fold in the sides, roll up tightly and slice in half.",0]],
-  notes:["Make a batch of our Egg- & Anchovy-Free Caesar Dressing ahead — it takes 5 minutes and keeps a week in the fridge.","Already have cooked chicken? Skip searing and toss about 2½ cups of chopped cooked chicken straight into the salad.","For an extra-crispy toasted wrap, set the rolled wraps seam-side down in a dry skillet over medium heat for 1–2 minutes per side."]},
+  notes:["Make a batch of our Egg- & Anchovy-Free Caesar Dressing ahead — it takes 5 minutes and keeps 5 days in the fridge.","Already have cooked chicken? Skip searing and toss about 2½ cups of chopped cooked chicken straight into the salad.","For an extra-crispy toasted wrap, set the rolled wraps seam-side down in a dry skillet over medium heat for 1–2 minutes per side."]},
 
 { id:"nut-free-pesto", kind:"sauce", title:"Nut-Free Basil Pesto", base:8,
   yield:"About 1 cup", time:"10 min",
@@ -37,7 +37,7 @@ RECIPES.push(
   ings:[["0001",3,"cup","fresh basil leaves, packed"],["0002",2,"","garlic cloves, peeled"],["0003",.5,"cup","grated Parmigiano-Reggiano"],["0004",.5,"cup","olive oil"],["0005",1,"tbsp","fresh lemon juice"],["0006",.5,"tsp","salt"],["0007",.25,"tsp","black pepper"]],
   steps:[["Pulse the herbs","Add {0001}, {0002}, {0003}, {0005}, {0006}, and {0007} to a food processor or blender. Pulse until finely chopped, scraping down the sides.",0],
   ["Stream in the oil","With the motor running, slowly pour in {0004} until thick, glossy and bright green. Taste and adjust salt or lemon.",60]],
-  notes:["Traditional pesto is packed with pine nuts or walnuts, and many nut-free swaps use sunflower seeds or pumpkin seeds. Extra fresh basil, good olive oil and real Parmigiano-Reggiano make a silky, bold pesto with zero nuts or seeds.","Toss with hot pasta and a splash of pasta water, spread on grilled cheese or pizza dough, or spoon over seared chicken.","Store in a jar with a thin drizzle of olive oil on top to keep it bright green for up to 5 days in the fridge, or freeze in ice cube trays for 3 months."]},
+  notes:["Traditional pesto is packed with pine nuts or walnuts, and many nut-free swaps use sunflower seeds or pumpkin seeds. Extra fresh basil, good olive oil and real Parmigiano-Reggiano make a silky, bold pesto with zero nuts or seeds.","Toss with hot pasta and a splash of pasta water, spread on grilled cheese or pizza dough, or spoon over seared chicken.","Store in a jar with a thin drizzle of olive oil on top to keep it bright green for up to 4 days in the fridge, or freeze in ice cube trays for 3 months."]},
 
 { id:"chicken-lo-mein", kind:"takeout", also:["world"], cuisine:"Chinese-American", title:"Takeout Chicken Lo Mein", base:4,
   optsLabel:"Protein",

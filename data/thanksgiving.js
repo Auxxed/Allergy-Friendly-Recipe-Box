@@ -144,7 +144,7 @@ PREP["green-bean-casserole"]=[true,P3,null,"Reheat covered at 350°F until hot, 
 PREP["sweet-potato-casserole"]=[true,P3,Z3+" (without the marshmallows)","Reheat covered at 350°F or microwave portions. If you're reheating the whole dish, add fresh marshmallows and toast them for the last few minutes."];
 PREP["baked-mac-and-cheese"]=[true,P3,Z3,"Reheat portions in the microwave with a splash of milk, stirring halfway."];
 PREP["brown-butter-glazed-carrots"]=[true,P3,null,"Reheat in a covered pan with a splash of water, or in the microwave."];
-PREP["holiday-apple-pie"]=[false,"2 days at room temperature, 4 days in the fridge",Z3+" (baked or unbaked)","Warm slices at 350°F for about 10 minutes to re-crisp the crust."];
+PREP["holiday-apple-pie"]=[false,"4 days",Z3+" (baked or unbaked)","Warm slices at 350°F for about 10 minutes to re-crisp the crust.","2 days"];
 PREP["apple-orange-relish"]=[false,"1 week",Z3,"Serve it cold, or warm it gently."];
 PREP["leftover-turkey-soup"]=[true,P3,Z3,"Freeze in portions. The rice softens a little after freezing, which is fine in soup."];
 

@@ -276,6 +276,8 @@ const SHELF={
  "slices sandwich bread":6,"corn tortillas":10,"flour tortillas":10,
  // homemade & fresh drinks (3–14 days)
  "biscuits":3,"pan of our buttermilk cornbread":4,
- "apple cider":7,"burger sauce":7,"caesar dressing":7,"egg-free mayo":7,"nut-free basil pesto":7,"ranch-style dressing":7,
- "Haitian epis":14,"sweet & smoky bbq sauce":14
+ "Haitian epis":4,"nut-free basil pesto":4, // raw garlic in oil: 4 days, then freeze it
+ "burger sauce":5,"caesar dressing":5,"egg-free mayo":5,
+ "apple cider":7,"ranch-style dressing":7,
+ "sweet & smoky bbq sauce":14
 };
