@@ -42,8 +42,8 @@ const SAME={
  "boneless rib-eye steak":"ribeye steak",
  "boneless sirloin steak":"sirloin steak",
  "bone-in pork shoulder":"pork shoulder","boneless pork shoulder":"pork shoulder",
- "plain lean ham":"ham",
- "bone-in chicken thighs and drumsticks":"bone-in chicken thighs",
+ "plain lean ham":"ham","plain ham":"ham","deli ham":"ham",
+ "bone-in chicken thighs and drumsticks":"bone-in chicken thighs","chicken drumsticks":"bone-in chicken thighs",
  "chicken tenderloins":"chicken breast", // our staples list already counts them as chicken breasts
  "shredded cooked chicken":"cooked chicken",
  // dairy
@@ -60,6 +60,7 @@ const SAME={
  "coarse yellow cornmeal":"cornmeal","fine cornmeal":"cornmeal","yellow cornmeal":"cornmeal",
  "beef broth":"low-sodium beef broth","additional beef broth":"low-sodium beef broth","chicken broth":"low-sodium chicken broth",
  "aged balsamic vinegar":"balsamic vinegar","capers in brine":"capers","hot black tea":"black tea bags",
+ "saved juice from the pineapple chunks":"pineapple chunks","saved juice from the pineapple rings":"canned pineapple rings",
  "dried ground rosemary":"dried rosemary",
  "mild curry powder":"curry powder",
  "sazón seasoning":"packet sazón with achiote",
@@ -143,6 +144,7 @@ const STANDIN={
  "canned crushed tomatoes":["canned tomatoes","canned tomato sauce"],
  "canned tomatoes":["canned crushed tomatoes"],
  "canned tomato sauce":["canned crushed tomatoes","tomato paste"],
+ "canned pineapple rings":["pineapple chunks"],
  "marinara sauce":["pizza sauce"], "pizza sauce":["marinara sauce"],
  // baking and spices
  "bread flour":["all-purpose flour"],
@@ -199,6 +201,7 @@ const SWAPTIP={
  "pork tenderloin":"Use boneless chops, cut to the size the recipe asks for.",
  "sirloin steak>t-bone steaks":"Cut the meat off the bone first.",
  "rice vinegar":"Add a pinch of sugar.",
+ "canned pineapple rings":"Drain them well, save the juice, and pack them in one tight layer.",
  "short pasta":"Break it into short pieces."
 };
 
@@ -217,7 +220,7 @@ const HOMENAME={
  "pan of our buttermilk cornbread":"buttermilk cornbread","plain breadcrumbs":"breadcrumbs",
  "canned red kidney beans":"canned kidney beans","canned tomatoes":"canned diced tomatoes",
  "packet sazón with achiote":"sazón","unsweetened cocoa powder":"cocoa powder",
- "dried fettuccine":"fettuccine","dried orzo":"orzo","dried lasagna noodles":"lasagna noodles","dried pasta":"pasta (any shape)",
+ "dried fettuccine":"fettuccine","dried orzo":"orzo","dried lasagna noodles":"lasagna noodles","dried pasta":"pasta (any shape)","canned pineapple rings":"pineapple rings",
  "long-grain white rice":"white rice","sheets frozen puff pastry":"frozen puff pastry","old-fashioned rolled oats":"rolled oats",
  "nonfat dry milk powder":"dry milk powder","bottle dry red or white wine":"dry red or white wine",
  "dash orange bitters":"orange bitters","dashes grapefruit bitters":"grapefruit bitters","angostura bitters":"Angostura bitters","london dry gin":"London dry gin"
@@ -228,7 +231,7 @@ const HOMEMORE={
  "chicken breast":"boneless","chicken thighs":"boneless","shredded cheddar":"or Monterey Jack",
  "flour tortillas":"any size","slices sandwich bread":"or Texas toast","leftover turkey":"leftovers","pan of our buttermilk cornbread":"ours, a day old","plain breadcrumbs":"plain or panko",
  "canned red kidney beans":"red or pink","canned white beans":"cannellini, great northern or navy",
- "hot sauce":"cayenne pepper sauce","cornmeal":"any grind","packet sazón with achiote":"with achiote",
+ "hot sauce":"cayenne pepper sauce","frying cheese":"queso de freír","cornmeal":"any grind","packet sazón with achiote":"with achiote",
  "unsweetened cocoa powder":"natural or Dutch-process","short pasta":"penne, rigatoni or elbows","aged rum":"or dark rum"
 };
 
@@ -269,7 +272,7 @@ const SHELF={
  // perishable dairy (7–14 days)
  "crumbled feta":7,"heavy cream":7,"milk":7,"shredded mozzarella":7,"fresh mozzarella":5,"whole-milk ricotta":7,
  "buttermilk":10,"plain yogurt":10,
- "cheese slices":14,"cream cheese":14,"mozzarella string cheese sticks":14,"provolone cheese":14,"shredded cheddar":14,"sour cream":14,
+ "cheese slices":14,"cream cheese":14,"frying cheese":14,"mozzarella string cheese sticks":14,"provolone cheese":14,"shredded cheddar":14,"sour cream":14,
  // fresh bread & tortillas (3–10 days)
  "crusty sub rolls":3,"loaf Italian or French bread":4,
  "hamburger buns":5,"hoagie rolls":5,"hot dog buns":5,"pita breads":5,"pizza dough":5,"slider buns or dinner rolls":5,

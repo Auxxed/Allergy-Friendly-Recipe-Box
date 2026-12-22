@@ -111,6 +111,7 @@ const TOOLS=[
  {id:"d913",g:"Bakeware",ico:"🟫",n:"9×13-inch baking dish",re:/9\s*[×x]\s*13/,tip:"Glass or ceramic for casseroles, lasagna, cobbler and cinnamon rolls."},
  {id:"d88",g:"Bakeware",ico:"🟫",n:"8×8 or 9×9-inch pan",re:/\b8\s*[×x]\s*8|\b9\s*[×x]\s*9/},
  {id:"dish",g:"Bakeware",ico:"🟫",n:"Baking dish (any size)",re:/baking dish|casserole dish|oven-safe dish/,x:/9\s*[×x]\s*13|\b8\s*[×x]\s*8|\b9\s*[×x]\s*9/},
+ {id:"round",g:"Bakeware",ico:"🎂",n:"9-inch round cake pan",re:/9-inch round|round cake pans?/},
  {id:"loaf",g:"Bakeware",ico:"🍞",n:"Loaf pan (9×5-inch)",re:/loaf pan/},
  {id:"muffin",g:"Bakeware",ico:"🧁",n:"Muffin tin and liners",re:/muffin (tin|pan|cups?)|cupcake (tin|pan|liners?)|\bliners\b/},
  {id:"pieplate",g:"Bakeware",ico:"🥧",n:"9-inch pie plate",re:/pie (plate|dish|pan)/},
