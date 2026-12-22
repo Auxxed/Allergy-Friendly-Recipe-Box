@@ -15,11 +15,11 @@ RECIPES.push(
   optsLabel:"Style",
   opts:[
     { id:"wraps", n:"Wraps" },
-    { id:"salad", n:"Salad bowls", nutri:[445,45],
+    { id:"salad", n:"Salad bowls", yield:"4 big salads", nutri:[445,45],
       desc:"Crisp chopped romaine tossed with warm golden seared chicken, Parmigiano-Reggiano and our egg- & anchovy-free Caesar dressing.",
       drop:["0009"],
       steps:{
-        2:["Toss and serve","Toss {0006}, {0007}, {0008}, and the warm sliced chicken in a large bowl until every leaf is coated. Divide into 4 bowls and serve right away.",0]
+        2:["Add the chicken and serve","Add the warm sliced chicken to the salad and toss again until every leaf is coated. Divide into 4 bowls and serve right away.",0]
       }
     }
   ],
@@ -65,7 +65,7 @@ RECIPES.push(
   optsLabel:"Method",
   opts:[
     { id:"fried", n:"Pan-fried" },
-    { id:"air-fryer", n:"Air fryer", time:"30 min", nutri:[515,41],
+    { id:"air-fryer", n:"Air fryer", time:"30 min", nutri:[715,41],
       ings:[["0007",2,"tbsp","canola oil (for brushing)"]],
       steps:{
         3:["Air fry until crispy","Heat the air fryer to 400°F. Arrange the coated chicken in a single layer in the basket (work in 2 batches if needed) and brush or drizzle lightly with {0007}. Air fry 10–12 minutes, shaking halfway, until deeply crisp and 165°F inside.",660]
@@ -86,7 +86,7 @@ RECIPES.push(
   optsLabel:"Method",
   opts:[
     { id:"fried", n:"Pan-fried" },
-    { id:"air-fryer", n:"Air fryer", time:"25 min + 30 min freezing", nutri:[340,21],
+    { id:"air-fryer", n:"Air fryer", time:"25 min + 30 min freezing", nutri:[425,21],
       ings:[["0007",2,"tbsp","olive or canola oil (for brushing)"]],
       steps:{
         3:["Air fry until golden","Heat the air fryer to 390°F. Arrange the frozen sticks in a single layer with space between them and brush lightly with {0007}. Air fry 6–7 minutes, flipping halfway, until crisp, golden and just starting to peek through.",390]
@@ -222,11 +222,11 @@ RECIPES.push(
   optsLabel:"Filling",
   opts:[
     { id:"chicken", n:"Shredded chicken" },
-    { id:"beef", n:"Seasoned ground beef", nutri:[695,41],
+    { id:"beef", n:"Seasoned ground beef", nutri:[930,52],
       desc:"Warm tortillas rolled around seasoned taco beef and cheddar, smothered in a rich scratch red enchilada sauce and baked bubbling — zero mustard, hidden chili blends or cilantro.",
       ings:[["0001",1.25,"lb","ground beef (85% lean)"]],
       steps:{
-        1:["Brown the beef","Brown {0001} with {0004} in a large skillet over medium-high heat, breaking up the meat, until no pink remains (160°F), about 6 minutes. Drain extra fat, stir in 1 teaspoon of {0008}, ½ teaspoon of {0009}, and ½ cup of the warm enchilada sauce.",360]
+        1:["Brown the beef","Brown {0001} with {0004} in a large skillet over medium-high heat, breaking up the meat, until no pink remains (160°F), about 6 minutes. Drain extra fat, take the pan off the heat, and stir in 1 cup of {0014} and ½ cup of the warm red sauce.",360]
       }
     }
   ],

@@ -122,12 +122,12 @@ RECIPES.push(
   optsLabel:"Braising liquid",
   opts:[
     { id:"wine", n:"Classic dry red wine" },
-    { id:"alcohol-free", n:"Alcohol-free (beef broth + pomegranate/grape)",
+    { id:"alcohol-free", n:"Alcohol-free (beef broth + balsamic)",
       desc:"Deeply seared bone-in beef short ribs slowly braised in rich beef broth, balsamic vinegar, caramelized mirepoix and fresh thyme until fork-tender with a velvety pan jus.",
       drop:["0008"],
       ings:[["0015",1.5,"cup","additional beef broth (clean label)"],["0016",2,"tbsp","balsamic vinegar"]],
       steps:{
-        2:["Deglaze and braise low","Stir {0007} into the vegetables and cook 2 minutes until brick-red. Pour in {0015}, {0016}, and {0009}, scraping up every browned bit from the pot bottom. Return the short ribs and juices, nestle in {0010}, {0011}, and {0012}, cover tightly and braise in the 325°F oven 2½ hours until a fork slides in with zero resistance.",9000]
+        2:["Deglaze and braise low","Stir {0007} into the vegetables and cook 2 minutes until brick-red. Pour in {0015}, {0016}, and {0009}, scraping up every browned bit from the pot bottom. Return the short ribs and juices, nestle in {0011} and {0012}, cover tightly and braise in the 325°F oven 2½ hours until a fork slides in with zero resistance.",9000]
       }
     }
   ],
@@ -146,7 +146,7 @@ RECIPES.push(
     { id:"brandy", n:"Classic Cognac / Brandy" },
     { id:"alcohol-free", n:"Alcohol-free beef broth & cider vinegar",
       desc:"Peppercorn-crusted filet mignon seared in cast iron, butter-basted with thyme, and finished with a rich alcohol-free beef-broth, shallot and heavy cream peppercorn sauce.",
-      drop:["0008"],
+      drop:["0008","0010"],
       ings:[["0012",.5,"cup","beef broth (clean label)"],["0013",1,"tsp","apple cider vinegar"]],
       steps:{
         2:["Build the peppercorn cream sauce","Pour off excess fat leaving 1 tablespoon in the pan. Over medium heat, sauté {0007} 1 minute until translucent. Pour in {0012} and {0013}, scraping up every peppery browned bit, and simmer 2 minutes until reduced by half. Pour in {0009} and any steak resting juices, simmering 3–4 minutes until thick enough to coat the back of a spoon.",360]
@@ -160,7 +160,7 @@ RECIPES.push(
   ["Sear and butter-baste","Heat {0004} in a heavy cast-iron or stainless skillet over medium-high heat until shimmering. Sear steaks 3–4 minutes without moving until a dark crust forms. Flip, drop in {0005} and {0006}, tilt the pan and spoon foaming butter over the steaks 3–4 minutes until an instant-read thermometer hits 130°F for medium-rare or 140°F for medium (rises to 135–145°F while resting). Move steaks to a warm board to rest 8 minutes.",480],
   ["Build the cognac cream sauce","Pour off excess fat leaving 1 tablespoon in the skillet. Over medium heat, sauté {0007} 1 minute until soft. Pull the pan OFF the burner (safety first!), pour in {0008}, return to medium heat and simmer 1–2 minutes until nearly evaporated. Stir in {0010}, {0009}, and resting juices, simmering 3 minutes until velvety and spoon-coating.",300],
   ["Plate like a chef","Spoon a pool of hot peppercorn cream onto warm plates, set each rested steak on top (or sliced thick), finish with {0011}, and serve right away.",60]],
-  notes:["Coarsely cracked whole peppercorns (not pre-ground dust!) bloom in the hot fat with floral aroma instead of harsh heat.","Always remove the skillet from the flame before pouring in brandy or Cognac so it simmers cleanly without flare-ups.","Let the steaks rest the full 8 minutes; carryover heat brings them up 5°F and keeps every drop of juice inside."]},
+  notes:["Coarsely cracked whole peppercorns (not pre-ground dust!) bloom in the hot fat with floral aroma instead of harsh heat.","Always remove the skillet from the flame before pouring in brandy or Cognac so it simmers cleanly without flare-ups.","Let the steaks rest the full 8 minutes; carryover heat brings them up 5°F and keeps every drop of juice inside.","The USDA's safe temperature for steak is 145°F with a 3-minute rest. Many cooks stop at 130°F for medium-rare."]},
 
 { id:"chef-mushroom-risotto", kind:"dinner", also:["chef","veggie"], cuisine:"Italian", title:"Wild Mushroom & Aged Parmigiano Risotto", base:4,
   yield:"4 restaurant bowls", time:"40 min",
@@ -229,7 +229,8 @@ RECIPES.push(
       desc:"Cold-pan rendered, shatteringly crisp skin-on chicken thighs glazed with a restaurant-style caramelized honey-orange and sherry vinegar gastrique.",
       ings:[["0001",4,"","bone-in, skin-on chicken thighs (about 1.75 lb)"]],
       steps:{
-        0:["Cold-pan render skin crispy","Pat {0001} completely dry and season with {0002} and {0003}. Place skin-side down into a COLD heavy skillet, then turn heat to medium. Render slowly 10–12 minutes until the skin is shatteringly crisp and deeply golden. Flip and cook 8–10 minutes more until 175°F inside. Move to a warm board to rest.",1200]
+        0:["Cold-pan render skin crispy","Pat {0001} completely dry and season with {0002} and {0003}. Place skin-side down into a COLD heavy skillet, then turn heat to medium. Render slowly 10–12 minutes until the skin is shatteringly crisp and deeply golden. Flip and cook 8–10 minutes more until 175°F inside. Move to a warm board to rest.",1200],
+        3:["Plate","Spoon a pool of warm orange gastrique onto each plate, set the chicken on top skin-side up, scatter {0011}, and serve with Roasted Asparagus or Garlic Mashed Potatoes.",60]
       }
     }
   ],

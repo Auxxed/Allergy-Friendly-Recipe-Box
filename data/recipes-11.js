@@ -87,7 +87,7 @@ RECIPES.push(
   steps:[["Soften aromatics","Heat {0001} in a large deep skillet or Dutch oven over medium heat. Cook {0002} 4 minutes until soft, then stir in {0003}, {0004}, {0005}, and {0006} for 30 seconds until fragrant.",270],
   ["Simmer everything in one pot","Stir in {0007}, {0008}, {0009}, {0010}, {0011}, and {0013}. Bring to a boil, cover, reduce heat to medium-low, and simmer 11–13 minutes, stirring twice so nothing sticks, until the pasta is tender and most of the liquid is absorbed.",720],
   ["Melt the cheese","Stir in {0012} and half of {0014} until creamy and melted. Scatter the rest of {0014} over the top, cover 2 minutes off the heat until gooey, top with {0015} and dollops of {0016} if using, and serve hot.",120]],
-  notes:["Zero meat, zero thawing and only one pot to wash — black beans and melted cheese pack 25g of protein per bowl.","Check salsa labels for mustard or fresh cilantro (or use extra diced tomatoes with a squeeze of lime and pinch of cayenne).","Leftovers reheat wonderfully with a splash of water or milk."]},
+  notes:["Zero meat, zero thawing and only one pot to wash — black beans and melted cheese pack over 30g of protein into each bowl.","Check salsa labels for mustard or fresh cilantro (or use extra diced tomatoes with a squeeze of lime and pinch of cayenne).","Leftovers reheat wonderfully with a splash of water or milk."]},
 
 { id:"garlic-butter-soy-noodles", kind:"takeout", also:["dinner","simple"], cuisine:"Asian-Inspired", title:"15-Minute Garlic Butter Soy Noodles", base:4,
   yield:"4 bowls", time:"15 min",
