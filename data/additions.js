@@ -37,6 +37,7 @@ RECIPES.push(
           "Wake up the yeast":null,
           "Make the dough":null,
           "Rise":null,
+          "Make the filling":["Make the filling","Beat {0007} and {0008} in a bowl until completely smooth. Beat in {0009}, {0010}, and {0011} until fluffy. Spoon it into a piping bag with a small round tip, or a zip-top bag, and chill it.",0],
           "Shape":["Shape","Cut each biscuit from {0015} into quarters (or 24 pieces total) and roll each piece into a smooth ball.",0]
         }
       }

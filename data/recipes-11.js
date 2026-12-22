@@ -87,7 +87,7 @@ RECIPES.push(
   steps:[["Soften aromatics","Heat {0001} in a large deep skillet or Dutch oven over medium heat. Cook {0002} 4 minutes until soft, then stir in {0003}, {0004}, {0005}, and {0006} for 30 seconds until fragrant.",270],
   ["Simmer everything in one pot","Stir in {0007}, {0008}, {0009}, {0010}, {0011}, and {0013}. Bring to a boil, cover, reduce heat to medium-low, and simmer 11–13 minutes, stirring twice so nothing sticks, until the pasta is tender and most of the liquid is absorbed.",720],
   ["Melt the cheese","Stir in {0012} and half of {0014} until creamy and melted. Scatter the rest of {0014} over the top, cover 2 minutes off the heat until gooey, top with {0015} and dollops of {0016} if using, and serve hot.",120]],
-  notes:["Zero meat, zero thawing and only one pot to wash — black beans and melted cheese pack 25g of protein per bowl.","Check salsa labels for mustard or fresh cilantro (or use extra diced tomatoes with a squeeze of lime and pinch of cayenne).","Leftovers reheat wonderfully with a splash of water or milk."]},
+  notes:["Zero meat, zero thawing and only one pot to wash — black beans and melted cheese pack over 30g of protein into each bowl.","Check salsa labels for mustard or fresh cilantro (or use extra diced tomatoes with a squeeze of lime and pinch of cayenne).","Leftovers reheat wonderfully with a splash of water or milk."]},
 
 { id:"garlic-butter-soy-noodles", kind:"takeout", also:["dinner","simple"], cuisine:"Asian-Inspired", title:"15-Minute Garlic Butter Soy Noodles", base:4,
   yield:"4 bowls", time:"15 min",
@@ -132,5 +132,6 @@ RECIPES.push(
   steps:[["Cook onion and garlic","Heat {0001} in a large oven-safe skillet (or regular skillet with a lid) over medium heat. Cook {0002} 4 minutes until soft, then stir in {0003}, {0004}, and {0005} if using for 1 minute until fragrant.",300],
   ["Simmer the beans","Pour in {0006}, {0007}, and {0009} if using. Simmer uncovered over medium-low heat 6–7 minutes, mashing a few beans with the back of your spoon so the sauce turns thick and creamy.",420],
   ["Wilt spinach and melt cheese","Stir in {0008} and {0010} until the spinach wilts, about 1 minute. Scatter {0011} over the top, then either cover the skillet for 2–3 minutes until melted or broil 2 minutes until bubbling and golden in spots. Scatter {0012} if using on top and scoop hot.",180]],
+  lab:["bread & buns"],
   notes:["Think of this like pizza-dip-meets-cozy-stew: scoop it straight from the skillet with Garlic Bread, Pizzeria Garlic Knots, or thick toasted bread.","White beans (cannellini, great northern or navy) are regular beans and safe for a pea allergy (unlike chickpeas or lentils) — check labels as always.","Check marinara jars for sunflower oil, or use our Hidden-Veggie Pasta Sauce or Simple Pizza Sauce."]}
 );

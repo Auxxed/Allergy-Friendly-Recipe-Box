@@ -21,7 +21,7 @@ const SAME={
  // whole things instead of recipe parts (lemons, not lemon juice)
  "lemon juice":"lemons","lemon zest":"lemons","lemon":"lemons",
  "lime juice":"limes","lime zest":"limes","lime":"limes","lime wedge":"limes",
- "orange juice":"oranges","orange zest":"oranges","orange":"oranges",
+ "orange juice":"oranges","orange zest":"oranges","orange":"oranges","navel oranges":"oranges","orange juice plus 1 tsp orange zest":"oranges",
  "garlic clove":"garlic","green onion":"green onions",
  "shredded green cabbage":"green cabbage","shredded red cabbage":"red cabbage","broccoli florets":"broccoli",
  "mint leaves":"fresh mint","mint sprigs":"fresh mint",
@@ -29,12 +29,14 @@ const SAME={
  "coarse salt":"salt","kosher salt":"salt","fine salt":"salt",
  // produce
  "white onion":"onion","yellow or sweet onions":"onion","yellow onions":"onion",
- "roma tomatoes":"tomato",
+ "roma tomatoes":"tomato","roma tomato":"tomato",
  "English cucumber":"cucumber",
  "apple":"apples","Pink Lady apple":"apples",
  "ears corn":"ears of corn",
  "shredded carrots":"carrot",
- "parsley or cilantro":"parsley","parsley leaves":"parsley", // no recipe uses cilantro now (it tastes like soap); an old tick on this line is parsley
+ "parsley or cilantro":"parsley","parsley leaves":"parsley","flat-leaf parsley":"parsley", // no recipe uses cilantro now (it tastes like soap); an old tick on this line is parsley
+ "sprigs thyme":"thyme sprigs","thyme leaves":"thyme sprigs",
+ "frozen sweet corn kernels":"frozen corn kernels",
  // meat
  "beef stew meat":"beef chuck","boneless beef chuck roast":"beef chuck",
  "boneless rib-eye steak":"ribeye steak",
@@ -49,30 +51,37 @@ const SAME={
  // bread and tortillas
  "8-inch flour tortillas":"flour tortillas",
  "thick slices of day-old bread":"slices sandwich bread", // the French toast line says Texas toast or sturdy white bread
- "pitas or flatbreads":"pita breads",
+ "pitas or flatbreads":"pita breads","plain flatbreads":"pita breads",
+ "thick slices crusty bread or sourdough":"loaf Italian or French bread",
  // pantry
  "cans pink or red kidney beans":"canned red kidney beans",
  "canned cannellini or great northern beans":"canned white beans","canned navy beans":"canned white beans",
  "cayenne pepper hot sauce":"hot sauce",
  "coarse yellow cornmeal":"cornmeal","fine cornmeal":"cornmeal","yellow cornmeal":"cornmeal",
+ "beef broth":"low-sodium beef broth","additional beef broth":"low-sodium beef broth","chicken broth":"low-sodium chicken broth",
+ "aged balsamic vinegar":"balsamic vinegar","capers in brine":"capers","hot black tea":"black tea bags",
  "dried ground rosemary":"dried rosemary",
  "mild curry powder":"curry powder",
  "sazón seasoning":"packet sazón with achiote",
  "Dutch-process cocoa powder":"unsweetened cocoa powder",
- "dried penne":"short pasta","dried ziti":"short pasta","penne or rigatoni pasta":"short pasta","elbow macaroni":"short pasta",
+ "dried penne":"short pasta","dried ziti":"short pasta","dried ziti or penne":"short pasta","penne or rigatoni pasta":"short pasta","elbow macaroni":"short pasta",
  "fettuccine or wide dried pasta":"dried fettuccine",
  "drops red food coloring":"food coloring","green food coloring":"food coloring",
  // bar
- "dark rum":"aged rum"
+ "dark rum":"aged rum","plain cognac or brandy":"brandy"
 };
 
 const EITHER={
  "corn or flour tortillas":["flour tortillas","corn tortillas"],
+ "flour or corn tortillas":["flour tortillas","corn tortillas"],
  "tortillas or taco shells":["flour tortillas","corn tortillas","taco shells"],
  "chicken thighs or breasts":["chicken breast","chicken thighs"],
  "canned black or pinto beans":["canned black beans","canned pinto beans"],
  "shortbread cookies or graham crackers":["graham crackers","shortbread cookies"],
- "parsley or dill":["parsley","dill"],
+ "parsley or dill":["parsley","dill"],"parsley or basil":["parsley","basil leaves"],"basil or parsley":["basil leaves","parsley"],"chives or parsley":["parsley","chopped chives"],
+ "shallot or ½ onion":["onion","shallot"],"frozen pearl onions or 1 yellow onion":["onion","frozen pearl onions"],
+ "kabocha or butternut squash":["butternut squash","kabocha squash"],
+ "chicken or beef broth":["low-sodium chicken broth","low-sodium beef broth"],"warm chicken or vegetable broth":["low-sodium chicken broth","vegetable broth"],
  "bourbon or dark rum":["bourbon","aged rum"],
  "dried pasta":["short pasta","spaghetti","dried fettuccine"],
  "red or white onion":["onion","red onion"],
@@ -111,7 +120,7 @@ const STANDIN={
  "pork tenderloin":["pork chop"],
  "ham":["fully cooked spiral-cut ham"],
  // broth: bouillon cubes are fine for the household's allergies, and the recipes say how many
- "low-sodium chicken broth":["bouillon cube"],
+ "low-sodium chicken broth":["bouillon cube"], "low-sodium beef broth":["bouillon cube"],
  "vegetable broth":["bouillon cube","low-sodium chicken broth"],
  "turkey stock":["bouillon cube"],
  // dairy and fats
@@ -169,6 +178,7 @@ const SWAPTIP={
  "canned crushed tomatoes>canned tomatoes":"Crush them with a spoon as they cook.",
  "canned crushed tomatoes>canned tomato sauce":"The sauce is thinner, so simmer a little longer.",
  "low-sodium chicken broth":"Dissolve 1 bouillon cube in every 2 cups of hot water, and go easy on added salt.",
+ "low-sodium beef broth":"Dissolve 1 bouillon cube in every 2 cups of hot water, and go easy on added salt.",
  "turkey stock":"Dissolve the bouillon cubes in hot water, as the recipe line says.",
  "dill":"Use a third as much dried.",
  "dried dill":"Use three times as much fresh.",
@@ -199,7 +209,7 @@ const HOMENAME={
  "dill":"fresh dill","parsley":"fresh parsley","thyme sprigs":"fresh thyme","bag coleslaw mix":"coleslaw mix",
  "bone-in beef rib roast":"beef rib roast","bone-in chicken thighs":"bone-in chicken","chicken breast":"chicken breasts",
  "deli turkey breast":"deli turkey","fully cooked spiral-cut ham":"spiral-cut ham","leftover turkey":"cooked turkey",
- "low-sodium chicken broth":"chicken broth","mild italian sausage":"mild Italian sausage","bulk breakfast sausage":"breakfast sausage",
+ "low-sodium chicken broth":"chicken broth","low-sodium beef broth":"beef broth","mild italian sausage":"mild Italian sausage","bulk breakfast sausage":"breakfast sausage",
  "pork chop":"pork chops","racks baby back pork ribs":"baby back ribs","slices bacon":"bacon","t-bone steaks":"T-bone steaks","boneless leg of lamb":"leg of lamb",
  "shredded cheddar":"cheddar","shredded mozzarella":"mozzarella","grated Parmigiano-Reggiano":"Parmigiano-Reggiano",
  "finely grated pecorino romano":"Pecorino Romano","crumbled feta":"feta","whole-milk ricotta":"ricotta",
@@ -225,6 +235,9 @@ const HOMEMORE={
 const AISLE={
  "asparagus":"Produce","beets":"Produce","brussels sprouts":"Produce","collard greens":"Produce","malanga":"Produce",
  "dill":"Produce","thyme sprigs":"Produce","bag coleslaw mix":"Produce",
+ "sprigs thyme":"Produce","thyme leaves":"Produce","rosemary":"Produce","sage leaves":"Produce","shallot":"Produce",
+ "boneless duck breasts":"Meat","pepperoni":"Meat",
+ "beef broth":"Pantry","additional beef broth":"Pantry","chicken broth":"Pantry","chicken or beef broth":"Pantry","warm chicken or vegetable broth":"Pantry",
  "celery seed":"Pantry","dried corn husks":"Pantry","low-sodium chicken broth":"Pantry","low-sodium beef broth":"Pantry","vegetable broth":"Pantry","sun-dried tomatoes":"Pantry","turkey stock":"Pantry",
  "pan of our buttermilk cornbread":"Make first","pizza dough":"Bread & tortillas","taco shells":"Bread & tortillas",
  "potato gnocchi":"Pantry"
@@ -263,6 +276,8 @@ const SHELF={
  "slices sandwich bread":6,"corn tortillas":10,"flour tortillas":10,
  // homemade & fresh drinks (3–14 days)
  "biscuits":3,"pan of our buttermilk cornbread":4,
- "apple cider":7,"burger sauce":7,"caesar dressing":7,"egg-free mayo":7,"nut-free basil pesto":7,"ranch-style dressing":7,
- "Haitian epis":14,"sweet & smoky bbq sauce":14
+ "Haitian epis":4,"nut-free basil pesto":4, // raw garlic in oil: 4 days, then freeze it
+ "burger sauce":5,"caesar dressing":5,"egg-free mayo":5,
+ "apple cider":7,"ranch-style dressing":7,
+ "sweet & smoky bbq sauce":14
 };

@@ -9,17 +9,17 @@ RECIPES.push(
   ings:[["0001",.5,"cup","egg-free mayo"],["0002",.25,"cup","sour cream"],["0003",.33,"cup","grated Parmigiano-Reggiano"],["0004",2,"tbsp","fresh lemon juice"],["0005",2,"","garlic cloves, finely minced"],["0006",1,"tbsp","capers, drained and finely minced"],["0007",1,"tsp","soy sauce, sesame-free"],["0008",.5,"tsp","black pepper"],["0009",2,"tbsp","milk (or water, to thin)"]],
   steps:[["Whisk the base","Whisk {0001}, {0002}, {0003}, {0004}, {0005}, {0006}, {0007}, and {0008} together in a bowl until completely smooth.",0],
   ["Thin to taste","Whisk in {0009} a tablespoon at a time until it's pourable enough to coat crisp romaine. Chill at least 15 minutes if you have time so the garlic mellows.",900]],
-  notes:["Restaurant Caesar dressing nearly always contains raw egg yolk, anchovies (fish) and Worcestershire sauce. Minced capers + sesame-free soy sauce deliver the exact savory-briny depth completely fish- and egg-free.","Use real Parmigiano-Reggiano (Grana Padano and some blends use egg lysozyme) and our Egg-Free Mayo from Sauces & basics.","No capers on hand? Use 1 tablespoon of finely chopped green olives (plain, not anchovy- or almond-stuffed) or an extra ½ teaspoon of sesame-free soy sauce.","Keeps up to 1 week in a sealed jar in the fridge."]},
+  notes:["Restaurant Caesar dressing nearly always contains raw egg yolk, anchovies (fish) and Worcestershire sauce. Minced capers + sesame-free soy sauce deliver the exact savory-briny depth completely fish- and egg-free.","Use real Parmigiano-Reggiano (Grana Padano and some blends use egg lysozyme) and our Egg-Free Mayo from Sauces & basics.","No capers on hand? Use 1 tablespoon of finely chopped green olives (plain, not anchovy- or almond-stuffed) or an extra ½ teaspoon of sesame-free soy sauce.","Keeps up to 5 days in a sealed jar in the fridge, the same as our Egg-Free Mayo."]},
 
 { id:"chicken-caesar-wraps", kind:"lunch", also:["simple"], title:"Chicken Caesar Wraps", base:4,
   optsLabel:"Style",
   opts:[
     { id:"wraps", n:"Wraps" },
-    { id:"salad", n:"Salad bowls", nutri:[445,45],
+    { id:"salad", n:"Salad bowls", yield:"4 big salads", nutri:[445,45],
       desc:"Crisp chopped romaine tossed with warm golden seared chicken, Parmigiano-Reggiano and our egg- & anchovy-free Caesar dressing.",
       drop:["0009"],
       steps:{
-        2:["Toss and serve","Toss {0006}, {0007}, {0008}, and the warm sliced chicken in a large bowl until every leaf is coated. Divide into 4 bowls and serve right away.",0]
+        2:["Add the chicken and serve","Add the warm sliced chicken to the salad and toss again until every leaf is coated. Divide into 4 bowls and serve right away.",0]
       }
     }
   ],
@@ -29,7 +29,7 @@ RECIPES.push(
   steps:[["Season and sear chicken","Pat {0001} dry and season with {0002}, {0003}, and {0004}. Heat {0005} in a large skillet over medium-high heat and cook until golden and 165°F inside, about 5–6 minutes per side. Let rest 5 minutes, then slice into strips.",660],
   ["Toss the salad","In a large bowl, toss {0006}, {0007}, and {0008} together until evenly coated.",0],
   ["Wrap and serve","Warm {0009} briefly so they fold easily. Divide the Caesar salad and warm sliced chicken down the center of each tortilla, fold in the sides, roll up tightly and slice in half.",0]],
-  notes:["Make a batch of our Egg- & Anchovy-Free Caesar Dressing ahead — it takes 5 minutes and keeps a week in the fridge.","Already have cooked chicken? Skip searing and toss about 2½ cups of chopped cooked chicken straight into the salad.","For an extra-crispy toasted wrap, set the rolled wraps seam-side down in a dry skillet over medium heat for 1–2 minutes per side."]},
+  notes:["Make a batch of our Egg- & Anchovy-Free Caesar Dressing ahead — it takes 5 minutes and keeps 5 days in the fridge.","Already have cooked chicken? Skip searing and toss about 2½ cups of chopped cooked chicken straight into the salad.","For an extra-crispy toasted wrap, set the rolled wraps seam-side down in a dry skillet over medium heat for 1–2 minutes per side."]},
 
 { id:"nut-free-pesto", kind:"sauce", title:"Nut-Free Basil Pesto", base:8,
   yield:"About 1 cup", time:"10 min",
@@ -37,7 +37,7 @@ RECIPES.push(
   ings:[["0001",3,"cup","fresh basil leaves, packed"],["0002",2,"","garlic cloves, peeled"],["0003",.5,"cup","grated Parmigiano-Reggiano"],["0004",.5,"cup","olive oil"],["0005",1,"tbsp","fresh lemon juice"],["0006",.5,"tsp","salt"],["0007",.25,"tsp","black pepper"]],
   steps:[["Pulse the herbs","Add {0001}, {0002}, {0003}, {0005}, {0006}, and {0007} to a food processor or blender. Pulse until finely chopped, scraping down the sides.",0],
   ["Stream in the oil","With the motor running, slowly pour in {0004} until thick, glossy and bright green. Taste and adjust salt or lemon.",60]],
-  notes:["Traditional pesto is packed with pine nuts or walnuts, and many nut-free swaps use sunflower seeds or pumpkin seeds. Extra fresh basil, good olive oil and real Parmigiano-Reggiano make a silky, bold pesto with zero nuts or seeds.","Toss with hot pasta and a splash of pasta water, spread on grilled cheese or pizza dough, or spoon over seared chicken.","Store in a jar with a thin drizzle of olive oil on top to keep it bright green for up to 5 days in the fridge, or freeze in ice cube trays for 3 months."]},
+  notes:["Traditional pesto is packed with pine nuts or walnuts, and many nut-free swaps use sunflower seeds or pumpkin seeds. Extra fresh basil, good olive oil and real Parmigiano-Reggiano make a silky, bold pesto with zero nuts or seeds.","Toss with hot pasta and a splash of pasta water, spread on grilled cheese or pizza dough, or spoon over seared chicken.","Store in a jar with a thin drizzle of olive oil on top to keep it bright green for up to 4 days in the fridge, or freeze in ice cube trays for 3 months."]},
 
 { id:"chicken-lo-mein", kind:"takeout", also:["world"], cuisine:"Chinese-American", title:"Takeout Chicken Lo Mein", base:4,
   optsLabel:"Protein",
@@ -65,7 +65,7 @@ RECIPES.push(
   optsLabel:"Method",
   opts:[
     { id:"fried", n:"Pan-fried" },
-    { id:"air-fryer", n:"Air fryer", time:"30 min", nutri:[515,41],
+    { id:"air-fryer", n:"Air fryer", time:"30 min", nutri:[715,41],
       ings:[["0007",2,"tbsp","canola oil (for brushing)"]],
       steps:{
         3:["Air fry until crispy","Heat the air fryer to 400°F. Arrange the coated chicken in a single layer in the basket (work in 2 batches if needed) and brush or drizzle lightly with {0007}. Air fry 10–12 minutes, shaking halfway, until deeply crisp and 165°F inside.",660]
@@ -86,7 +86,7 @@ RECIPES.push(
   optsLabel:"Method",
   opts:[
     { id:"fried", n:"Pan-fried" },
-    { id:"air-fryer", n:"Air fryer", time:"25 min + 30 min freezing", nutri:[340,21],
+    { id:"air-fryer", n:"Air fryer", time:"25 min + 30 min freezing", nutri:[425,21],
       ings:[["0007",2,"tbsp","olive or canola oil (for brushing)"]],
       steps:{
         3:["Air fry until golden","Heat the air fryer to 390°F. Arrange the frozen sticks in a single layer with space between them and brush lightly with {0007}. Air fry 6–7 minutes, flipping halfway, until crisp, golden and just starting to peek through.",390]
@@ -95,7 +95,7 @@ RECIPES.push(
   ],
   yield:"12 mozzarella sticks", time:"25 min + 30 min freezing",
   desc:"Golden, crunchy panko-crusted cheese sticks with a huge cheese pull, coated using milk instead of egg and served hot with marinara.",
-  ings:[["0001",12,"","mozzarella string cheese sticks, unwrapped"],["0002",.5,"cup","all-purpose flour"],["0003",.75,"cup","milk"],["0004",1.5,"cup","panko breadcrumbs (egg-free, sesame-free, check label)"],["0005",1,"tsp","dried oregano or Italian seasoning"],["0006",.5,"tsp","garlic powder"],["0007",2,"cup","canola oil (for frying)"],["0008",1,"cup","marinara sauce, warmed (for dipping)"]],
+  ings:[["0001",12,"","mozzarella string cheese sticks, unwrapped"],["0002",.5,"cup","all-purpose flour"],["0003",.75,"cup","milk"],["0004",1.5,"cup","panko breadcrumbs (egg-free, sesame-free, check label)"],["0005",1,"tsp","dried oregano or Italian seasoning"],["0006",.5,"tsp","garlic powder"],["0007",2,"cup","canola oil (for frying)"],["0008",1,"cup","marinara sauce, warmed (sunflower-free, for dipping)"]],
   steps:[["Double-coat without egg","Set up three bowls: {0002}, {0003}, and {0004} mixed with {0005} and {0006}. Roll each piece of {0001} in flour, dip in milk, press into panko, then dip once more in milk and panko so the cheese is completely sealed.",0],
   ["Freeze solid","Place the coated sticks on a parchment-lined plate or small sheet pan and freeze for at least 30 minutes (up to overnight). Don't skip freezing — it keeps the cheese from leaking out before the crust browns.",1800],
   ["Warm the marinara","Warm {0008} in a small saucepan or microwave right before cooking the sticks.",60],
@@ -177,6 +177,7 @@ RECIPES.push(
   ["Mix the garlic butter","Stir {0003}, {0004}, {0005}, {0006}, and {0007} together in a small bowl. Brush about a third of it over the raw knots.",0],
   ["Bake","Bake until puffed and deeply golden brown, about 14–16 minutes.",900],
   ["Toss hot and serve","Brush or toss the hot knots right out of the oven with the remaining garlic butter and {0008}. Serve warm with marinara sauce if you like.",0]],
+  lab:["marinara"],
   notes:["Let store-bought pizza dough sit on the counter 20–30 minutes first so the ropes don't spring back when you tie them.","Pairs with Pasta Night, Pizza Night, or warm marinara for game day."]},
 
 { id:"tuscan-chicken", kind:"dinner", title:"Creamy Tuscan (\"Marry Me\") Chicken", base:4,
@@ -222,11 +223,11 @@ RECIPES.push(
   optsLabel:"Filling",
   opts:[
     { id:"chicken", n:"Shredded chicken" },
-    { id:"beef", n:"Seasoned ground beef", nutri:[695,41],
+    { id:"beef", n:"Seasoned ground beef", nutri:[930,52],
       desc:"Warm tortillas rolled around seasoned taco beef and cheddar, smothered in a rich scratch red enchilada sauce and baked bubbling — zero mustard, hidden chili blends or cilantro.",
       ings:[["0001",1.25,"lb","ground beef (85% lean)"]],
       steps:{
-        1:["Brown the beef","Brown {0001} with {0004} in a large skillet over medium-high heat, breaking up the meat, until no pink remains (160°F), about 6 minutes. Drain extra fat, stir in 1 teaspoon of {0008}, ½ teaspoon of {0009}, and ½ cup of the warm enchilada sauce.",360]
+        1:["Brown the beef","Brown {0001} with {0004} in a large skillet over medium-high heat, breaking up the meat, until no pink remains (160°F), about 6 minutes. Drain extra fat, take the pan off the heat, and stir in 1 cup of {0014} and ½ cup of the warm red sauce.",360]
       }
     }
   ],
@@ -243,7 +244,7 @@ RECIPES.push(
 { id:"french-dip-sandwiches", kind:"lunch", also:["dinner"], title:"French Dip Sandwiches", base:4,
   yield:"4 sandwiches with au jus", time:"35 min",
   desc:"Thin-sliced seared steak and sweet caramelized onions piled into toasted hoagie rolls under melted provolone, served hot with rich homemade onion au jus — zero Worcestershire.",
-  ings:[["0001",1.5,"lb","sirloin or ribeye steak, partially frozen and sliced thin"],["0002",1,"tsp","salt"],["0003",.5,"tsp","black pepper"],["0004",2,"tbsp","butter, divided"],["0005",1,"tbsp","olive or canola oil"],["0006",1,"","large onion, thinly sliced"],["0007",3,"","garlic cloves, minced"],["0008",1,"tsp","dried thyme"],["0009",3,"cup","low-sodium beef broth"],["0010",2,"tbsp","soy sauce, sesame-free"],["0011",1,"tsp","apple cider vinegar"],["0012",4,"","hoagie rolls, split"],["0013",8,"","provolone cheese slices"]],
+  ings:[["0001",1.5,"lb","sirloin or ribeye steak, partially frozen and sliced thin"],["0002",1,"tsp","salt"],["0003",.5,"tsp","black pepper"],["0004",2,"tbsp","butter, divided"],["0005",1,"tbsp","olive or canola oil"],["0006",1,"","large onion, thinly sliced"],["0007",3,"","garlic cloves, minced"],["0008",1,"tsp","dried thyme"],["0009",3,"cup","low-sodium beef broth"],["0010",2,"tbsp","soy sauce, sesame-free"],["0011",1,"tsp","apple cider vinegar"],["0012",4,"","hoagie rolls, split (egg-free, sesame-free)"],["0013",8,"","provolone cheese slices"]],
   steps:[["Caramelize the onions","Melt 1 tablespoon of {0004} with {0005} in a large skillet over medium heat. Cook {0006} with a pinch of {0002}, stirring often, until soft and golden, about 10 minutes. Stir in {0007} and {0008} for 1 minute, then move onions to a plate.",660],
   ["Sear the steak","Turn heat to high. Season {0001} with the rest of {0002} and {0003}. Sear in a single layer in 2 batches until browned and 145°F, about 2 minutes per batch. Move to the plate with the onions.",240],
   ["Simmer the au jus","Pour {0009}, {0010}, and {0011} into the hot skillet, scraping up every browned bit. Simmer briskly for 8 minutes until deeply savory and slightly reduced. Swirl in a pinch of black pepper and keep warm.",480],
@@ -265,7 +266,7 @@ RECIPES.push(
   ],
   yield:"4 sandwiches", time:"20 min",
   desc:"The New York bodega classic: adobo-seasoned ground beef and onions chopped together on a hot griddle with melted American cheese, piled into toasted rolls with lettuce, tomato and egg-free mayo.",
-  ings:[["0001",1.25,"lb","ground beef (85% lean)"],["0002",1,"tbsp","canola oil"],["0003",1,"","onion, diced"],["0004",1.5,"tsp","adobo seasoning"],["0005",.5,"tsp","garlic powder"],["0006",.5,"tsp","black pepper"],["0007",8,"","American or cheddar cheese slices"],["0008",4,"","hoagie rolls, split"],["0009",1,"tbsp","butter (for toasting)"],["0010",.25,"cup","egg-free mayo"],["0011",2,"tbsp","ketchup (optional)"],["0012",2,"cup","shredded iceberg or romaine lettuce"],["0013",1,"","large tomato, thinly sliced"]],
+  ings:[["0001",1.25,"lb","ground beef (85% lean)"],["0002",1,"tbsp","canola oil"],["0003",1,"","onion, diced"],["0004",1.5,"tsp","adobo seasoning"],["0005",.5,"tsp","garlic powder"],["0006",.5,"tsp","black pepper"],["0007",8,"","American or cheddar cheese slices"],["0008",4,"","hoagie rolls, split (egg-free, sesame-free)"],["0009",1,"tbsp","butter (for toasting)"],["0010",.25,"cup","egg-free mayo"],["0011",2,"tbsp","ketchup (optional)"],["0012",2,"cup","shredded iceberg or romaine lettuce"],["0013",1,"","large tomato, thinly sliced"]],
   steps:[["Cook and chop the beef","Heat {0002} in a large skillet or griddle over medium-high heat. Add {0001} and {0003}, season with {0004}, {0005}, and {0006}, and cook, chopping the meat finely with your spatula, until browned and 160°F, about 6–7 minutes. Spoon off extra fat.",400],
   ["Melt in the cheese","Divide the chopped meat into 4 roll-length piles in the pan. Lay {0007} over the piles, let melt 1 minute, then chop and fold the melted cheese right into the meat.",60],
   ["Toast and build","Toast {0008} cut-side down with {0009}. Spread with {0010} and {0011} if using, scoop the cheesy meat inside, pile on {0012} and {0013}, slice in half and eat hot.",120]],
