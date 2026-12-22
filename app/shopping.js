@@ -107,7 +107,13 @@ function shopGroups(){
   return AISLES.map(c=>[c,lines.filter(l=>l.cat===c).sort((a,b)=>a.name.localeCompare(b.name))]).filter(g=>g[1].length);
 }
 // homemade things on the list: the recipe that makes each one
-const MAKE_ID={"Haitian epis":"haitian-epis","homemade taco seasoning":"taco-seasoning","biscuits":"southern-biscuits","burger sauce":"burger-sauce","simple syrup":"simple-syrup","ranch-style dressing":"ranch-dressing","egg-free mayo":"milk-mayo","pikliz":"pikliz","Sòs Ti Malice":"ti-malice"};
+const MAKE_ID={"Haitian epis":"haitian-epis","homemade taco seasoning":"taco-seasoning","biscuits":"southern-biscuits","burger sauce":"burger-sauce","simple syrup":"simple-syrup","ranch-style dressing":"ranch-dressing","egg-free mayo":"milk-mayo","caesar dressing":"caesar-dressing","nut-free basil pesto":"nut-free-pesto","pikliz":"pikliz","Sòs Ti Malice":"ti-malice"};
+// the recipes for the homemade things one ingredient line names
+const PART_IDS=new Map();
+function partIdsOf(name){
+  if(!PART_IDS.has(name)){ const k=ingKey(name), n=name.toLowerCase(); PART_IDS.set(name,[...new Set(Object.keys(MAKE_ID).filter(m=>m===k||n.includes(m.toLowerCase())).map(m=>MAKE_ID[m]))]); }
+  return PART_IDS.get(name);
+}
 // what to know in the aisle: the brand we've checked, or what to read on the label
 function storeNote(it){
   if(it.home) return "";

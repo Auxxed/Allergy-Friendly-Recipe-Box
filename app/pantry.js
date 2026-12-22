@@ -1,7 +1,6 @@
 // the homemade parts a recipe calls for, so their store-bought ingredients get the same checks
 function partsOf(r,seen=new Set([r.id])){
-  return r.ings.flatMap(i=>{ const k=ingKey(i[3]), n=i[3].toLowerCase();
-    return Object.keys(MAKE_ID).filter(m=>m===k||n.includes(m.toLowerCase())).flatMap(m=>{ const id=MAKE_ID[m], p=!seen.has(id)&&RECIPES.find(x=>x.id===id); if(!p) return []; seen.add(id); return [p,...partsOf(p,seen)]; }); });
+  return r.ings.flatMap(i=>partIdsOf(i[3]).flatMap(id=>{ const p=!seen.has(id)&&RECIPES.find(x=>x.id===id); if(!p) return []; seen.add(id); return [p,...partsOf(p,seen)]; }));
 }
 const PARTS=new Map(), withParts=r=>{ if(!PARTS.has(r.id)) PARTS.set(r.id,[r,...partsOf(r)]); return PARTS.get(r.id); };
 const labelsFor=r=>LABELS.filter(([n,re])=>withParts(r).some(x=>(x.lab||[]).includes(n)||x.ings.some(i=>re.test(i[3]))));
@@ -228,6 +227,8 @@ const homeKey=n=>{ const k=ingKey(n); return k?haveKey(k):null; };
 const ALL_KEYS={};
 function indexRecipePantry(r){
   if(!r||!r.id) return;
+  // what we worked out from the old ingredients (label checks, allergens, what counts as a pantry item) is worked out again
+  PARTS.clear(); pantryKeys=null; clearAllergenCache();
   NEEDS[r.id]=[...new Set((r.ings||[]).filter(i=>!isOpt(i[3])).map(i=>ingKey(i[3])).filter(Boolean).map(haveKey))];
   ALL_KEYS[r.id]=new Set((r.ings||[]).flatMap(i=>{ const k=homeKey(i[3]); return k?(EITHER[k]?[k,...EITHER[k]]:[k]):[]; }));
 }
