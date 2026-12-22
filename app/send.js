@@ -44,6 +44,21 @@ function sendByHand(url,left){
   const t=document.getElementById("sd-link"); t.value=url; t.focus(); t.select();
 }
 
+/* pasting one. On an iPhone a tapped link opens in Safari, which keeps its own saves apart from the Home Screen app,
+   so the app needs a way to take a link in, and Safari says so */
+const linkIn=t=>{ const m=/#s(?:=|%3D)(\d{1,4}\.[A-Za-z0-9_-]+)/i.exec(String(t).slice(0,SEND_MAX*3)); return m?"s="+m[1]:""; };
+function openPaste(){
+  sendShow(`<p>Copy the link the other phone sent, then paste it here. You'll see what's in it before anything is added.</p><textarea class="mynote" id="sd-paste" rows="4" aria-label="Link from the other phone" placeholder="Paste the link here" autocapitalize="off" spellcheck="false"></textarea><p class="status" id="sd-msg" role="status"></p><div class="actions"><button class="act primary" id="sd-open">See what's in it</button><button class="act" id="sd-no">Cancel</button></div>`,"Paste a link");
+  try{ document.getElementById("sd-paste").focus(); }catch(e){}
+}
+function openPasted(){
+  const l=linkIn(document.getElementById("sd-paste").value);
+  if(!l){ document.getElementById("sd-msg").textContent="That doesn't look like a link from another phone. Copy the whole message and try again."; return; }
+  const d=sendRead(l); if(d.err){ document.getElementById("sd-msg").textContent=d.err==="new"?"That link was made by a newer version of the recipe box. Close the app, open it again, then try once more.":"That link is damaged or cut off. Ask for it to be sent again."; return; }
+  closeSend(); openSent(l,true);
+}
+const inSafari=()=>{ const n=navigator; return (/iPhone|iPad|iPod/.test(n.userAgent)||(n.platform==="MacIntel"&&n.maxTouchPoints>1))&&n.standalone===false; };
+
 /* reading one. Anyone can write a link, so every field is checked and anything odd is dropped */
 const str=(v,max)=>typeof v==="string"?v.replace(/[\u0000-\u0009\u000b-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g," ").slice(0,max):"";
 const num=(v,lo,hi)=>typeof v==="number"&&Number.isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):0;
@@ -104,13 +119,13 @@ const sendCount=(n,one,many)=>n?[n+" "+(n===1?one:many)]:[];
 const sendSays=n=>[...sendCount(n.w.reduce((a,[,ids])=>a+ids.length,0),"meal","meals"),...sendCount(n.l.length,"recipe on the list","recipes on the list"),...sendCount(n.x.length,"extra item","extra items")];
 function sendShow(html,title){ document.getElementById("sd-title").textContent=title; document.getElementById("sd-body").innerHTML=html; document.getElementById("sd-bg").hidden=false; const s=document.getElementById("sendsheet"); s.hidden=false; s.scrollTop=0; }
 function closeSend(){ sd=null; document.getElementById("sd-bg").hidden=true; document.getElementById("sendsheet").hidden=true; document.getElementById("sd-body").innerHTML=""; }
-function openSent(txt){
+function openSent(txt,pasted){
   const d=sendRead(txt);
   if(d.err){ toast(d.err==="new"?"That link was made by a newer version of the recipe box. Close this page, open it again, then try the link once more.":"That link is damaged or cut off. Ask for it to be sent again.","OK",()=>{}); return; }
   const bad=new Map(), ids=new Set([...d.r.map(c=>c.id),...d.w.flatMap(x=>x[1]),...d.l.map(x=>x[0])]);
   for(const id of ids){ const c=d.r.find(x=>x.id===id), hits=c?allergenHitsInIngs(c.ings):allergenHits(RECIPES.find(r=>r.id===id)); if(hits.length) bad.set(id,[...new Set(hits.map(h=>h.name))]); }
   if(!ids.size&&!d.x.length){ toast(d.past?"Those days are over, so there's nothing to add":"There's nothing in that link this box can use","OK",()=>{}); return; }
-  sd={d,bad,any:false,no:new Set(d.r.filter(c=>bad.has(c.id)).map(c=>c.id))}; renderSent();
+  sd={txt,safari:!pasted&&inSafari(),d,bad,any:false,no:new Set(d.r.filter(c=>bad.has(c.id)).map(c=>c.id))}; renderSent();
 }
 function renderSent(){
   if(!sd) return;
@@ -124,6 +139,7 @@ function renderSent(){
   const says=only?[d.r.length===1?"1 recipe":d.r.length+" recipes"]:sendSays(d), same=!some(all)?"You already have all of this.":sendSays(all).join()!==sendSays(d).join()?"What you already have stays as it is.":"";
   const ask=[...bad.keys()].filter(id=>can.w.some(x=>x[1].includes(id))||can.l.some(x=>x[0]===id));
   sendShow(`<p class="sd-sum"><b>${esc(says.join(", "))}</b></p>`+
+    (sd.safari?`<p class="ct-note">Do you use the recipe box from your Home Screen? It keeps its own lists, so add this there: copy the link, open the app, and tap <b>Paste a link</b> on the Week or Shopping tab. <button class="linkbtn" id="sd-copy">Copy the link</button></p>`:"")+
     (same?`<p class="footnote">${same}</p>`:"")+
     (bad.size?`<div class="ap-warn"><p class="ap-warn-h">⚠️ ${bad.size===1?"One recipe has":bad.size+" recipes have"} something this phone avoids</p><ul>${[...bad].map(([id,b])=>`<li><b>${esc(sendRec(d,id).title)}:</b> ${esc(b.join(", "))}</li>`).join("")}</ul>${no.size?`<p>${esc(listNames([...no].map(id=>sendRec(d,id).title)))} won't be added. This box doesn't save new recipes with a food it avoids.</p>`:""}${ask.length?`<label class="g-check"><input type="checkbox" id="sd-any" ${any?"checked":""}>Add ${no.size?esc(listNames(ask.map(id=>sendRec(d,id).title))):ask.length===1?"it":"them"} anyway</label>`:""}</div>`:"")+
     asks.map(([c,b])=>`<p class="ct-note">Check the title, steps and notes of <b>${esc(c.title)}</b>: ${esc(b.join(", "))} ${b.length===1?"comes":"come"} up there.</p>`).join("")+
@@ -167,6 +183,9 @@ document.addEventListener("click",e=>{
   if(e.target.id==="sd-bg"){ closeSend(); return; }
   const b=e.target.closest&&e.target.closest("button"); if(!b) return;
   if(b.dataset.send!==undefined) sendOut();
+  else if(b.dataset.sendpaste!==undefined) openPaste();
+  else if(b.id==="sd-open") openPasted();
+  else if(b.id==="sd-copy"&&sd){ const u=location.href.split("#")[0]+"#"+sd.txt; try{ navigator.clipboard.writeText(u).then(()=>{ b.textContent="Copied"; },()=>sendByHand(u)); }catch(err){ sendByHand(u); } }
   else if(b.id==="sd-add") addSent();
   else if(b.id==="sd-no"||b.id==="sd-x") closeSend();
 });

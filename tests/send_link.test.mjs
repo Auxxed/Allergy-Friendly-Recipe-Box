@@ -201,3 +201,26 @@ test("recipe links still work, first and while the app is open", () => {
   go(linkFrom(sender())); assert.equal(b.open(), true);
   go("#lasagna"); assert.equal(b.open(), false); assert.equal(b.run("view+cur.id"), "detaillasagna");
 });
+
+test("a pasted message opens the same preview, and anything else says why not", () => {
+  const link = linkFrom(sender()), b = phone();
+  const paste = t => { b.run("openPaste()"); b.run(`document.getElementById("sd-paste").value=${JSON.stringify(t)}; openPasted()`); return b.els["sd-msg"].textContent; };
+  assert.match(paste("hi, no link here https://box.test/#lasagna"), /doesn't look like a link/);
+  assert.match(paste("https://box.test/#s=1.AAAA"), /damaged/);
+  assert.equal(b.open(), false);
+  paste(`Here's our week! https://box.test/${link} see you at 6`);
+  assert.equal(b.open(), true);
+  assert.doesNotMatch(b.body(), /Home Screen/);
+  b.run("addSent()");
+  assert.deepEqual(state(b), (() => { const c = phone({ hash: link }); c.run("addSent()"); return state(c); })());
+});
+
+test("on an iPhone, Safari explains that the Home Screen app keeps its own lists", () => {
+  const b = phone();
+  Object.assign(b.ctx.navigator, { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)", standalone: false });
+  b.run(`openSent(${JSON.stringify(linkFrom(sender()).slice(1))})`);
+  assert.match(b.body(), /Home Screen/);
+  b.ctx.navigator.standalone = true;
+  b.run(`openSent(${JSON.stringify(linkFrom(sender()).slice(1))})`);
+  assert.doesNotMatch(b.body(), /Home Screen/);
+});
