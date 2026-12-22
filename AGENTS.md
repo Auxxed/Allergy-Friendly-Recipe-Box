@@ -27,7 +27,7 @@ It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 | `data/kitchen.js` | Tools each recipe needs, kitchen tips, the color themes (`LOOKS`) |
 | `data/pantry.js` | Pantry item names, either/or items, substitutions |
 | `data/shopping.js` | Grocery list aisles and names |
-| `app/*.js` | The app: `browse` (recipe list), `detail` (recipe page and cook mode), `pantry`, `plan` (week plan), `shopping`, `holidays`, `ai` (optional Kitchen AI), `sync` (local saves), `standalone` (Back up / Restore and offline cache), `main` (boot) |
+| `app/*.js` | The app: `browse` (recipe list), `detail` (recipe page and cook mode), `pantry`, `plan` (week plan), `shopping`, `holidays`, `together` (cook several dishes so they finish at once), `send` (links that carry a week, a list or an own recipe to another phone), `ai` (optional Kitchen AI), `sync` (local saves), `standalone` (Back up / Restore and offline cache), `main` (boot) |
 | `api/gemini.js` | Vercel serverless function behind Kitchen AI (works only when `GEMINI_API_KEY` is set on the host) |
 | `index.html`, `styles.css` | Markup and styles |
 | `manifest.webmanifest`, `icons/`, `sw.js` | Home Screen app icon, name, and network-first offline cache |
@@ -85,4 +85,4 @@ The site is hosted on Vercel as a static site (no build command, output director
 
 ## Syncing between two phones
 
-Saves live locally in `localStorage` (`recipebox.*`), with manual Back up / Restore in `app/standalone.js`. If live syncing between two phones is wanted later, wire a real database (such as Supabase or Firebase Firestore) with simple sign-in into `app/sync.js`.
+Saves live locally in `localStorage` (`recipebox.*`), with manual Back up / Restore in `app/standalone.js` and links that carry a week and list (`app/send.js`). If live syncing between two phones is wanted later, wire a real database (such as Supabase or Firebase Firestore) with simple sign-in into `app/sync.js`.

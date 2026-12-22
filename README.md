@@ -2,7 +2,7 @@
 
 I built this so a household with food allergies can cook ordinary meals from a phone, without guessing which recipe is safe. It is a plain website: open it, pick a meal, and cook. There is no account.
 
-The box starts with more than 350 home-cooked recipes written around a default avoid list: eggs, peas and pea protein, coconut, peanuts, tree nuts, sunflower, sesame, fish, berries, shellfish, raw apples and stone fruit, and fresh cilantro. On the Allergies tab you can turn any of those off, or add your own. The recipe list, the swaps, and the Chef Card follow whatever you pick.
+The box starts with more than 380 home-cooked recipes written around a default avoid list: eggs, peas and pea protein, coconut, peanuts, tree nuts, sunflower, sesame, fish, berries, shellfish, raw apples and stone fruit, and fresh cilantro. On the Allergies tab you can turn any of those off, or add your own. The recipe list, the swaps, and the Chef Card follow whatever you pick.
 
 **Try it:** [allergy-friendly-recipe-box.vercel.app](https://allergy-friendly-recipe-box.vercel.app)
 
@@ -23,6 +23,9 @@ The pictures are the real recipes, on a phone-sized screen. The week and the gro
 4. On the same tab, open **Chef card**. Switch it to English, Español, or Kreyòl, then show it to a server or share it. It lists only the allergens you left on.
 5. The **Pantry** tab is what you can make. Tick what you have. Recipes you can cook move up, and the others say what is missing.
 6. **Week** is the next 7 days. Add meals, or tap **Fill the week with dinners**. On a recipe, **Add to list** puts that recipe's ingredients on the shopping list. On the Week tab, **Add this week to the shopping list** does the whole week. The **Shopping** tab groups it by aisle, and you check items off as you go.
+
+7. Two or more meals on one day? Tap **Have it all ready at once**, pick a time to eat, and get one list of what to start when. The times are estimates.
+8. **Send to another phone** (on Week and Shopping) makes a link with your week and your list. The other phone shows what's inside first, and adding it never replaces anything. On an iPhone with the app on the Home Screen, copy the link and use **Paste a link** inside the app.
 
 Favorites, notes, the pantry, the week, and the allergy profile stay in this browser. Nothing here is an account. On the Recipes page, **Back up** saves a file you can **Restore** on another phone.
 
