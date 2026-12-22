@@ -117,6 +117,8 @@
     <div id="w-body" class="view" style="gap:12px"></div>
     <div class="actions">
       <button class="act primary" id="w-shop">🛒 Add this week to the shopping list</button>
+      <button class="act" data-send>📱 Send to another phone</button>
+      <button class="act" data-sendpaste>📥 Paste a link</button>
       <button class="act" id="w-clear">Clear the week</button>
     </div>
   </div>
@@ -414,6 +416,7 @@
               </div>
             </section>
             <section class="pairs" id="d-pairs" hidden></section>
+            <button class="cando" id="d-together" aria-haspopup="dialog" hidden><span class="cando-ico" aria-hidden="true">⏲️</span><span><b>Cook together</b><span>Pick a side and a time to eat, and see what to start when</span></span></button>
           </div>
         </div>
       </div>
@@ -578,6 +581,21 @@
   </div>
   <div class="ch-body" id="ch-body"></div>
 </section>
+<div class="sheet-bg" id="ct-bg" hidden></div>
+<section class="sheet mpick" id="together" role="dialog" aria-modal="true" aria-labelledby="ct-title" tabindex="-1" hidden>
+  <div class="mp-head"><h2 id="ct-title">Ready at the same time</h2><button class="mini" id="ct-close" type="button" aria-label="Close">✕</button></div>
+  <div class="ct-body" id="ct-body">
+    <p class="footnote" id="ct-sub"></p>
+    <div class="tg-row"><label class="tg-lbl" for="ct-time">Eat at</label><input class="filter" id="ct-time" type="time" required></div>
+    <div class="pchips" id="ct-chips" role="group" aria-label="Dishes to cook"></div>
+    <div id="ct-plan"></div>
+  </div>
+</section>
+<div class="sheet-bg" id="sd-bg" hidden></div>
+<section class="sheet" id="sendsheet" role="dialog" aria-modal="true" aria-labelledby="sd-title" tabindex="-1" hidden>
+  <div class="mp-head"><h2 id="sd-title">From another phone</h2><button class="mini" id="sd-x" type="button" aria-label="Close">✕</button></div>
+  <div id="sd-body"></div>
+</section>
 <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
 <script>window.RB_MISSING=[];addEventListener("error",function(e){var s=e.target,ours=function(x){return /(^|\/)(data|app)\/[^\/]+\.js/.test(x.getAttribute("src")||"")};if(s&&s.tagName==="SCRIPT"){if(ours(s))RB_MISSING.push(s.getAttribute("src"));}else if(s===window&&e.filename&&[].some.call(document.scripts,function(x){return ours(x)&&x.src===e.filename}))RB_MISSING.push(e.filename);},true);</script>
 <script src="data/recipes-1.js"></script>
@@ -613,6 +631,8 @@
 <script src="app/detail.js"></script>
 <script src="app/holidays.js"></script>
 <script src="app/ai.js"></script>
+<script src="app/together.js"></script>
+<script src="app/send.js"></script>
 <script src="app/main.js"></script>
 <script>
 // a file that didn't arrive must stop the app: running without it could hide recipes or allergy checks

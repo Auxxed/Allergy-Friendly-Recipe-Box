@@ -428,9 +428,12 @@ function shareRecipe(){
 }
 function copyRecipeLink(){
   if(!cur) return;
-  const url=location.href.split("#")[0]+"#"+cur.id, own=!!cur.custom;
-  try{ navigator.clipboard.writeText(url).then(()=>{ if(own) toast("Link copied. It only works on this phone, since you added this recipe. To send it, use Share recipe.","OK",()=>{}); else toast("Link copied"); },()=>toast(url)); }
-  catch(e){ toast(url); }
+  // a recipe you added isn't on other phones, so its link carries the whole recipe (app/send.js)
+  const own=cur.custom&&customRecipes.find(c=>c.id===cur.id), url=own?sendURL({r:[packOwn(own)]}):location.href.split("#")[0]+"#"+cur.id;
+  if(url.length>SEND_MAX){ toast("This recipe is too long for a link. To send it, use Share recipe.","OK",()=>{}); return; }
+  const byHand=()=>own?sendByHand(url):toast(url);
+  try{ navigator.clipboard.writeText(url).then(()=>toast(own?"Link copied. The whole recipe is in it, so it opens on any phone.":"Link copied"),byHand); }
+  catch(e){ byHand(); }
 }
 function addPhoto(file){
   const st=document.getElementById("d-photo-msg"), id=cur.id;
