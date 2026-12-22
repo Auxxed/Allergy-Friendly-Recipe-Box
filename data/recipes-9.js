@@ -160,7 +160,7 @@ RECIPES.push(
   steps:[["Toast the cheesy base","Heat the oven to 400°F. Open {0001} on a sheet pan, layer on {0003}, {0004} and {0002}, and bake 5–6 minutes until the rolls are crisp and the cheese is bubbling.",360],
   ["Toss the grinder salad","Meanwhile, whisk {0009}, {0010}, {0011}, {0012}, {0013}, {0014} and {0015} if using in a big bowl. Toss in {0005}, {0006} and {0007} until coated and creamy.",0],
   ["Pile and serve","Lay {0008} over the hot melty subs, heap the crunchy grinder salad right on top, close, slice in half, and eat right away.",0]],
-  notes:["Uses egg-free mayo (or our Milk Mayo) and plain sub rolls with no sesame seeds or egg wash.","Check deli meat labels for hidden additives or mustard seed."]},
+  notes:["Uses egg-free mayo (ours is in Sauces & basics) and plain sub rolls with no sesame seeds or egg wash.","Check deli meat labels for hidden additives or mustard seed."]},
 
 { id:"smash-burger-tacos", kind:"lunch", also:["simple","dinner"], title:"Crispy Smash Burger Tacos", base:4,
   optsLabel:"Protein",
