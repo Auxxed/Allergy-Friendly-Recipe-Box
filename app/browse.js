@@ -43,10 +43,14 @@ function shortDate(ts){ const d=new Date(ts); return DATEF[d.getFullYear()===new
 // and lets a plural find the singular (potatoes finds potato)
 const _NON_ASCII=/[^\x00-\x7f]/;
 const fold=s=>{ const t=String(s==null?"":s); return _NON_ASCII.test(t)?t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase():t.toLowerCase(); };
+// "air fryer" finds the recipes that say how to use one, in an option or a note
+const cookers=r=>{ const t=[...r.steps.map(s=>s[1]),...(r.notes||[]),...(r.opts||[]).map(o=>o.n),...(r.optGroups||[]).flatMap(g=>g.opts.map(o=>o.n))].join(" "); return ["air fryer","slow cooker","pressure cooker","instant pot"].filter(w=>t.toLowerCase().includes(w)); };
 const HAY=Object.create(null), TITLE_FOLD=Object.create(null);
 const titleFold=r=>TITLE_FOLD[r.id]||(TITLE_FOLD[r.id]=fold(r.title));
-const hay=r=>HAY[r.id]||(HAY[r.id]=fold([r.title,r.cuisine||"",MEAL_LABEL[r.kind]||"",...(r.also||[]).map(a=>MEAL_LABEL[a]||""),...MEALS.filter(([k])=>inSec(r,k)).map(m=>m[1]),SUB[r.id]||"",r.lite||isLight(r)?"lighter healthy":"",isMeatless(r)?"meatless vegetarian":"",...r.ings.map(i=>i[3])].join(" ")));
-const hit=(h,w)=>h.includes(w)||(w.length>4&&w.endsWith("es")&&h.includes(w.slice(0,-2)))||(w.length>3&&w.endsWith("s")&&h.includes(w.slice(0,-1)));
+const hay=r=>HAY[r.id]||(HAY[r.id]=fold([r.title,r.cuisine||"",MEAL_LABEL[r.kind]||"",...(r.also||[]).map(a=>MEAL_LABEL[a]||""),...MEALS.filter(([k])=>inSec(r,k)).map(m=>m[1]),SUB[r.id]||"",r.lite||isLight(r)?"lighter healthy":"",isMeatless(r)?"meatless vegetarian":"",...cookers(r),...r.ings.map(i=>i[3])].join(" ")));
+// "curries" finds curry, but "fries" must not find every fried thing
+const hit=(h,w)=>h.includes(w)||(w.length>4&&w.endsWith("ies")?(w.length>5&&h.includes(w.slice(0,-3)+"y"))||new RegExp("\\b"+w.slice(0,-1)+"\\b").test(h)
+  :(w.length>4&&w.endsWith("es")&&h.includes(w.slice(0,-2)))||(w.length>3&&w.endsWith("s")&&h.includes(w.slice(0,-1))));
 /* search: a word counts if it's in the name, the ingredients and sections, or what the description and our notes say.
    Filler words are dropped, and a word nothing contains is read as the closest word in the box, so "parmesean" finds parmesan */
 const NOISE=new Set("a an and the of with for that this thing things recipe recipes some my our".split(" "));
@@ -100,10 +104,13 @@ function closest(w){
 const Q_ALIAS=[[/\bgriyo\b/g,"griot"],[/\bmac[\s-]*(?:n|and|'n'?|n')?[\s-]*cheese\b/g,"mac cheese"],[/\bpumpkin soup\b/g,"joumou"],[/\bpatty\b/g,"patties"],
   [/\begg ?nog\b/g,"nog"],[/\b(?:appetizers?|starters?|finger foods?|apps|super ?bowl|superbowl)\b/g,"game day"],[/\bhealthy\b|\blow[- ]?cal(?:orie)?s?\b/g,"lighter"],
   [/\b(?:4th of july|fourth of july|july 4(?:th)?|independence day|memorial day|labor day)\b/g,"cookout"],[/\bhot cocoa\b/g,"cocoa"],[/\btostones\b/g,"plantains"],[/\bfried plantains?\b/g,"plantains"],[/\b(?:no[- ]?meat|meat[- ]?free|no[- ]?thaw|vegetarian)\b/g,"meatless"],
-  [/\b(?:master\s*chef|gourmet|fine\s*dining|fancy|michelin|restaurant[- ]style)\b/g,"master chef"],[/\b(?:express|super\s*fast|weeknight\s*fast|easy\s*quick)\b/g,"simple"]];
+  [/\b(?:master\s*chef|gourmet|fine\s*dining|fancy|michelin|restaurant[- ]style)\b/g,"master chef"],[/\b(?:express|super\s*fast|weeknight\s*fast|easy\s*quick)\b/g,"simple"],
+  [/\bstir\s?fry\b/g,"stir-fry"],[/\bhotdogs?\b/g,"hot dog"]];
+// "egg-free pancakes" just means pancakes when the whole list is already egg-free
+const dropFree=s=>{ const t=s.replace(/\b([a-z]+)[- ]free\b/g,(m,w)=>{ const x=ALLERGY_Q.find(([re])=>re.test(w)); return x&&me.allergy&&me.allergy.hide&&me.allergy.on.includes(x[2])?" ":m; }); return /[a-z0-9]/.test(t)?t:s; };
 const aliased=s=>Q_ALIAS.reduce((t,[re,to])=>t.replace(re,to),fold(s));
 function searchWords(s){
-  const raw=aliased(s).split(/[\s&+\/,]+/).map(w=>w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"")).filter(Boolean), kept=raw.filter(w=>!NOISE.has(w)), asked=kept.length?kept:raw;
+  const raw=dropFree(aliased(s)).split(/[\s&+\/,]+/).map(w=>w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,"")).filter(Boolean), kept=raw.filter(w=>!NOISE.has(w)), asked=kept.length?kept:raw;
   const inAny=w=>RECIPES.some(r=>hit(hay(r),w)||hit(more(r),w));
   const words=asked.map(w=>w.length<4||inAny(w)?w:(closest(w)||w));
   return {words,changed:words.some((w,i)=>w!==asked[i])};
@@ -129,7 +136,8 @@ function narrowPool(){
 function surprise(){
   const msg=document.getElementById("surprise-msg");
   let pool=narrowPool();
-  pool=filter==="all"?pool.filter(r=>["dinner","world","takeout","lunch"].includes(r.kind)):pool.filter(r=>inSec(r,filter));
+  const col=colOf(activeCol);
+  pool=col?pool.filter(col.fn):filter==="all"?pool.filter(r=>["dinner","world","takeout","lunch"].includes(r.kind)):pool.filter(r=>inSec(r,filter));
   if(pool.length>1) pool=pool.filter(r=>r.id!==lastPick);
   if(!pool.length){ msg.hidden=false; msg.textContent="Nothing matches these filters, so there's nothing to pick from."; return; }
   msg.hidden=true;
@@ -176,11 +184,11 @@ function renderSpotlight(){
 function renderCollections(){
   const el=document.getElementById("collections"); if(!el) return;
   if(!plainHome()){ el.hidden=true; return; }
-  const vis=RECIPES.filter(shown);
+  const vis=narrowPool(); // the filters stay on inside a collection, so count with them on
   el.hidden=false;
   el.innerHTML=`<div class="colhead"><h3>Curated collections</h3></div><div class="colrail">${COLLECTIONS.map(c=>{
     const cnt=vis.filter(c.fn).length;
-    return `<button class="colcard col-${c.tone||"sage"}" data-col="${c.id}"><span class="col-ico" aria-hidden="true">${c.ico}</span><span class="col-txt"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span><small>${cnt} recipes</small></span></button>`;
+    return `<button class="colcard col-${c.tone||"sage"}" data-col="${c.id}"><span class="col-ico" aria-hidden="true">${c.ico}</span><span class="col-txt"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span><small>${cnt} ${cnt===1?"recipe":"recipes"}</small></span></button>`;
   }).join("")}</div>`;
 }
 
@@ -368,13 +376,14 @@ function renderList(){
       const parts=SUBS.map(s=>[s,rs.filter(r=>SUB[r.id]===s)]).filter(x=>x[1].length), rest=rs.filter(r=>!SUB[r.id]);
       body=parts.map(([s,l])=>`${subh(s)}${l.map(item).join("")}`).join("")+(rest.length&&parts.length?subh("More dinners"):"")+rest.map(item).join("");
     }
-    if(k==="world") body=[...new Set(rs.map(r=>r.cuisine))].map(c=>`${subh(c)}${rs.filter(r=>r.cuisine===c).map(item).join("")}`).join("");
+    if(k==="world") body=[...new Set(rs.map(r=>r.cuisine))].sort((a,b)=>!a-!b).map(c=>`${subh(c||"More")}${rs.filter(r=>r.cuisine===c).map(item).join("")}`).join("");
     if(k==="cocktail"&&!narrowed) body=BAR+body;
     if(SUBG[k]) body=(k==="holiday"&&!narrowed?HP_LINK:"")+SUBG[k].map(([l,fn])=>{ const g=rs.filter(fn); return g.length?`${subh(l)}${l.includes("Thanksgiving")&&!narrowed?THANKS:""}${g.map(item).join("")}`:""; }).join("");
     return `<div class="group">${all?`<h3 class="tabh" aria-level="2"${sortBy==="all"?jumpId(label):""}><span>${esc(label)}</span></h3>`:""}${body}</div>`;
   }).join("");
   if(!html){
-    if(words.length) html=hpHit(q)+(allergyNote(q)||`<p class="footnote">No recipes match “${esc(q)}”${favOnly||quick||prepOnly||lite||meatlessOnly?" with these filters on":""}. Try an ingredient, like chicken or potato.</p>`);
+    const where=col?col.name:all?"":(MEALS.find(m=>m[0]===filter)||[])[1], elsewhere=where&&basePool.length;
+    if(words.length) html=hpHit(q)+(allergyNote(q)||`<p class="footnote">No recipes${where?" in "+esc(where):""} match “${esc(q)}”${favOnly||quick||prepOnly||lite||meatlessOnly?" with these filters on":""}. ${elsewhere?`<button class="linkbtn" data-f="all">Search every recipe</button>`:"Try an ingredient, like chicken or potato."}</p>`);
     else if(favOnly&&!fav.length) html=`<p class="footnote">No favorites yet. Tap the ☆ on any recipe to save it here.</p>`;
     else if(lite&&filter!=="all"&&!RECIPES.some(r=>inSec(r,filter)&&isLight(r))) html=`<p class="footnote">Treats, drinks, snacks and sauces don't get the 🪶. To find the lightest ones, turn off Lighter and sort by Fewest calories.</p>`;
     else html=`<p class="footnote">Nothing here matches these filters yet.</p>`;
@@ -444,5 +453,5 @@ function allergyNote(q){
   const hit=ALLERGY_Q.find(([re])=>re.test(t)); if(!hit) return "";
   const what=hit[1], aid=hit[2], plural=/s$/.test(what)&&what!=="sesame";
   const inMine=me.allergy&&me.allergy.on&&(me.allergy.on.includes(aid)||(aid==="peanuts"&&me.allergy.on.includes("treenuts")));
-  return `<p class="footnote allergy-miss">🛡️ ${what[0].toUpperCase()+what.slice(1)} ${plural?"are":"is"} ${inMine?"on your active allergy list and ":"not used in the built-in recipes"} — you can also add your own recipes or edit your profile in <button class="linkbtn" data-v="guide">Allergies</button>.</p>`;
+  return `<p class="footnote allergy-miss">🛡️ ${what[0].toUpperCase()+what.slice(1)} ${plural?"are":"is"} ${inMine?"on your allergy list and ":""}not used in the built-in recipes. You can add your own recipes, or change your list in <button class="linkbtn" data-v="guide">Allergies</button>.</p>`;
 }
