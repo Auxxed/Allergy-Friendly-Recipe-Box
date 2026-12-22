@@ -175,8 +175,11 @@ function trackedPerishables(){
   for(const x of (customFresh||[])) out.push(customFreshInfo(x,now));
   return out.sort((a,b)=>(a.frozen?1:0)-(b.frozen?1:0)||a.left-b.left||freshName(a).localeCompare(freshName(b)));
 }
+// meat, dairy and leftovers past their date stay on the list to check or throw out, but nothing suggests cooking with them.
+// Tired produce and bread can still be worth using up.
+const stillGood=x=>x.left>=0||x.cat==="Produce"||x.cat==="Bread & tortillas";
 function urgentPerishables(){ return (haveInit||(customFresh&&customFresh.length))?trackedPerishables().filter(x=>!x.frozen&&x.left<=1):[]; }
-function activePerishables(){ return (haveInit||(customFresh&&customFresh.length))?trackedPerishables().filter(x=>!x.frozen):[]; }
+function activePerishables(){ return (haveInit||(customFresh&&customFresh.length))?trackedPerishables().filter(x=>!x.frozen&&stillGood(x)):[]; }
 function perishableHits(r,items){ return items.filter(x=>!x.custom&&recipeUsesKey(r,x.k)); }
 function rescueScore(hits){
   if(!hits.length) return 0;
@@ -283,6 +286,8 @@ function stapleStoreNote(s,old=Date.now()-182*864e5){
   return s.why?`<small class="st-lab">🏷️ ${esc(s.why)}</small>`:"";
 }
 let staplesBack="list";
+// a staple your profile avoids (butter with dairy on) isn't one to keep stocked. The soy sauce we mean is the sesame-free one
+const stapleFits=s=>!me.allergy||!me.allergy.hide||!(s.id?allergenHits(RECIPES.find(r=>r.id===s.id)):allergenHitsInIngs([["0000",1,"",s.k==="soy sauce"?"soy sauce, sesame-free":s.k]])).length;
 function renderStaples(){
   // things a planned recipe already put on the list (and that aren't marked as at home)
   const via=new Set(plan.length?shopGroups().flatMap(([,ls])=>ls.filter(l=>!l.home).flatMap(l=>l.keys)):[]);
@@ -301,7 +306,9 @@ function renderStaples(){
       (meta?`<small>${meta}</small>`:"")+(rec&&!s.id?`<small>On the list for a recipe</small>`:"")+stapleStoreNote(s,old)+(s.ok?`<small class="st-ok">✓ ${esc(s.ok)}</small>`:"")+(tip?`<small>${esc(tip)}</small>`:"")+
       `</div>${btn}</li>`;
   };
-  const body=STAPLES.map(g=>`<section class="aisle"><h3><span aria-hidden="true">${g.ico}</span> ${esc(g.g)}</h3><ul class="stlist">${g.items.map(row).join("")}</ul>${g.note?`<p class="footnote">${esc(g.note)}</p>`:""}</section>`).join("");
+  const out=STAPLES.flatMap(g=>g.items).filter(s=>!stapleFits(s)).map(s=>s.n);
+  const body=STAPLES.map(g=>[g,g.items.filter(stapleFits)]).filter(([,xs])=>xs.length).map(([g,xs])=>`<section class="aisle"><h3><span aria-hidden="true">${g.ico}</span> ${esc(g.g)}</h3><ul class="stlist">${xs.map(row).join("")}</ul>${g.note?`<p class="footnote">${esc(g.note)}</p>`:""}</section>`).join("")+
+    (out.length?`<p class="footnote">Left out because of your allergy profile: ${esc(out.join(", "))}.</p>`:"");
   document.getElementById("st-sum").innerHTML=`<span>${added?`<b>${added}</b> added to the list`:"Nothing added yet"}</span><button class="act" data-v="list">View list</button>`;
   document.getElementById("st-body").innerHTML=body;
 }
@@ -329,9 +336,9 @@ function renderUrgentBanner(){
   const el=document.getElementById("p-urgent"); if(!el) return;
   const urg=urgentPerishables();
   if(!urg.length){ el.hidden=true; el.innerHTML=""; return; }
-  const shownList=RECIPES.filter(shown), urgPantry=urg.filter(x=>!x.custom);
+  const shownList=RECIPES.filter(shown), urgPantry=urg.filter(x=>!x.custom&&stillGood(x));
   const recCnt=urgPantry.length?shownList.filter(r=>urgPantry.some(x=>recipeUsesKey(r,x.k))).length:0;
-  const summary=urg.slice(0,4).map(x=>`${freshName(x)} (${x.left<=0?"today":x.left===1?"tomorrow":x.left+"d"})`).join(", ")+(urg.length>4?` + ${urg.length-4} more`:"");
+  const summary=urg.slice(0,4).map(x=>`${freshName(x)} (${x.left<0?"past its date, check it":x.left===0?"today":"tomorrow"})`).join(", ")+(urg.length>4?` + ${urg.length-4} more`:"");
   el.hidden=false;
   el.innerHTML=`<div class="urg-txt"><b>⏰ Use soon (${urg.length})</b><span>${esc(cap(summary))}</span></div>`+
     `<div class="urg-acts">${recCnt?`<button class="act primary" data-pfocus="__urgent">🍳 Recipes (${recCnt})</button>`:""}${pZone!=="__fresh"?`<button class="act" data-pzone="__fresh">Manage →</button>`:""}</div>`;
@@ -345,13 +352,13 @@ function renderFreshness(){
     return;
   }
   const shownList=RECIPES.filter(shown);
-  const activePantry=tracked.filter(x=>!x.frozen&&!x.custom);
+  const activePantry=tracked.filter(x=>!x.frozen&&!x.custom&&stillGood(x));
   const comboCnt=activePantry.length?shownList.filter(r=>activePantry.some(x=>recipeUsesKey(r,x.k))).length:0;
   const topNames=activePantry.slice(0,3).map(x=>nice(x.k)).join(", ")+(activePantry.length>3?` + ${activePantry.length-3} more`:"");
   const cookCard=comboCnt?`<div class="fr-cook"><div><b>Cook before it goes bad</b><span>Prioritizes recipes using the most soon-to-spoil items (${esc(topNames)})</span></div><button class="act primary" type="button" data-pfocus="__fresh">🍳 Best recipes (${comboCnt})</button></div>`:"";
   const row=item=>{
     const nm=freshName(item);
-    const cnt=item.custom?0:shownList.filter(r=>recipeUsesKey(r,item.k)).length;
+    const cnt=item.custom||!stillGood(item)?0:shownList.filter(r=>recipeUsesKey(r,item.k)).length;
     const base=item.custom?item.total:(SHELF[item.k]||5);
     const canFresh=!item.frozen&&(item.age>0||item.left<base);
     return `<li class="fr-row fr-${item.status}">`+
@@ -424,7 +431,7 @@ function shortOf(r,H){
 }
 function renderPantryResults(){
   markCovered(); // ticking one thing can cover others, so the ≈ marks are redrawn along with the results
-  const active=activePerishables().filter(x=>!x.custom), urg=urgentPerishables().filter(x=>!x.custom);
+  const active=activePerishables().filter(x=>!x.custom), urg=urgentPerishables().filter(x=>!x.custom&&stillGood(x));
   if(pFocus==="__urgent"&&!urg.length) pFocus="";
   else if(pFocus==="__fresh"&&!active.length) pFocus="";
   else if(pFocus&&pFocus!=="__urgent"&&pFocus!=="__fresh"&&!have.has(pFocus)) pFocus="";
@@ -498,7 +505,7 @@ let tonightOff=0;
 function tonightList(){
   const h=new Date().getHours(), slot=h<11?"breakfast":h<15?"lunch":"dinner";
   const H=haveSet(), day=dkey(new Date()), planned=week[day]||[], now=Date.now();
-  const urgKeys=urgentPerishables().map(x=>x.k);
+  const urgKeys=urgentPerishables().filter(stillGood).map(x=>x.k);
   const rnd=id=>{ let x=7; for(const c of day+id) x=(x*31+c.charCodeAt(0))>>>0; return (x%997)/997; };
   const score=(r,urg)=>{ let s=rnd(r.id); if(fav.includes(r.id)) s+=2; if(slot==="lunch"&&r.kind==="lunch") s+=1.5;
     if(urg.length) s+=2.5;
