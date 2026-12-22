@@ -263,6 +263,7 @@ label.act{cursor:pointer;display:inline-flex;align-items:center}
 .act.showall{align-self:center;margin-top:4px}
 .ings li.xi{display:flex;align-items:center;gap:8px;padding-right:10px}
 .ings li.xi label{flex:1;min-width:0}
+.ings label span{overflow-wrap:anywhere}
 .athome summary{color:var(--muted)}
 #household{gap:10px}
 .askform{display:flex;flex-direction:column;gap:8px}
@@ -1554,9 +1555,18 @@ button.eyebrow:hover{text-decoration:underline;text-underline-offset:3px}
 .sbtn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .sbtn.unit{margin-left:auto;font-weight:600}
 .needacts{display:inline-flex;gap:4px;align-items:center;flex:none}
+/* on a phone the two buttons go under the ingredient, so they never cover its name */
+@media (max-width:560px){
+  #detail .ings li.need{flex-wrap:wrap;padding-right:0}
+  #detail .ings li.need label{flex:1 0 100%;padding-bottom:4px}
+  #detail .needacts{margin:0 10px 9px calc(3.9rem + 46px)}
+  :root[data-look="editorial"] #detail .needacts{margin-left:calc(3.9rem + 50px)}
+}
 .needpill.buy{background:var(--surface);border-color:var(--line);color:var(--ink)}
 .needpill.buy.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-.cookhead-r{display:flex;align-items:center;gap:6px;flex:none}
+.cookhead-r{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+/* on a phone the buttons fill the row, so the recipe's name gets its own line instead of one chopped letter */
+@media (max-width:560px){.cookhead{flex-wrap:wrap;row-gap:4px}.cookttl{order:1;flex:1 0 100%}}
 #c-read.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 
 /* ---------- Studio Polish v2: layout fixes, Master Chef, interactive Decide, Chef Tools, Passport & confetti */
@@ -1674,7 +1684,7 @@ body.tbar-on .toast{bottom:calc(var(--tabbar-h) + var(--tbar-h, 76px) + 18px + e
 .tbar .tprog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.18)}
 .tbar .tprog i{display:block;height:100%;background:var(--lemon);transition:width .6s linear}
 .tbar .tb{min-height:32px;padding:4px 10px;font-size:.8rem}
-.tbar .tb-x{padding:4px 8px;opacity:.85}
+.tbar .tb-x{padding:4px 8px;min-width:36px;opacity:.85}
 
 /* Week planner: single-day shuffle dice, variety summary & 2-col desktop layout */
 .dayacts{display:flex;align-items:center;gap:6px;flex:none}
@@ -1692,11 +1702,11 @@ body.tbar-on .toast{bottom:calc(var(--tabbar-h) + var(--tbar-h, 76px) + 18px + e
 /* Kitchen Passport achievement badges (full-width balanced grid inside goalcard) */
 .pass-badges{width:100%;align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
 @media (min-width:640px){.pass-badges{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.pbadge{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:12px;background:var(--ground);border:1px dashed var(--line);opacity:.62;transition:opacity .2s ease,transform .15s ease}
+.pbadge{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:12px;background:var(--ground);border:1px dashed var(--line);opacity:.78;transition:opacity .2s ease,transform .15s ease}
 .pbadge.on{opacity:1;border-style:solid;border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent-soft) 55%,var(--surface))}
 .pbadge>span{font-size:1.25rem;line-height:1}
 .pbadge b{font-size:.86rem;color:var(--ink);line-height:1.2}
-.pbadge small{font-size:.75rem;color:var(--muted);line-height:1.25}
+.pbadge small{font-size:.75rem;color:var(--ink);line-height:1.25}
 
 /* Chef's Cheat Sheet modal */
 .cheatsheet{gap:10px}
@@ -1710,6 +1720,7 @@ body.tbar-on .toast{bottom:calc(var(--tabbar-h) + var(--tbar-h, 76px) + 18px + e
 .ch-cell span{font-size:.76rem;font-weight:600;color:var(--muted)}
 .ch-cell b{font-family:var(--display);font-size:1.12rem;color:var(--ink);font-variant-numeric:tabular-nums}
 .ch-temphead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ch-temphead .pchip{flex:none;white-space:nowrap}
 .ch-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .ch-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ground);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .ch-list li b{display:block;font-size:.92rem;color:var(--ink)}
