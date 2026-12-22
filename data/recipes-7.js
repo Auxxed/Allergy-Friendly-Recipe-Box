@@ -258,7 +258,7 @@ RECIPES.push(
   steps:[["Mellow the onion","Toss {0003} with {0005} and {0007} in a large bowl and let it sit 5 minutes. This takes the sharp bite out.",300],
   ["Toss","Add {0001}, {0002}, {0004}, {0006}, {0008} and {0009} and toss well.",0],
   ["Serve","Top with {0010} if using. Serve right away or chill up to 2 hours.",0]],
-  notes:["Cucumbers and tomatoes are generally safe (check labels for your profile) raw. It's raw apples, pears and stone fruit that bother someone birch allergy.","Salt makes the cucumbers release water, so dress it no more than a couple of hours ahead."]},
+  notes:["Cucumbers and tomatoes are generally safe (check labels for your profile) raw. It's raw apples, pears and stone fruit that can bother someone with a birch pollen allergy.","Salt makes the cucumbers release water, so dress it no more than a couple of hours ahead."]},
 
 { id:"garlic-parm-cauliflower", kind:"side", also:["veggie"], title:"Garlic Parmesan Roasted Cauliflower", base:4,
   yield:"4 side servings", time:"35 min",

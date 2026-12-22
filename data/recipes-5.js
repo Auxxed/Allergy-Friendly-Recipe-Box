@@ -305,7 +305,7 @@ RECIPES.push(
   notes:["Store-bought tostada and taco shells are often fried in oil blends that can include sunflower oil. Baking your own avoids it.","For the gooey nacho-cheese version, spoon on some Queso Dip (Snacks & game day) instead of shredded cheese.","Use the Homemade Taco Seasoning from Sauces & basics. Store packets can contain mustard."]},
 
 { id:"animal-fries", kind:"takeout", title:"Animal-Style Fries", base:4,
-  yield:"4 servings", time:"1 hr",
+  yield:"4 servings", time:"1 hr 15 min",
   desc:"In-N-Out's secret-menu fries at home: crispy oven fries smothered in melted American cheese, sweet grilled onions and creamy burger sauce.",
   ings:[["0001",2,"lb","russet potatoes, scrubbed"],["0002",3,"tbsp","canola oil"],["0003",1,"tbsp","cornstarch"],["0004",1,"tsp","salt"],["0005",2,"tbsp","butter"],["0006",1,"","large onion, finely diced"],["0007",1,"pinch","salt (for the onions)"],["0008",4,"","American cheese slices"],["0009",.5,"cup","Burger Sauce (from Sauces & basics)"]],
   steps:[["Cut and soak","Cut {0001} into ¼-inch sticks and soak them in cold water for 30 minutes. This makes them crispier.",1800],

@@ -54,7 +54,7 @@ RECIPES.push(
   ["Make the chile sauce","Toast {0005} and {0006} in a dry skillet for 30 seconds a side, then cover with boiling water and soak 20 minutes. Blend the chiles with the cooked garlic, {0007}, {0008} and 1½ cups of the pork liquid until smooth.",1200],
   ["Make the filling","Shred the pork and simmer it in the chile sauce until thick, about 10 minutes. Cool. (Refrigerate up to 2 days at this point.)",600],
   ["Soak the husks","Cover {0009} with hot water and soak until soft, about 30 minutes.",1800],
-  ["Make the masa","Beat {0010} with a mixer until fluffy, about 2 minutes. Mix {0011}, {0012} and {0013}, then beat it in in batches, alternating with {0014}, until it's as soft as thick hummus. A small piece should float in a glass of water.",120],
+  ["Make the masa","Beat {0010} with a mixer until fluffy, about 2 minutes. Mix {0011}, {0012} and {0013}, then beat it in, a little at a time, alternating with {0014}, until it's as soft as thick hummus. A small piece should float in a glass of water.",120],
   ["Fill","Spread about 3 tablespoons of masa in a thin layer over the wide end of a husk, leaving a border. Spoon 1½ tablespoons of filling down the middle, fold the sides over, then fold up the narrow end.",0],
   ["Steam","Stand the tamales up, open end up, in a steamer basket over simmering water. Cover with extra husks and a lid and steam until the masa pulls away cleanly from the husk, about 1 hour 15 minutes. Add water to the pot as needed.",4500],
   ["Rest","Let them rest 15 minutes before unwrapping; they firm up as they sit.",900]],

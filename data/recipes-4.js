@@ -96,7 +96,7 @@ wingRecipe({ id:"dry-rub-wings", title:"Brown Sugar Dry-Rub Wings",
   notes:["Made without eggs.","Restaurant breadsticks may be made on shared equipment or brushed with toppings you can't check. These keep every ingredient visible."]},
 
 { id:"philly-cheesesteak", kind:"takeout", title:"Philly Cheesesteaks", base:4,
-  yield:"4 sandwiches", time:"35 min",
+  yield:"4 sandwiches", time:"25 min + 30 min freezing",
   desc:"Thin-sliced ribeye seared with onions and melted cheese, piled into toasted rolls.",
   ings:[["0001",1.5,"lb","ribeye steak"],["0002",1,"tsp","salt"],["0003",.5,"tsp","black pepper"],["0004",2,"tbsp","olive or canola oil"],["0005",1,"","large onion, thinly sliced"],["0006",1,"","bell pepper, thinly sliced (optional)"],["0007",8,"","provolone or American cheese slices"],["0008",4,"","hoagie rolls (egg-free, sesame-free)"],["0009",1,"tbsp","butter (for toasting)"]],
   steps:[["Slice the steak","Freeze {0001} for 30 minutes so it firms up, then slice it as thin as you can.",1800],

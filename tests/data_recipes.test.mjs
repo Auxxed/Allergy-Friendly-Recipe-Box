@@ -78,3 +78,16 @@ test("tough cuts get long enough to pull apart", () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// Fix: time on the recipe. These really do two timed things at once; everything else has to fit.
+const OVERLAP = new Set(["alton-gyros", "chicken-bacon-ranch-pizza", "buffalo-chicken-pizza", "bbq-chicken-pizza", "baked-feta-pasta", "spaghetti-squash-bolognese"]);
+test("the time on a recipe covers its timers", () => {
+  const bad = [];
+  for (const r of RECIPES) {
+    if (OVERLAP.has(r.id) || /\+ [a-z]/.test(r.time)) continue; // "+ cooling" has no number to check
+    const total = r.time.replace(/½/g, ".5").split("+").reduce((m, p) => m + (p.match(/([\d.]+)\s*hr/)?.[1] || 0) * 60 + +(p.match(/(\d+)\s*min/)?.[1] || 0), 0);
+    const timers = r.steps.filter(s => !/\b(while|meanwhile|if you have time|start the rice|make the rice)\b/i.test(s[0] + " " + s[1])).reduce((m, s) => m + (s[2] || 0) / 60, 0);
+    if (timers > total * 1.1) bad.push(`${r.id}: says ${r.time}, the timers add up to ${Math.round(timers)} min`);
+  }
+  assert.deepEqual(bad, []);
+});

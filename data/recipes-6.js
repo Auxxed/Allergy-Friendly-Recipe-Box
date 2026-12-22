@@ -136,7 +136,7 @@ RECIPES.push(
   ["Add the rice","Stir in {0011} until every grain is coated and orange. Add {0012} and crumble in {0013}. Return the chicken and its juices, stir once, and bring to a boil.",0],
   ["Cook","Let it bubble uncovered until the water drops just below the top of the rice, about 5 minutes. Stir once from the bottom, cover tightly, turn the heat to low, and cook 20 minutes without lifting the lid.",1500],
   ["Rest and serve","Turn off the heat and let it sit covered 10 minutes. Fluff with a fork, check that the chicken reached 165°F, and serve with {0014}.",600]],
-  notes:["Arroz con pollo usually has green peas or pigeon peas (gandules). To keep this pea-free, so this version leaves them out.","The crispy rice stuck to the bottom of the pot is called pegao. Scrape it up, it's the best part."]},
+  notes:["Arroz con pollo usually has green peas or pigeon peas (gandules). To keep it pea-free, this version leaves them out.","The crispy rice stuck to the bottom of the pot is called pegao. Scrape it up, it's the best part."]},
 
 { id:"pollo-guisado", kind:"world", cuisine:"Dominican", title:"Pollo Guisado (Dominican Stewed Chicken)", base:4,
   yield:"8 thighs with potatoes", time:"1 hr 15 min",

@@ -1,6 +1,6 @@
 function wingRecipe(o){
   const coatTxt=o.coat||"Toss the wings with {0002}, {0003}, and {0004} until evenly coated. Spread them out on the rack, skin-side up, without touching.";
-  const afCoat=coatTxt.replace(/(?:then )?spread them out on the rack, skin-side up, without touching\.?/i,"Arrange them in a single layer in the air fryer basket (cook in 2 batches if crowded).");
+  const afCoat=coatTxt.replace(/(then )?spread them out on the rack, skin-side up, without touching\.?/i,(m,then)=>(then?"then arrange":"Arrange")+" them in a single layer in the air fryer basket (cook in 2 batches if crowded).");
   const methodGroup={ key:"method", label:"Method", opts:[
     { id:"oven", n:"Oven baked" },
     { id:"air-fryer", n:"Air fryer", time:"30 min",
@@ -25,7 +25,7 @@ function wingRecipe(o){
 }
 const RECIPES = [
 { id:"lemon-squares", kind:"dessert", title:"Small-Batch Lemon Squares", base:3,
-  yield:"About 8 squares in an 8×4-inch loaf pan", time:"30 min + 3 hr chill",
+  yield:"About 8 squares in an 8×4-inch loaf pan", time:"1 hr + 3 hr chill",
   desc:"Buttery brown sugar shortbread under a bright, tangy lemon filling, chilled until it sets into neat squares.",
   ings:[["0001",.5,"cup","all-purpose flour (crust)"],["0002",2,"tbsp","packed light brown sugar"],["0003",1,"pinch","salt (crust)"],["0004",4,"tbsp","cold unsalted butter, cubed (crust)"],["0005",.5,"tsp","vanilla extract (crust)"],["0006",6,"tbsp","granulated sugar"],["0007",.25,"cup","all-purpose flour (filling)"],["0008",1,"pinch","salt (filling)"],["0009",6,"tbsp","water"],["0010",.25,"cup","fresh lemon juice (about 2 lemons)"],["0011",1.5,"tsp","lemon zest"],["0012",1,"tbsp","unsalted butter (filling)"],["0013",.25,"tsp","vanilla extract (filling)"]],
   steps:[["Prep","Heat the oven to 350°F. Line an 8x4-inch loaf pan with parchment, leaving some hanging over the sides so you can lift the bars out.",0],
