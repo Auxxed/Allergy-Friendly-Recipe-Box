@@ -31,7 +31,7 @@ const SEEDED = "recipebox.seeded", EDITORIAL_MIGRATED = "recipebox.editorial_v1"
   saveBtn.addEventListener("click", async () => {
     const data = {};
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (ours(k)) data[k] = localStorage.getItem(k); } } catch (e) {}
-    const day = new Date().toISOString().slice(0, 10), name = `recipe-box-backup-${day}.json`;
+    const day = dkey(new Date()), name = `recipe-box-backup-${day}.json`;
     const blob = new Blob([JSON.stringify({ app: BACKUP_APP, v: 1, saved: new Date().toISOString(), data })], { type: "application/json" });
     // phones: the share sheet (Save to Files, AirDrop, Messages). Computers: a normal download
     try {

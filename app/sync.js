@@ -91,10 +91,43 @@ function badgeHTML(r){ return `<span class="badge ${r.kind}" aria-hidden="true">
 function saveLocal(){
   const tm={};
   for(const k in timers){ const T=timers[k]; if(T.running||T.ringing||T.left<T.total) tm[k]=T; }
-  try{
+  keepOn(()=>{
     localStorage.setItem(STORE,JSON.stringify({fav,plan,got,cookAt,checked,timers:tm,notes,made,have:[...have],haveInit,haveAt,customFresh,week,brands,hidden,extras,servs}));
     localStorage.setItem(RSTORE,JSON.stringify(ratings));
-  }catch(e){}
+  });
+}
+// when this device won't keep a change (its storage is full), say so once, after the change's own message has had its time
+let saveStuck=false;
+function keepOn(write){
+  try{ write(); saveStuck=false; }
+  catch(e){ if(!saveStuck){ saveStuck=true; setTimeout(()=>toast("This device isn't keeping your latest changes. Its storage may be full: removing a few photos makes room.","OK",()=>{}),5200); } }
+}
+/* open in two tabs: take in what the other one saved, so the next save here doesn't put the old lists, notes and allergies back */
+const otherSaved=new Set(); let otherT=0;
+addEventListener("storage",e=>{ if(![STORE,RSTORE,PSTORE,MSTORE,"recipebox.custom","recipebox.hp"].includes(e.key)) return;
+  otherSaved.add(e.key); clearTimeout(otherT); otherT=setTimeout(takeOther,60); });
+function takeOther(){
+  const ks=new Set(otherSaved); otherSaved.clear();
+  try{
+    if(ks.has("recipebox.custom")){ // before the lists, which can name these recipes
+      loadCustomRecipes();
+      for(const r of RECIPES.filter(r=>r.custom&&!customRecipes.some(c=>c.id===r.id))){ RECIPES.splice(RECIPES.indexOf(r),1); delete NEEDS[r.id]; delete ALL_KEYS[r.id]; }
+      if(cur&&cur.custom){ cur=RECIPES.find(r=>r.id===cur.id)||null; if(!cur&&(view==="detail"||view==="cook")) show("recipes"); }
+    }
+    if(ks.has(STORE)||ks.has(RSTORE)) applySaved({...JSON.parse(localStorage.getItem(STORE)||"{}"),ratings:JSON.parse(localStorage.getItem(RSTORE)||"{}")});
+    if(ks.has(MSTORE)) loadMe();
+    if(ks.has(PSTORE)){ photos={}; loadPhotos(); }
+    if(ks.has("recipebox.hp")) hpLoad();
+  }catch(e){ return; }
+  redraw(); badge();
+}
+// draw the open page again where it is, unless someone is typing or choosing on it (the next visit draws it fresh)
+function redraw(){
+  const a=document.activeElement, s=[...document.querySelectorAll(".sheet")].some(x=>!x.hidden);
+  if(s||goalEdit||view==="cook"||(a&&a.matches&&a.matches("input:not([type=checkbox]),textarea,select"))) return false;
+  const draw={recipes:renderList,list:renderShop,pantry:renderPantry,plan:renderWeek,holiday:renderHP,detail:renderDetail,checklist:renderChecklist,guide:renderGuide,staples:renderStaples}[view];
+  if(draw&&(view!=="detail"||cur)) keepPlace(draw);
+  return true;
 }
 function save(){
   saveLocal();
@@ -259,4 +292,4 @@ function setMe(d){
 const por=id=>me.por&&me.por[id]||1;
 const porTxt=x=>fmt(x)+(x===1?" serving":" servings");
 function loadMe(){ try{ setMe(JSON.parse(localStorage.getItem(MSTORE)||"{}")); }catch(e){} }
-function saveMe(){ try{ localStorage.setItem(MSTORE,JSON.stringify(me)); }catch(e){} }
+function saveMe(){ keepOn(()=>localStorage.setItem(MSTORE,JSON.stringify(me))); }

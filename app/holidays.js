@@ -4,14 +4,15 @@
    when each one goes in so they all come out together. Choices and ticks are kept on this phone. */
 const HPSTORE="recipebox.hp";
 let hpState={cur:"",plans:{}};
-try{ const s=JSON.parse(localStorage.getItem(HPSTORE)||"null"); if(isObj(s)){ if(typeof s.cur==="string") hpState.cur=s.cur; if(isObj(s.plans)) hpState.plans=s.plans; } }catch(e){}
+function hpLoad(){ try{ const s=JSON.parse(localStorage.getItem(HPSTORE)||"null"); if(isObj(s)){ if(typeof s.cur==="string") hpState.cur=s.cur; if(isObj(s.plans)) hpState.plans=s.plans; } }catch(e){} }
+hpLoad();
 // settings from when this was just the Thanksgiving planner
 try{ const o=JSON.parse(localStorage.getItem("recipebox.tg")||"null"); if(isObj(o)&&!hpState.plans.thanksgiving) hpState.plans.thanksgiving={main:o.turkey,guests:o.guests,time:o.time,menu:o.menu,done:{}}; }catch(e){}
 // one-time move (Nov 2026): guests come at 5, so a Thanksgiving dinner saved at 4:00 PM moves to 5:00 PM
 try{ if(!localStorage.getItem("recipebox.tg5pm")){ const t=hpState.plans.thanksgiving; if(isObj(t)&&t.time===16*60){ t.time=17*60; localStorage.setItem(HPSTORE,JSON.stringify(hpState)); } localStorage.setItem("recipebox.tg5pm","1"); } }catch(e){}
 // one-time move (Nov 26 2026): dinner pushed back, so this year's Thanksgiving dinner moves to 6:15 PM
 try{ if(!localStorage.getItem("recipebox.tg615")){ const t=hpState.plans.thanksgiving; if(isObj(t)){ t.time=18*60+15; localStorage.setItem(HPSTORE,JSON.stringify(hpState)); } localStorage.setItem("recipebox.tg615","1"); } }catch(e){}
-function hpSave(){ try{ localStorage.setItem(HPSTORE,JSON.stringify(hpState)); }catch(e){} }
+function hpSave(){ keepOn(()=>localStorage.setItem(HPSTORE,JSON.stringify(hpState))); }
 const hpPlan=id=>HOLIDAY_PLANS.find(p=>p.id===id);
 const hpDish=(P,id)=>P.dishes.find(d=>d[0]===id);
 const hpShown=id=>!!id&&RECIPES.some(r=>r.id===id&&shown(r));
