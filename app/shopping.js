@@ -1,6 +1,6 @@
 /* shopping list: combine ingredients across the chosen recipes */
 const VOL={pinch:1/16,tsp:1,tbsp:3,cup:48,"fl oz":6}, WT={oz:1,lb:16}, EACH_OZ={"russet potatoes":8,"sweet potatoes":10,"chicken breast":8,"chicken breasts":8,"chicken thighs":4,"bone-in chicken thighs":6,"carrot":3}, CUP_OZ={"baby spinach":1};
-const catOf=key=>AISLE[key]?AISLE[key]:MAKE[key]?"Make first":BAR_RE.test(key)?"Drinks & bar":/powder|canned|paste|sauce|ketchup|pineapple|cider|\bflour$|bouillon|cookies|crackers/i.test(key)?"Pantry":/tortilla|breadcrumb|bread|bun|\brolls?\b|biscuit/i.test(key)?"Bread & tortillas":CAT.find(([,re])=>re.test(key))[0];
+const catOf=key=>AISLE[key]?AISLE[key]:MAKE[key]?"Make first":BAR_RE.test(key)?"Drinks & bar":/^(shallots?|rosemary|sage leaves|thyme leaves|sprigs thyme)$/.test(key)?"Produce":/\bduck\b|^pepperoni$/.test(key)?"Meat":/powder|canned|broth|\bstock\b|paste|sauce|ketchup|pineapple|cider|\bflour$|bouillon|cookies|crackers/i.test(key)?"Pantry":/tortilla|breadcrumb|bread|bun|\brolls?\b|biscuit/i.test(key)?"Bread & tortillas":CAT.find(([,re])=>re.test(key))[0];
 const isOpt=n=>/optional|mustard option|mustard-free option/i.test(n);
 const KEY_MEMO=new Map();
 function ingKey(name){ let k=KEY_MEMO.get(name); if(k===undefined){ k=rawKey(name); KEY_MEMO.set(name,k); } return k; }
@@ -8,7 +8,9 @@ function rawKey(name){
   // cut words before a comma ("bone-in, skin-on chicken thighs") would otherwise become the whole key
   let n=name.toLowerCase().replace(/\([^)]*\)/g,"").replace(/boneless,?\s*skinless/,"").replace(/bone-in,?\s*skin-on/,"bone-in").replace(/\bvery ripe\b/,"").split(",")[0];
   n=n.replace(/\b(cold|unsalted|packed|fresh|large|small|medium|light|raw|scrubbed|thinly|sliced(?! cheddar)|diced|minced)\b/g,"").replace(/\s+/g," ").trim();
-  if(/\bwater\b/.test(n)||n==="ice") return null;
+  if((/\bwater\b/.test(n)&&!/water chestnut|\b(coconut|rose|blossom|flower|sparkling|tonic|soda|seltzer|mineral) water|\bin water\b/.test(n))||n==="ice") return null;
+  if(n==="flour") return "all-purpose flour"; // how people write it in their own recipes
+  n=n.replace(/^slices (.*\b(?:american|cheddar|provolone|swiss)\b.*) cheese$/,"$1 cheese slices"); // counted in slices, so not a bag of shredded
   for(const [re,key] of ALIAS) if(re.test(n)) return key;
   return n;
 }
@@ -17,12 +19,25 @@ const LAB_BY=new Map(), labsOf=n=>{ if(!LAB_BY.has(n)) LAB_BY.set(n,LABELS.filte
 // every "-free" product tag on the ingredient, not option labels like "(mustard-free option)"
 const freeTags=n=>{ const tags=[]; for(const m of String(n).matchAll(/\b[a-z]+(?:-[a-z]+)?-free\b(?!\s+option\b)/gi)){ const tag=m[0].toLowerCase(); if(!tags.includes(tag)) tags.push(tag); } return tags; };
 const withFree=(name,free)=>free.size?name+" ("+[...free].join(", ")+")":name;
+// units only people's own recipes use ("200 g flour", "3 cloves garlic", "1 stick butter"), turned into ones the list adds up.
+// Anything else ("2 cans") keeps its unit, and the line says it
+const OWN_VOL={ml:.2029,l:202.9,pint:96,quart:192,gallon:768}, OWN_WT={g:.03527,kg:35.27};
+function ownUnit(u,a,n){
+  u=u.toLowerCase().replace(/^(pinch|bunch|dash)es$/,"$1").replace(/([^s])s$/,"$1");
+  if(OWN_VOL[u]) return ["tsp",a*OWN_VOL[u],n];
+  if(OWN_WT[u]) return ["oz",a*OWN_WT[u],n];
+  if(u==="stick"&&/\bbutter\b/i.test(n)) return ["tbsp",a*8,n];
+  if(u==="clove"&&/\bgarlic\b/i.test(n)) return ["",a,"garlic cloves"];
+  if(u==="slice"&&/\bbacon\b/i.test(n)) return ["",a,"slices bacon"];
+  return [u,a,n];
+}
 function buildShop(){
   const m={};
   for(const p of plan){
     const r=RECIPES.find(x=>x.id===p.id), k=p.serv/r.base;
     for(const g of r.ings){
-      const [,,u,n]=g, a=qtyFor(g,k), key=ingKey(n); if(!key) continue;
+      let [,,u,n]=g, a=qtyFor(g,k); if(u&&!(u in VOL)&&!(u in WT)) [u,a,n]=ownUnit(u,a,n);
+      const key=ingKey(n); if(!key) continue;
       let fam=u===""?"ct":(u in VOL?"vol":(u in WT?"wt":u)), base=fam==="vol"?a*VOL[u]:fam==="wt"?a*WT[u]:a;
       if(fam==="ct"&&EACH_OZ[key]){ fam="wt"; base=a*EACH_OZ[key]; }
       if(fam==="vol"&&CUP_OZ[key]){ fam="wt"; base=base/48*CUP_OZ[key]; }
@@ -38,7 +53,7 @@ function fmtAmt(it){
   const t=it.total;
   if(it.fam==="vol"){ if(t>=12) return fmt(t/48)+(t/48>1.0001?" cups":" cup"); if(t>=3) return fmt(t/3)+" tbsp"; if(t<.2) return "a pinch"; return fmt(t)+" tsp"; }
   if(it.fam==="wt") return (t>=16&&!/canned/.test(it.key))?fmt(t/16)+" lb":fmt(t)+" oz";
-  return fmt(t);
+  return fmt(t)+(it.fam==="ct"?"":" "+(t>1.0001?plural(it.fam):it.fam));
 }
 function itemName(it){
   return PLURAL[it.key]&&(it.fam!=="ct"||it.total>1.0001)?PLURAL[it.key]:it.key;
@@ -77,7 +92,7 @@ const storeAmt=(it,cat)=>it.fam==="ct"?(cat==="Produce"&&!/leaves|sprigs|stalks/
 const oneWord=k=>/[^s]$|ss$|bitters$/.test(k)?k:k.endsWith("leaves")?k.slice(0,-6)+"leaf":k.replace(/(tomato|potato)es$/,"$1").replace(/s$/,"");
 const oneOf=k=>/^(can|bottle|packet|head)s\b/.test(k)?k.replace(/^(can|bottle|packet|head)s\b/,"$1"):k.split(" or ").map(oneWord).join(" or ");
 function plainLine(it){
-  const cat=catOf(it.key); let amt=fmtAmt(it), name=itemName(it), needs="";
+  const cat=it.fam==="can"?"Pantry":catOf(it.key); let amt=fmtAmt(it), name=itemName(it), needs="";
   const buys=q=>it.fam==="ct"?Math.max(1,Math.ceil(q-.1)):it.fam==="wt"&&cat==="Meat"?Math.ceil(q/4-.01)*4:fmtAmt({...it,total:q}), qty=it.total;
   if(it.fam!=="ct"&&!storeAmt(it,cat)) return {id:it.mk, qty, buys, key:it.key, keys:[haveKey(it.key)], cat, amt:"", need:amt, name:withFree(name,it.free), note:MAKE[it.key]?makeNote(it):"", needs, recipes:it.recipes, optional:it.optional, labs:[...it.labs]};
   if(it.fam==="ct"){
@@ -102,7 +117,9 @@ function shopGroups(){
   for(const [rule,comps] of byRule) lines.push(buyLine(rule,comps));
   // at home: the thing itself is ticked (under any of its names). A stand-in doesn't take a line off the list,
   // since this is what to buy, but the line says what at home would do instead (l.sub)
-  for(const l of lines){ const fs=l.keys.map(k=>filledBy(k,have)); l.home=fs.every(f=>f&&!f.swap);
+  // (until the pantry has been opened the basics count as at home, so the number on the tab matches the list)
+  const H=haveSet();
+  for(const l of lines){ const fs=l.keys.map(k=>filledBy(k,H)); l.home=fs.every(f=>f&&!f.swap);
     l.sub=!l.home&&fs.every(Boolean)?[...new Set(fs.filter(f=>f.swap).flatMap(f=>f.by))]:null; }
   return AISLES.map(c=>[c,lines.filter(l=>l.cat===c).sort((a,b)=>a.name.localeCompare(b.name))]).filter(g=>g[1].length);
 }
