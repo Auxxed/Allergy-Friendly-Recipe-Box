@@ -27,6 +27,8 @@ The pictures are the real recipes, on a phone-sized screen. The week and the gro
 7. Two or more meals on one day? Tap **Have it all ready at once**, pick a time to eat, and get one list of what to start when. The times are estimates.
 8. **Send to another phone** (on Week and Shopping) makes a link with your week and your list. The other phone shows what's inside first, and adding it never replaces anything. On an iPhone with the app on the Home Screen, copy the link and use **Paste a link** inside the app.
 
+9. **Check a label** (on Allergies and Shopping): paste a product's ingredients to see what clashes with your list, hidden names like albumen included, and what to ask the maker. It never says a food is safe, so still read the package every time.
+
 Favorites, notes, the pantry, the week, and the allergy profile stay in this browser. Nothing here is an account. On the Recipes page, **Back up** saves a file you can **Restore** on another phone.
 
 Kitchen AI is optional, and it is off on the public site right now (no server key is set). You can paste your own free Gemini key in AI settings. That key stays on the phone. If you host the site yourself, set `GEMINI_API_KEY` and visitors can use AI without bringing a key. Search, cooking, the planner, and the lists all work without it.

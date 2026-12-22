@@ -27,7 +27,7 @@ It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 | `data/kitchen.js` | Tools each recipe needs, kitchen tips, the color themes (`LOOKS`) |
 | `data/pantry.js` | Pantry item names, either/or items, substitutions |
 | `data/shopping.js` | Grocery list aisles and names |
-| `app/*.js` | The app: `browse` (recipe list), `detail` (recipe page and cook mode), `pantry`, `plan` (week plan), `shopping`, `holidays`, `together` (cook several dishes so they finish at once), `send` (links that carry a week, a list or an own recipe to another phone), `ai` (optional Kitchen AI), `sync` (local saves), `standalone` (Back up / Restore and offline cache), `main` (boot) |
+| `app/*.js` | The app: `browse` (recipe list), `detail` (recipe page and cook mode), `pantry`, `plan` (week plan), `shopping`, `holidays`, `together` (cook several dishes so they finish at once), `send` (links that carry a week, a list or an own recipe to another phone), `label` (checks a pasted store label against the profile; its extra names are in `data/label-words.js`, and it must never say "safe"), `ai` (optional Kitchen AI), `sync` (local saves), `standalone` (Back up / Restore and offline cache), `main` (boot) |
 | `api/gemini.js` | Vercel serverless function behind Kitchen AI (works only when `GEMINI_API_KEY` is set on the host) |
 | `index.html`, `styles.css` | Markup and styles |
 | `manifest.webmanifest`, `icons/`, `sw.js` | Home Screen app icon, name, and network-first offline cache |
