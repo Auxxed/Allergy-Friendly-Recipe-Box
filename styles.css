@@ -1745,3 +1745,18 @@ body.tbar-on .toast{bottom:calc(var(--tabbar-h) + var(--tbar-h, 76px) + 18px + e
   .rcard,.ings,.step,.notes,.chefcard{box-shadow:none!important;background:#fff!important;color:#000!important;border-color:#999!important}
   .step,.chefcard{break-inside:avoid}
 }
+
+/* Cook together: the timeline sheet, and the button for it on a day with two or more meals */
+.ct-open{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:40px;padding:6px 14px;border-radius:999px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--ink);font-weight:600;font-size:.92rem}
+.ct-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:4px 4px 8px;margin:0 -4px}
+.ct-body>*{flex:none}
+#ct-plan .footnote{margin-top:10px}
+#ct-time{min-height:44px;padding:8px 14px;font-size:1rem;font-weight:600;color:var(--ink);background:var(--surface)}
+.ct-note{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:var(--lemon-soft);border:1px solid var(--lemon);color:var(--ink);font-size:.93rem;line-height:1.4}
+#ct-plan .tg-day:first-child{margin-top:0}
+.ct-list{overflow:hidden;box-shadow:none;border:1px solid var(--line)}
+.ct-row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 12px;background:none;border:none;color:var(--ink);font:inherit;text-align:left}
+.ct-row>span:first-child{flex:1;min-width:0}
+.ct-row small{display:block;margin-top:2px;color:var(--muted);font-size:.84rem;line-height:1.35}
+.ct-go{flex:none;color:var(--muted);font-size:1.2rem}
+.ct-end{padding:10px 12px;font-weight:600;background:var(--accent-soft)}

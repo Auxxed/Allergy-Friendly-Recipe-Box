@@ -44,6 +44,7 @@ const ASSETS = [
   "./app/detail.js",
   "./app/holidays.js",
   "./app/ai.js",
+  "./app/together.js",
   "./app/main.js"
 ];
 

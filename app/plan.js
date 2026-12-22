@@ -230,7 +230,7 @@ function renderWeek(){
     }
     const rollBtn=`<button class="mini rollbtn" type="button" data-roll="${k}" title="Roll a random dinner for ${esc(label)}" aria-label="Roll a random dinner for ${esc(label)}">🎲</button>`;
     if(!ids.length) return `<div class="day free"><div class="dayhead"><h3>${esc(label)}</h3><div class="dayacts">${rollBtn}<button class="addchip" data-pick="${k}" aria-haspopup="dialog" aria-label="Add a meal to ${esc(label)}">+ Add</button></div></div>${hday}</div>`;
-    return `<div class="day"><div class="dayhead"><h3>${esc(label)}</h3><div class="dayacts">${tot}${rollBtn}</div></div>${hday}${meter}<div class="dmeals">${meals}</div><button class="daypick" data-pick="${k}" aria-haspopup="dialog" aria-label="Add another meal to ${esc(label)}">+ Add another meal…</button></div>`;
+    return `<div class="day"><div class="dayhead"><h3>${esc(label)}</h3><div class="dayacts">${tot}${rollBtn}</div></div>${hday}${meter}<div class="dmeals">${meals}</div>${new Set(ids).size>1?`<button class="ct-open" data-together="${k}" aria-haspopup="dialog"><span aria-hidden="true">⏲️</span> Have it all ready at once</button>`:""}<button class="daypick" data-pick="${k}" aria-haspopup="dialog" aria-label="Add another meal to ${esc(label)}">+ Add another meal…</button></div>`;
   }).join("")+`</div>`+(me.show?`<p class="footnote">Day totals count how much you usually eat of each recipe: 1 serving, unless you change it under the calories on the recipe page.</p>`:"");
 }
 function weekToList(){
