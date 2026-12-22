@@ -1,0 +1,84 @@
+// Opening the app from a link, coming back after a reload, and timers that must always have a way to stop them.
+// The whole app is loaded in node's vm with a stand-in page, and boots like it does in a browser.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const scripts = [...html.matchAll(/<script src="((?:data|app)\/[^"]+\.js)"/g)].map(m => m[1]);
+
+// an element that remembers what is set on it, and stands in for anything else
+const stub = new Proxy(function () {}, {
+  get: (t, k) => (k === Symbol.toPrimitive ? () => "" : stub), apply: () => stub, construct: () => stub,
+});
+const element = () => new Proxy({ hidden: true, value: "", textContent: "", innerHTML: "", dataset: {} }, { get: (o, k) => (k in o ? o[k] : stub) });
+
+function bootApp({ hash = "", state = null, stored = {} } = {}) {
+  const els = {}, store = { ...stored };
+  const ctx = vm.createContext({
+    console, Math, Date, Number, String, Array, Object, Set, Map, RegExp, JSON, Intl, URL, Proxy,
+    document: new Proxy({ getElementById: id => (els[id] ??= element()), addEventListener() {}, querySelectorAll: () => [], activeElement: null }, { get: (o, k) => (k in o ? o[k] : stub) }),
+    location: { hash, pathname: "/", search: "", href: "https://box.test/" + hash }, navigator: { onLine: true },
+    history: { state, replaceState(s) { this.state = s; }, pushState(s) { this.state = s; }, back() {}, go() {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    localStorage: { getItem: k => store[k] ?? null, setItem(k, v) { store[k] = String(v); }, removeItem(k) { delete store[k]; } },
+    setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame() {},
+    addEventListener() {}, scrollTo() {}, scrollY: 0, innerWidth: 390, innerHeight: 844, RB_MISSING: [], getComputedStyle: () => stub,
+  });
+  ctx.window = ctx;
+  for (const f of scripts) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+  return { run: code => vm.runInContext(code, ctx), els };
+}
+const where = app => app.run("[view, cur ? cur.id : '', settled].join(' ')");
+
+test("a link to a recipe opens it", () => {
+  assert.equal(where(bootApp({ hash: "#lasagna" })), "detail lasagna true");
+  assert.equal(where(bootApp({ hash: "#recipe/lasagna" })), "detail lasagna true");
+});
+
+test("a broken or outdated link still opens the app, and says so", () => {
+  for (const hash of ["#100%", "#%E0%A4%A", "#no-such-recipe"]) {
+    const app = bootApp({ hash });
+    assert.equal(where(app), "recipes  true", hash);
+    assert.match(app.els["toast-msg"].textContent, /doesn't match a recipe/, hash);
+  }
+  assert.match(bootApp({ hash: "#my-stew-1a2b" }).els["toast-msg"].textContent, /added on another phone/);
+});
+
+test("a reload comes back to the screen you were on", () => {
+  const stored = { "recipebox.v1": JSON.stringify({ cookAt: Date.now(), checked: { lasagnas0: true, lasagnas1: true } }) };
+  const cook = bootApp({ stored, state: { rb: 1, v: "cook", id: "lasagna", n: 2 } });
+  assert.equal(where(cook), "cook lasagna true");
+  assert.equal(cook.run("cookStep"), 2);
+  assert.equal(where(bootApp({ state: { rb: 1, v: "list", id: "", n: 1 } })), "list  true");
+  assert.equal(where(bootApp({ state: { rb: 1, v: "detail", id: "gone-recipe", n: 1 } })), "recipes  true");
+});
+
+test("a timer paused from the bar stays in the bar", () => {
+  const app = bootApp();
+  app.run(`timers.custom_1 = { left: 200, total: 300, running: false, ringing: false, held: true, custom: true, label: "Rice", rid: "__custom__" }; renderTbar();`);
+  assert.equal(app.els.tbar.hidden, false);
+  assert.match(app.els.tbar.innerHTML, /Rice/);
+  assert.match(app.els.tbar.innerHTML, />Resume</);
+});
+
+test("deleting my own recipe also stops its timer", () => {
+  const app = bootApp({ stored: { "recipebox.custom": JSON.stringify([{ id: "my-stew-1a2b", kind: "dinner", title: "Stew", base: 4, ings: [["0001", 1, "lb", "beef chuck"]], steps: [["Simmer", "Simmer 10 minutes.", 600]] }]) } });
+  app.run(`timers["my-stew-1a2bs0"] = { left: 0, total: 600, running: false, ringing: true, rid: "my-stew-1a2b", step: 0 }; deleteCustomRecipe("my-stew-1a2b");`);
+  assert.equal(app.run("activeTimers()"), false);
+});
+
+test("Chef Tools never shows a swap with something the person avoids", () => {
+  const app = bootApp();
+  const shown = ids => JSON.parse(app.run(`(()=>{ me.allergy={...defaultAllergy(),on:${JSON.stringify(ids)}}; if(typeof clearAllergenCache==="function") clearAllergenCache(); chTab="swaps"; renderCheat(); return JSON.stringify([...document.getElementById("ch-body").innerHTML.matchAll(/<b>(.*?)<\\/b><small>(.*?)<\\/small>/g)].map(m=>[m[1],m[2],allergenHitsInIngs([["",1,"",m[2]]]).map(h=>h.name)])); })()`));
+  const all = JSON.parse(app.run("JSON.stringify(ALLERGEN_CATALOG.map(a=>a.id))"));
+  for (const ids of [["eggs", "sesame"], ...all.map(id => [id]), ["dairy", "gluten"], ["dairy", "gluten", "citrus", "corn", "eggs", "sesame", "peas"]])
+    for (const [need, text, hits] of shown(ids)) assert.deepEqual(hits, [], `${ids}: ${need} -> ${text}`);
+  // store-bought crumbs often hide egg and sesame, so the safe kind is always named
+  for (const ids of [["eggs"], ["dairy"], ["gluten"]]) for (const [, text] of shown(ids)) if (/crumbs/.test(text)) assert.match(text, /egg-free, sesame-free (bread)?crumbs/);
+  assert.ok(shown(["dairy", "gluten"]).every(([, text]) => !/None of our swaps/.test(text)));
+});

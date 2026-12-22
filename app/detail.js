@@ -158,7 +158,7 @@ const METRIC_DENSITY=[
   [/cornmeal|masa harina|grits/i,150],
   [/breadcrumbs/i,110],
   [/chocolate chips/i,170],
-  [/cheddar|mozzarella|parmigiano|parmesan|pecorino|feta|monterey|cheese/i,115,/cream cheese|sauce/i]
+  [/cheddar|mozzarella|parmigiano|parmesan|pecorino|feta|monterey|cheese/i,115,/cream cheese|ricotta|cottage|sauce/i]
 ];
 function metricAmt(x,u,n){
   if(!x||!u) return null;
@@ -168,6 +168,7 @@ function metricAmt(x,u,n){
   if(u==="oz") return gFmt(x*28.3495);
   if(u==="fl oz") return mlFmt(x*29.5735);
   if(u==="stick"||u==="sticks") return gFmt(x*113.4);
+  n=String(n).replace(/\([^)]*\)/g,""); // "water (for the rice)" is water, not rice
   if(u in VOL){
     const t=x*VOL[u];
     if(t<1) return null; // keep fractions like ¼ tsp or ½ tsp natural
@@ -204,6 +205,7 @@ function amounts(r,s){
     // bitters: past a few dashes, measure with a spoon (a dash is about 1/8 tsp)
     if(!u&&!same&&/^dash(es)?\s/i.test(n)){ if(x>=8){ amt=scaledAmt(x/8,"tsp",n); name=n.replace(/^dash(es)?\s+/i,""); } else if(x>1.0001) name=n.replace(/^dash\s/i,"dashes "); }
     else if(met){ const ma=metricAmt(x,u,name); if(ma) amt=ma; }
+    if(o&&o.plain) amt=""; // my own recipes: "salt to taste" has no amount to show
     m[id]={amt,name};
   });
   return m;
@@ -232,7 +234,7 @@ function scaledAmt(x,u,n){
 function setHidden(id,on){
   hidden=hidden.filter(x=>x!==id);
   if(on){ hidden.push(id); plan=plan.filter(p=>p.id!==id); for(const k in week){ week[k]=week[k].filter(x=>x!==id); if(!week[k].length) delete week[k]; } }
-  save(); badge();
+  save(); badge(); if(typeof updateHomeEyebrow==="function") updateHomeEyebrow();
 }
 // the recipe page's toolbar: an icon over a short label, pressed when it's on
 function setTool(el,ico,lbl,on){
@@ -345,10 +347,10 @@ function renderDetail(){
   { const sb=document.getElementById("d-scalebar");
     if(sb){
       const half=Math.max(1,Math.round(r.base/2)), dbl=Math.min(maxServ(r),r.base*2), met=me.unit==="metric";
-      const btns=[];
-      if(r.base>1&&half<r.base) btns.push(`<button class="sbtn" type="button" data-scale="${half}" aria-pressed="${serv===half}">½×</button>`);
+      const btns=[], times=n=>{ const k=n/r.base, f=k-Math.floor(k); return FR.some(([v])=>Math.abs(v-f)<1e-6)?fmt(k)+"×":""; }; // half of 3 is really ⅔×, and 16 stops at 24, which is 1½×
+      if(half<r.base&&times(half)) btns.push(`<button class="sbtn" type="button" data-scale="${half}" aria-pressed="${serv===half}">${times(half)}</button>`);
       btns.push(`<button class="sbtn" type="button" data-scale="${r.base}" aria-pressed="${serv===r.base}">1×</button>`);
-      if(dbl>r.base) btns.push(`<button class="sbtn" type="button" data-scale="${dbl}" aria-pressed="${serv===dbl}">2×</button>`);
+      if(dbl>r.base&&times(dbl)) btns.push(`<button class="sbtn" type="button" data-scale="${dbl}" aria-pressed="${serv===dbl}">${times(dbl)}</button>`);
       btns.push(`<button class="sbtn unit" type="button" id="d-unit" aria-pressed="${met}" aria-label="Switch between US and Metric units">${met?"Metric (g/ml/°C)":"US (cups/°F)"}</button>`);
       sb.innerHTML=btns.join("");
     }
@@ -409,7 +411,7 @@ function recipeText(r,A){
   const n=nut(r);
   const pn=activePan(r), opts=activeOpts(r);
   return [r.title+(opts.length?" ("+opts.map(o=>o.n).join(" · ")+")":""), serv===r.base?r.yield+" · "+r.time:pn&&pn.yield?pn.yield+" · "+(pn.time||r.time):"Makes "+serv+(r.kind==="cocktail"?" drinks":" servings")+" (scaled from "+r.base+")"+(perGlass(r)?" · steps are for one drink":""), ...(n&&me.show?["About "+kcal(n[0])+" cal and "+n[1]+" g protein per serving"+(SERV[r.id]?" ("+SERV[r.id]+")":"")]:[]), "",
-    "Allergy-friendly recipe from Our Recipe Box.", "",
+    r.custom||allergenHits(r).length?"From Our Recipe Box.":"Allergy-friendly recipe from Our Recipe Box.", "",
     "INGREDIENTS", ...r.ings.map(([id])=>"• "+(A[id].amt?A[id].amt+" ":"")+A[id].name), "",
     "STEPS", ...r.steps.map(([t,c],i)=>(i+1)+". "+t+": "+plain(c)),
     ...(checksFor(r).length?["", "DOUBLE-CHECK FIRST", ...checksFor(r).map(([n,,why])=>"• "+cap(n)+": "+why)]:[]),
@@ -426,8 +428,8 @@ function shareRecipe(){
 }
 function copyRecipeLink(){
   if(!cur) return;
-  const url=location.href.split("#")[0]+"#"+cur.id;
-  try{ navigator.clipboard.writeText(url).then(()=>toast("Link copied"),()=>toast(url)); }
+  const url=location.href.split("#")[0]+"#"+cur.id, own=!!cur.custom;
+  try{ navigator.clipboard.writeText(url).then(()=>{ if(own) toast("Link copied. It only works on this phone, since you added this recipe. To send it, use Share recipe.","OK",()=>{}); else toast("Link copied"); },()=>toast(url)); }
   catch(e){ toast(url); }
 }
 function addPhoto(file){

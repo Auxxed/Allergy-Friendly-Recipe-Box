@@ -42,6 +42,8 @@ let aiBusy = false;
 let addEditId = null; // null = new recipe, string = editing existing custom recipe
 
 /* ---------- Custom recipes persistence & registration (runs before main.js boot()) ---------- */
+// "Goes well with" is worked out once and kept, so it has to be worked out again when my own recipes change
+function forgetPairs() { if (typeof PAIR_IDX !== "undefined") { PAIR_IDX = null; PAIR_REV = null; } }
 function registerCustom(c) {
   if (!c || typeof c.id !== "string" || !c.title || !Array.isArray(c.ings) || !Array.isArray(c.steps)) return;
   const idx = RECIPES.findIndex((r) => r.id === c.id);
@@ -59,11 +61,14 @@ function registerCustom(c) {
     custom: true
   };
   if (idx >= 0) RECIPES[idx] = rec; else RECIPES.unshift(rec);
-  ICONS[c.id] = c.icon || "🍽️";
-  if (c.calories > 0) NUTRI[c.id] = [Math.round(c.calories), Math.max(0, Math.round(c.protein || 0))];
+  ICONS[c.id] = esc(c.icon || "🍽️"); // goes into the page as is, so it can never carry markup
+  if (c.calories > 0) NUTRI[c.id] = [Math.round(c.calories), Math.max(0, Math.round(c.protein || 0))]; else delete NUTRI[c.id];
   if (c.servNote) SERV[c.id] = c.servNote;
   if (typeof HAY !== "undefined") delete HAY[c.id];
+  if (typeof TITLE_FOLD !== "undefined") delete TITLE_FOLD[c.id];
   if (typeof DESC !== "undefined") delete DESC[c.id];
+  forgetPairs();
+  if (typeof clearAllergenCache === "function") clearAllergenCache(); // an edit can add or remove an allergen
   if (typeof VOCAB !== "undefined") VOCAB = null;
   if (typeof toolCache !== "undefined") delete toolCache[c.id];
   if (typeof indexRecipePantry === "function") indexRecipePantry(rec);
@@ -78,20 +83,22 @@ function loadCustomRecipes() {
   } catch (e) {}
 }
 function saveCustomRecipes() {
-  try { localStorage.setItem(CSTORE, JSON.stringify(customRecipes)); } catch (e) {}
+  try { localStorage.setItem(CSTORE, JSON.stringify(customRecipes)); return true; } catch (e) { return false; }
 }
 loadCustomRecipes();
 
 function deleteCustomRecipe(id) {
-  const rec = customRecipes.find((x) => x.id === id);
+  const at = customRecipes.findIndex((x) => x.id === id), rec = customRecipes[at];
   if (!rec) return;
+  const was = { fav: fav.includes(id), plan: plan.find((p) => p.id === id), days: Object.keys(week).filter((k) => week[k].includes(id)) };
   customRecipes = customRecipes.filter((x) => x.id !== id);
   saveCustomRecipes();
   const idx = RECIPES.findIndex((r) => r.id === id);
   if (idx >= 0) RECIPES.splice(idx, 1);
   if (typeof NEEDS !== "undefined") delete NEEDS[id];
   if (typeof ALL_KEYS !== "undefined") delete ALL_KEYS[id];
-  delete ICONS[id]; delete NUTRI[id]; delete SERV[id];
+  delete ICONS[id]; delete NUTRI[id]; delete SERV[id]; forgetPairs();
+  for (const k in timers) if (timers[k].rid === id) delete timers[k]; // or its alarm would ring with no button to stop it
   fav = fav.filter((x) => x !== id);
   plan = plan.filter((p) => p.id !== id);
   for (const k in week) { week[k] = week[k].filter((x) => x !== id); if (!week[k].length) delete week[k]; }
@@ -100,7 +107,15 @@ function deleteCustomRecipe(id) {
   if (typeof VOCAB !== "undefined") VOCAB = null;
   updateHomeEyebrow();
   show("recipes");
-  toast("Deleted " + rec.title);
+  toast("Deleted " + rec.title, "Undo", () => {
+    customRecipes.splice(Math.min(at, customRecipes.length), 0, rec);
+    saveCustomRecipes(); registerCustom(rec);
+    if (was.fav) fav.push(id);
+    if (was.plan) plan.push(was.plan);
+    for (const k of was.days) (week[k] = week[k] || []).push(id);
+    save(); badge(); updateHomeEyebrow();
+    if (view === "recipes") renderList(); else show(view, true);
+  });
 }
 
 const WELCOMED_STORE = "recipebox.welcomed";
@@ -147,7 +162,7 @@ async function checkAIServer() {
       aiServerReady = !!d.configured;
       return aiServerReady;
     }
-  } catch (e) {}
+  } catch (e) { return false; } // no connection just now: ask again next time
   aiServerReady = false;
   return false;
 }
@@ -185,7 +200,7 @@ async function callGeminiDirect(apiKey, body) {
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
   if (body.action === "import") {
     const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-    return { recipe: JSON.parse(cleaned) };
+    try { return { recipe: JSON.parse(cleaned) }; } catch (e) { throw new Error("The AI answer was cut off or unreadable. Please try again."); }
   }
   return { text };
 }
@@ -197,7 +212,7 @@ async function callAI(body) {
   if (userKey) headers["x-gemini-key"] = userKey;
   try {
     const r = await fetch("/api/gemini", { method: "POST", headers, body: JSON.stringify(payload) });
-    if (r.status === 404 && userKey) return await callGeminiDirect(userKey, payload);
+    if ([404, 405, 501].includes(r.status) && userKey) return await callGeminiDirect(userKey, payload);
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
       const err = new Error(data.error || `AI request failed (${r.status})`);
@@ -207,10 +222,10 @@ async function callAI(body) {
     }
     return data;
   } catch (e) {
-    if (userKey && /Failed to fetch|NetworkError/i.test(String(e.message || ""))) {
-      return await callGeminiDirect(userKey, payload);
-    }
-    throw e;
+    if (!(e instanceof TypeError)) throw e; // anything but "couldn't connect"
+    if (navigator.onLine === false) throw new Error("You're offline. Kitchen AI needs a connection.");
+    if (userKey) return await callGeminiDirect(userKey, payload);
+    throw new Error("Couldn't reach Kitchen AI. Check your connection and try again.");
   }
 }
 
@@ -258,7 +273,7 @@ function buildAIContext() {
 function syncKeyBox() {
   const hasKey = !!aiServerReady || !!getUserKey();
   document.querySelectorAll(".ai-key-status").forEach((el) => {
-    el.textContent = aiServerReady ? "✓ Built-in free Gemini AI ready" : getUserKey() ? "✓ Using your personal Gemini key (saved on this device only)" : "Add a free Gemini API key to enable AI";
+    el.textContent = getUserKey() ? "✓ Using your personal Gemini key (saved on this device only)" : aiServerReady ? "✓ Built-in free Gemini AI ready" : "Add a free Gemini API key to enable AI";
   });
   const cfg = document.getElementById("ai-key-box");
   if (cfg) cfg.hidden = hasKey;
@@ -327,15 +342,16 @@ async function sendAIMessage(text) {
     toast("Add a free Gemini key first");
     return;
   }
-  aiChat.push({ role: "user", text: q });
+  const chat = aiChat; // the answer belongs to this recipe, even if another one is open by the time it arrives
+  chat.push({ role: "user", text: q });
   aiBusy = true;
   renderAIChat();
   try {
-    const res = await callAI({ action: "chat", messages: aiChat, context: buildAIContext() });
-    aiChat.push({ role: "assistant", text: res.text });
+    const res = await callAI({ action: "chat", messages: chat, context: buildAIContext() });
+    chat.push({ role: "assistant", text: res.text });
   } catch (e) {
     if (e.needsKey) document.getElementById("ai-key-box").hidden = false;
-    aiChat.push({ role: "assistant", text: "⚠️ " + (e.message || "Could not reach Gemini right now.") });
+    chat.push({ role: "assistant", text: "⚠️ " + (e.message || "Could not reach Gemini right now.") });
   } finally {
     aiBusy = false;
     renderAIChat();
@@ -344,30 +360,41 @@ async function sendAIMessage(text) {
 
 /* ---------- Add / Import & Auto-Adapt Recipe Sheet ---------- */
 const UNIT_RE = /^(tbsp|tablespoons?|tsp|teaspoons?|cups?|lb|lbs|pounds?|oz|ounces?|fl oz|cloves?|cans?|bunch(?:es)?|sprigs?|stalks?|slices?|pinch(?:es)?|dash(?:es)?|packets?|sticks?|heads?|ears?|pints?|quarts?|gallons?|ml|l|g|kg)\b\.?\s*/i;
-const FRAC_MAP = { "⅛": 0.125, "¼": 0.25, "⅓": 0.333, "⅜": 0.375, "½": 0.5, "⅝": 0.625, "⅔": 0.667, "¾": 0.75, "⅞": 0.875 };
+const FRAC_MAP = { "⅛": "1/8", "¼": "1/4", "⅓": "1/3", "⅜": "3/8", "½": "1/2", "⅝": "5/8", "⅔": "2/3", "¾": "3/4", "⅞": "7/8", "⅙": "1/6", "⅚": "5/6", "⅕": "1/5", "⅖": "2/5", "⅗": "3/5", "⅘": "4/5" };
+const FRACS = Object.keys(FRAC_MAP).join("");
+const HEAD_RE = new RegExp("^(?:[\\d\\s.,/⁄–—" + FRACS + "-]|(?:to|or)\\s+(?=[\\d" + FRACS + "]))+", "i"); // the amount at the start of a line
+const QTY_RE = /^(?:(\d+)[\s-]+)?(\d+)\/(\d+)(?!\d)|^(?:\d+(?:\.\d+)?|\.\d+)/; // 1 1/2, 1-1/2, 3/4, 2, 1.5
 
-function parseQty(str) {
-  let s = str.trim();
-  for (const [ch, val] of Object.entries(FRAC_MAP)) s = s.replace(ch, " " + val);
-  const parts = s.trim().split(/\s+/);
-  let total = 0;
-  for (const p of parts) {
-    if (/^\d+\/\d+$/.test(p)) { const [a, b] = p.split("/").map(Number); if (b) total += a / b; }
-    else if (!isNaN(Number(p))) total += Number(p);
-  }
-  return total > 0 ? Math.round(total * 1000) / 1000 : 1;
+function readQty(s) {
+  const m = s.match(QTY_RE);
+  if (!m) return null;
+  const val = m[3] ? (+m[3] ? (+m[1] || 0) + m[2] / m[3] : 0) : +m[0];
+  return val > 0 ? { val, rest: s.slice(m[0].length) } : null;
 }
 
+// "1½ cups flour", "1,5 cups", "200g flour", "2-3 cloves garlic" -> amount, unit, name. A range keeps its higher end, so there's
+// enough on the shopping list. No amount ("salt to taste") is marked plain, so the page doesn't say "1 salt to taste".
+const ingLines = (text) => String(text || "").split(/\n/).map((l) => l.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean);
 function parseIngLines(text) {
-  const lines = String(text || "").split(/\n/).map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
-  return lines.map((line, i) => {
-    const id = String(i + 1).padStart(4, "0");
-    let rest = line, qty = 1, unit = "";
-    const m = rest.match(/^((?:\d+\s+)?\d+\/\d+|\d+(?:\.\d+)?(?:\s*[⅛¼⅓⅜½⅝⅔¾⅞])?|[⅛¼⅓⅜½⅝⅔¾⅞])\s+/);
-    if (m) { qty = parseQty(m[1]); rest = rest.slice(m[0].length); }
-    const um = rest.match(UNIT_RE);
+  return ingLines(text).map((line, i) => {
+    const id = String(i + 1).padStart(4, "0"), head = (line.match(HEAD_RE) || [""])[0];
+    const s = (head.replace(/⁄/g, "/").replace(/[–—]/g, "-").replace(/[^\d\s.,/a-z-]/gi, (c) => " " + FRAC_MAP[c])
+      .replace(/^(\d{1,3}),(\d{3})(?!\d)/, "$1$2").replace(/^(\d+),(\d{1,2})(?!\d)/, "$1.$2") + line.slice(head.length)).trim();
+    const a = readQty(s);
+    if (!a) return [id, 1, "", line, { max: 1, plain: 1 }];
+    let qty = a.val, rest = a.rest;
+    const sep = rest.match(/^\s*(?:-|to\s|or\s)\s*(?=\d)/), b = sep && readQty(rest.slice(sep[0].length));
+    if (b) {
+      // "2 - 14 oz cans" is two cans, not 2 to 14
+      const size = /^\s*(?:-\s*)?(?:oz|ounces?|g|grams?|lbs?|pounds?|ml|inch|in\b)/i.test(b.rest) && !(b.val > a.val && b.val / a.val < 2.5);
+      if (size || b.val <= a.val) rest = " " + rest.slice(sep[0].length); else { qty = b.val; rest = b.rest; }
+    }
+    const um = rest.trim().match(UNIT_RE);
+    if (!um && !/^\s/.test(rest)) return [id, 1, "", line, { max: 1, plain: 1 }]; // "7up", "2% milk", "3-inch piece of ginger"
+    let unit = "";
+    rest = rest.trim();
     if (um) { unit = um[1].toLowerCase().replace(/tablespoons?/, "tbsp").replace(/teaspoons?/, "tsp").replace(/cups/, "cup").replace(/pounds?|lbs/, "lb").replace(/ounces?/, "oz"); rest = rest.slice(um[0].length); }
-    return [id, qty, unit, rest.trim() || line];
+    return [id, Math.round(qty * 1000) / 1000, unit, rest.trim() || line];
   });
 }
 
@@ -377,21 +404,28 @@ function parseStepLines(text) {
     const m = line.match(/^([^:]{2,36}):\s+(.+)$/);
     const title = m ? m[1].trim() : `Step ${i + 1}`;
     const body = m ? m[2].trim() : line;
-    const tm = body.match(/\b(\d+)\s*(?:-|to\s*\d+\s*)?min(?:ute)?s?\b/i);
-    const sec = tm && +tm[1] >= 1 && +tm[1] <= 120 ? +tm[1] * 60 : 0;
-    return [title, body, sec];
+    // the first time in the step: "25-30 minutes" starts at 25, and "1 hour 30 minutes" is 90
+    const tm = body.match(/(?:\b(\d+)\s*(?:hours?|hrs?)\s*(?:and\s*)?)?\b(\d+(?:\.\d+)?)\s*(?:(?:-|–|to)\s*\d+\s*)?-?\s*min(?:ute)?s?\b/i);
+    const mins = tm ? (+tm[1] || 0) * 60 + +tm[2] : 0;
+    return [title, body, mins >= 1 && mins <= 240 ? Math.round(mins * 60) : 0];
   });
 }
 
-function ingsToLines(ings) {
-  return (ings || []).map((g) => [(g[1] && (g[2] || g[1] !== 1) ? fmt(g[1]) : g[1] === 1 && !g[2] ? "1" : fmt(g[1] || 1)), g[2] || "", g[3] || ""].filter(Boolean).join(" ")).join("\n");
-}
+// one ingredient the way it's typed in the form. Odd amounts (1.2 kg) stay exact instead of rounding to the nearest ¼
+const amtText = (x) => FR.some(([v]) => Math.abs(v - (x % 1)) < 0.005) ? fmt(x) : String(Math.round(x * 100) / 100);
+const ingLine = (g) => (g[4] && g[4].plain) || (+g[1] === 1 && !g[2] && /\b(to taste|as needed|for serving)\b/i.test(g[3])) ? String(g[3] || "") : [amtText(+g[1] || 1), g[2] || "", g[3] || ""].filter(Boolean).join(" ");
+const ingsToLines = (ings) => (ings || []).map(ingLine).join("\n");
 function stepsToLines(steps, ings) {
-  const map = Object.fromEntries((ings || []).map((g) => [g[0], [g[1] ? fmt(g[1]) : "", g[2] || "", g[3] || ""].filter(Boolean).join(" ")]));
-  return (steps || []).map(([t, c]) => {
-    const clean = String(c || "").replace(/\{(\d{4})\}/g, (_, id) => map[id] || "");
-    return `${t}: ${clean}`;
-  }).join("\n");
+  const map = Object.fromEntries((ings || []).map((g) => [g[0], ingLine(g)]));
+  return (steps || []).map(([t, c]) => `${t}: ${String(c || "").replace(/\{(\d{4})\}/g, (_, id) => map[id] || "")}`).join("\n");
+}
+// a step that repeats an ingredient line word for word ("Heat 2 tbsp olive oil") follows the servings like our own recipes do
+function linkSteps(steps, lines, ings) {
+  const by = ings.map((g, i) => [lines[i], g]).filter(([, g]) => !(g[4] && g[4].plain)).sort((a, b) => b[0].length - a[0].length);
+  return steps.map(([t, c, sec]) => {
+    for (const [l, g] of by) c = c.replace(new RegExp("(^|[^\\w/.," + FRACS + "-])" + escapeRe(l) + "(?!\\w)", "gi"), "$1{" + g[0] + "}");
+    return [t, c, sec];
+  });
 }
 
 function updateAddSafetyBanner() {
@@ -401,8 +435,14 @@ function updateAddSafetyBanner() {
   if (!ings.length) { box.hidden = true; saveBtn.disabled = false; return; }
   const actCnt = (typeof activeAllergens === "function" ? activeAllergens().length : 0) + (typeof customAllergens === "function" ? customAllergens().length : 0);
   const hits = auditRecipeSafety(ings);
+  // "brush with beaten egg" can hide in a step when it isn't in the ingredients. Steps also say things like "no egg needed", so this asks instead of blocking
+  const inSteps = [...new Set(allergenHitsInIngs([["", 1, "", document.getElementById("add-title").value], ...parseStepLines(document.getElementById("add-steps").value).map((x) => ["", 1, "", x[0] + ". " + x[1]])]).map((h) => h.name))];
   box.hidden = false;
-  if (hits.length) {
+  if (!hits.length && inSteps.length) {
+    box.className = "add-safety bad";
+    box.innerHTML = `<b>⚠️ Check the title and steps.</b> The ingredients are clear, but these come up in the title or steps: <b>${esc(inSteps.join(", "))}</b>. Make sure nothing you avoid is being added.`;
+    saveBtn.disabled = false;
+  } else if (hits.length) {
     box.className = "add-safety bad";
     box.innerHTML = `<b>⚠️ Allergy check flagged ${hits.length} ingredient${hits.length > 1 ? "s" : ""} from your profile:</b><ul>${hits.map((h) => `<li><b>${esc(h.name)}</b> — ${esc(h.reason)}</li>`).join("")}</ul><p>Swap or edit the flagged lines above before saving (or update your profile in Allergies).</p>`;
     saveBtn.disabled = true;
@@ -438,7 +478,14 @@ function fillAddForm(r, changes) {
   updateAddSafetyBanner();
 }
 
-async function openAddSheet(editRec) {
+/* closing the sheet (a tap beside it, Back, or going to AI settings for a key) keeps what was typed until it's saved */
+const ADD_BOXES = ["add-url", "add-raw", "add-title", "add-kind", "add-ico", "add-time", "add-base", "add-cal", "add-pro", "add-desc", "add-ings", "add-steps", "add-notes"];
+const addForm = () => ADD_BOXES.map((id) => document.getElementById(id).value);
+const addDrafts = {}; // "new" or a recipe id -> the values in the form when it was closed
+let addClean = "", addGen = 0; // the form as it was first filled in, and which opening of the sheet this is
+
+async function openAddSheet(editRec, fresh) {
+  addGen++;
   addEditId = editRec ? editRec.id : null;
   document.getElementById("add-sheet-title").textContent = editRec ? "Edit my recipe" : "Add a recipe";
   document.getElementById("add-import-wrap").hidden = !!editRec;
@@ -450,13 +497,23 @@ async function openAddSheet(editRec) {
   } else {
     fillAddForm({ kind: "dinner", icon: "🍽️", time: "30 min", base: 4, ings: [], steps: [], notes: [] }, null);
   }
+  addClean = addForm().join("\n");
+  const key = addEditId || "new", draft = !fresh && addDrafts[key];
+  delete addDrafts[key];
+  if (draft) {
+    ADD_BOXES.forEach((id, i) => { document.getElementById(id).value = draft[i]; });
+    updateAddSafetyBanner();
+    toast("Picked up where you left off", "Start over", () => openAddSheet(editRec, true));
+  }
   document.getElementById("add-bg").hidden = false;
   document.getElementById("add-sheet").hidden = false;
   await checkAIServer();
   syncKeyBox();
 }
 
-function closeAddSheet() {
+function closeAddSheet(saved) {
+  addGen++;
+  if (saved !== true && !document.getElementById("add-sheet").hidden && addForm().join("\n") !== addClean) addDrafts[addEditId || "new"] = addForm();
   document.getElementById("add-bg").hidden = true;
   document.getElementById("add-sheet").hidden = true;
   addEditId = null;
@@ -474,16 +531,19 @@ async function runImportAdapt() {
     msg.hidden = false; msg.innerHTML = `Add a free Gemini key first: <button class="linkbtn" type="button" id="add-open-key">Open AI settings</button>`;
     return;
   }
+  const gen = addGen; // if the sheet is closed or reused meanwhile, the answer must not land in another recipe's form
   btn.disabled = true; btn.textContent = "Adapting safely…";
   msg.hidden = false; msg.textContent = "Reading recipe and checking every ingredient against your allergy profile…";
   try {
     const res = await callAI({ action: "import", url, rawText });
     const rec = res.recipe;
+    if (gen !== addGen) return;
     if (!rec || !rec.title) throw new Error("Could not extract a recipe from that input.");
     fillAddForm(rec, rec.changes || []);
     msg.hidden = false; msg.textContent = "✓ Adapted! Review the ingredients & steps below, then tap Save recipe.";
     document.getElementById("add-title").scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "nearest" });
   } catch (e) {
+    if (gen !== addGen) return;
     msg.hidden = false;
     msg.textContent = "⚠️ " + (e.message || "Could not adapt that recipe.");
     if (e.needPaste) document.getElementById("add-raw").focus();
@@ -492,10 +552,16 @@ async function runImportAdapt() {
   }
 }
 
+// the first whole emoji: some, like 👨‍🍳, are several characters long and turn to � when cut
+function oneEmoji(s) {
+  s = String(s || "").trim();
+  try { return [...new Intl.Segmenter().segment(s)].map((x) => x.segment)[0] || ""; } catch (e) { return [...s].slice(0, 7).join(""); }
+}
+
 function saveAddForm() {
   const title = document.getElementById("add-title").value.trim();
   const ings = parseIngLines(document.getElementById("add-ings").value);
-  const steps = parseStepLines(document.getElementById("add-steps").value);
+  const steps = linkSteps(parseStepLines(document.getElementById("add-steps").value), ingLines(document.getElementById("add-ings").value), ings);
   if (!title) { toast("Give the recipe a title first"); document.getElementById("add-title").focus(); return; }
   if (!ings.length) { toast("Add at least one ingredient"); document.getElementById("add-ings").focus(); return; }
   if (!steps.length) { toast("Add at least one step"); document.getElementById("add-steps").focus(); return; }
@@ -509,7 +575,7 @@ function saveAddForm() {
     id,
     kind: document.getElementById("add-kind").value || "dinner",
     title,
-    icon: (document.getElementById("add-ico").value || "🍽️").trim().slice(0, 4) || "🍽️",
+    icon: oneEmoji(document.getElementById("add-ico").value) || "🍽️",
     time: document.getElementById("add-time").value.trim() || "30 min",
     base,
     yield: `${base} serving${base === 1 ? "" : "s"}`,
@@ -521,17 +587,26 @@ function saveAddForm() {
     steps,
     notes: document.getElementById("add-notes").value.split(/\n/).map((x) => x.trim()).filter(Boolean)
   };
-  const i = customRecipes.findIndex((x) => x.id === id);
+  const i = customRecipes.findIndex((x) => x.id === id), before = customRecipes.slice();
   if (i >= 0) customRecipes[i] = obj; else customRecipes.unshift(obj);
-  saveCustomRecipes();
+  if (!saveCustomRecipes()) {
+    customRecipes = before;
+    toast("There's no room left to save this on your phone. Remove a photo from a recipe, then try again.", "OK", () => {});
+    return;
+  }
   registerCustom(obj);
   updateHomeEyebrow();
-  closeAddSheet();
+  closeAddSheet(true);
+  delete document.getElementById("d-mynote").dataset.rid; // so the page redraws this recipe's notes and tips after an edit
   open(id);
   toast(i >= 0 ? "Updated " + title : "Saved " + title + " to your recipe box");
 }
 
 /* ---------- Custom Kitchen Timer in Cook Mode (#4) ---------- */
+function cookPop(on) {
+  document.getElementById("c-timer-pop").hidden = !on;
+  document.getElementById("c-timer-btn").setAttribute("aria-expanded", String(on));
+}
 function startCustomTimer(mins, label) {
   const sec = Math.max(15, Math.round(Number(mins) * 60));
   if (!sec || isNaN(sec)) return;
@@ -542,8 +617,7 @@ function startCustomTimer(mins, label) {
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume && actx.resume(); } catch (e) {}
   cooked();
   renderTbar();
-  const pop = document.getElementById("c-timer-pop");
-  if (pop) pop.hidden = true;
+  cookPop(false);
   toast(`Started ${name} (${clock(sec)})`);
 }
 
@@ -562,7 +636,7 @@ async function adaptCurrentRecipe() {
     ...(r.notes && r.notes.length ? ["Notes:", ...r.notes.map((x) => "- " + x)] : [])
   ].filter(Boolean).join("\n");
 
-  await openAddSheet(null);
+  await openAddSheet(null, true);
   document.getElementById("add-sheet-title").textContent = "Adapt for my allergies";
   document.getElementById("add-raw").value = raw;
   await checkAIServer();
@@ -602,9 +676,7 @@ document.addEventListener("click", (e) => {
   else if (b.id === "d-edit-custom" && cur && cur.custom) { openAddSheet(customRecipes.find((x) => x.id === cur.id) || cur); }
   else if (b.id === "d-del-custom" && cur && cur.custom) { deleteCustomRecipe(cur.id); }
   else if (b.id === "c-timer-btn") {
-    const pop = document.getElementById("c-timer-pop");
-    pop.hidden = !pop.hidden;
-    b.setAttribute("aria-expanded", String(!pop.hidden));
+    cookPop(document.getElementById("c-timer-pop").hidden);
   }
   else if (b.dataset.ctmin) { startCustomTimer(Number(b.dataset.ctmin), document.getElementById("c-ct-lbl")?.value); }
   else if (b.id === "c-ct-go") {
@@ -627,7 +699,7 @@ document.addEventListener("submit", (e) => {
 });
 
 document.addEventListener("input", (e) => {
-  if (e.target.id === "add-ings") updateAddSafetyBanner();
+  if (["add-ings", "add-steps", "add-title"].includes(e.target.id)) updateAddSafetyBanner();
 });
 
 document.addEventListener("keydown", (e) => {
