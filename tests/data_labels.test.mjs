@@ -13,7 +13,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const ctx = vm.createContext({ console });
 ctx.window = ctx;
 for (const [, f] of html.matchAll(/<script src="(data\/[^"]+\.js)"/g)) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
-const { RECIPES, LABELS } = vm.runInContext("({RECIPES,LABELS})", ctx);
+const { RECIPES, LABELS } = vm.runInContext("({RECIPES:[...RECIPES,...LIGHTER],LABELS})", ctx);
 
 const optsOf = r => [...(r.opts || []), ...(r.optGroups || []).flatMap(g => g.opts)];
 const namesOf = r => [...r.ings, ...optsOf(r).flatMap(o => o.ings || [])].map(g => g[3]);

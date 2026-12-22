@@ -13,7 +13,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const ctx = vm.createContext({ console });
 ctx.window = ctx;
 for (const [, f] of html.matchAll(/<script src="(data\/[^"]+\.js)"/g)) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
-const RECIPES = vm.runInContext("RECIPES", ctx);
+const RECIPES = vm.runInContext("[...RECIPES, ...LIGHTER]", ctx);
 
 // one entry per version of a recipe, built the way syncOpt in app/detail.js builds it
 function versions(r) {
