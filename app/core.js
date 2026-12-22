@@ -34,7 +34,7 @@ function ingHasMeat(s){
   const t=String(s||"");
   if(/\(optional|\boptional\b/i.test(t)) return false;
   const cleaned=t
-    .replace(/\b(chicken|beef|turkey|pork|ham)\s+(broth|stock|bouillon|base)\b/gi,"")
+    .replace(/\b(chicken|beef|turkey|pork|ham)(\s+or\s+[a-z]+)?\s+(broth|stock|bouillon|base)\b/gi,"") // "chicken or vegetable broth" too
     .replace(/\b(meatless|no[- ]meat|vegetarian|plant[- ]based|oyster mushroom)\b/gi,"");
   return MEAT_RE.test(cleaned);
 }
