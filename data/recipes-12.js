@@ -30,6 +30,7 @@ RECIPES.push(
   steps:[["Sear the steak fast","Pat {0001} very dry and season with half of {0002} and {0003}. Heat {0004} in a large cast-iron or stainless skillet over high heat until just smoking. Sear steak in a single layer 2 minutes without stirring, flip and sear 1 minute more (145°F for medium). Transfer to a plate.",180],
   ["Char peppers and onions","In the same hot skillet, toss {0005} and {0006} with the remaining {0002} for 4 minutes until crisp-tender with browned edges.",240],
   ["Toss in garlic butter glaze","Lower heat to medium. Melt {0007} into the peppers, stir in {0008} for 30 seconds, then pour in {0009} and {0010}. Return the steak and any juices to the skillet, toss 1 minute to coat, and serve immediately.",90]],
+  lab:["bread & buns","tortillas"],
   notes:["Slicing sirloin thin against the grain guarantees tender bites in 3 minutes flat.","Pop the steak in the freezer for 15 minutes first if you want paper-thin effortless slices.","Amazing over warm white rice, tucked into toasted sub rolls, or wrapped in warm flour tortillas."]},
 
 { id:"skillet-caprese-chicken", kind:"dinner", also:["simple"], title:"15-Minute Skillet Caprese Chicken Melts", base:4,
@@ -73,7 +74,7 @@ RECIPES.push(
 { id:"whipped-ricotta-tomato-crostini", kind:"lunch", also:["simple","snack"], title:"10-Minute Whipped Ricotta, Tomato & Hot Honey Toast", base:2,
   yield:"4 loaded toasts (2 lunches)", time:"10 min",
   desc:"Warm crusty sourdough or baguette slices slathered with cloud-like lemon-zested ricotta, juicy garlic-dressed cherry tomatoes and a sweet-spicy drizzle of warm chili honey.",
-  ings:[["0001",4,"","thick slices crusty bread or sourdough (egg-free, nut-free, check label)"],["0002",2,"tbsp","olive oil, divided"],["0003",1,"cup","whole-milk ricotta cheese"],["0004",1,"tsp","lemon zest"],["0005",.5,"tsp","salt, divided"],["0006",.25,"tsp","black pepper"],["0007",1.5,"cup","cherry tomatoes, quartered"],["0008",1,"","garlic clove, finely grated"],["0009",2,"tbsp","honey"],["0010",.25,"tsp","red pepper flakes (optional)"],["0011",2,"tbsp","fresh basil or parsley, chopped"]],
+  ings:[["0001",4,"","thick slices crusty bread or sourdough (egg-free, sesame-free, nut-free, check label)"],["0002",2,"tbsp","olive oil, divided"],["0003",1,"cup","whole-milk ricotta cheese"],["0004",1,"tsp","lemon zest"],["0005",.5,"tsp","salt, divided"],["0006",.25,"tsp","black pepper"],["0007",1.5,"cup","cherry tomatoes, quartered"],["0008",1,"","garlic clove, finely grated"],["0009",2,"tbsp","honey"],["0010",.25,"tsp","red pepper flakes (optional)"],["0011",2,"tbsp","fresh basil or parsley, chopped"]],
   steps:[["Toast the bread","Brush {0001} with half of {0002} and toast in a hot skillet (2 minutes per side) or under a 425°F broiler until golden and crisp.",240],
   ["Whip ricotta and dress tomatoes","In a small bowl, whisk {0003} briskly for 30 seconds with {0004}, half of {0005}, and {0006} until light and fluffy. In another bowl, toss {0007} with the remaining {0002}, {0008}, and the rest of {0005}.",60],
   ["Pile high and drizzle","Spread whipped ricotta thickly over the warm toasts, spoon the juicy tomatoes on top, drizzle with {0009} warmed with {0010} if using, scatter {0011}, and eat right away.",60]],
@@ -115,6 +116,7 @@ RECIPES.push(
   steps:[["Brown the butter","Melt {0002} in a large skillet over medium heat until foaming and smelling slightly nutty, about 1–2 minutes.",90],
   ["Cook apples completely tender","Add {0001}, {0003}, {0004}, {0005}, {0006}, and {0007}. Cook covered over medium heat 6 minutes, stirring halfway, until the apples are completely soft with zero raw crunch.",360],
   ["Glossy caramel glaze","Whisk {0008} and {0009} in a cup, pour into the skillet, and simmer uncovered 2 minutes until the juices turn into a thick, shiny caramel sauce. Off the heat, stir in {0010} and serve warm over our No-Churn Vanilla Ice Cream, pancakes or oatmeal.",120]],
+  lab:["ice cream"],
   notes:["Birch-pollen safe: peel every apple completely and cook until totally tender all the way through (no crisp bite left).","Spoon over warm Southern Buttermilk Biscuits or vanilla ice cream for an instant 12-minute dessert.","Keeps 4 days in the fridge and reheats in 45 seconds."]},
 
 /* ==================== 10 MASTER CHEF RESTAURANT-CALIBER MEALS ==================== */
@@ -180,6 +182,7 @@ RECIPES.push(
   ["Brown mushrooms and aromatics","Pour off all but 2 tablespoons fat. Sear {0005}, {0006}, and {0007} over medium-high heat 6 minutes until browned. Stir in {0008} and {0009} for 1 minute.",420],
   ["Braise in red wine","Pour in {0010}, scraping up browned bits, and boil 3 minutes. Add {0011} and {0012}, nestle the chicken thighs back in skin-side UP (keep skin above liquid so it stays crisp), cover partially and simmer gently 30–35 minutes until chicken hits 175°F and is fall-apart tender.",2100],
   ["Thicken with beurre manié","Transfer chicken to a warm platter. Mash {0013} and {0014} together into a smooth paste (beurre manié) with a fork. Whisk bits of the paste into the simmering wine sauce and cook 3 minutes until glossy and coat-the-spoon thick. Discard bay leaf and thyme stems, return chicken and crisp bacon, top with {0015}, and serve with mashed potatoes or crusty bread.",240]],
+  lab:["bread & buns"],
   notes:["Beurre manié (equal parts mashed soft butter and flour) thickens a braised sauce at the very end with zero lumps and adds a rich sheen.","Keeping the seared chicken skin peeking just above the simmering wine gives you tender braised meat AND crisp skin.","Alcohol-free swap: replace the red wine with 1¼ cups extra chicken broth + 2 tablespoons balsamic vinegar + 1 tablespoon tomato paste."]},
 
 { id:"chef-herb-rack-of-lamb", kind:"dinner", also:["chef"], cuisine:"French", title:"Garlic-Herb Crusted Rack of Lamb with Pan Jus", base:4,

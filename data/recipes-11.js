@@ -132,5 +132,6 @@ RECIPES.push(
   steps:[["Cook onion and garlic","Heat {0001} in a large oven-safe skillet (or regular skillet with a lid) over medium heat. Cook {0002} 4 minutes until soft, then stir in {0003}, {0004}, and {0005} if using for 1 minute until fragrant.",300],
   ["Simmer the beans","Pour in {0006}, {0007}, and {0009} if using. Simmer uncovered over medium-low heat 6–7 minutes, mashing a few beans with the back of your spoon so the sauce turns thick and creamy.",420],
   ["Wilt spinach and melt cheese","Stir in {0008} and {0010} until the spinach wilts, about 1 minute. Scatter {0011} over the top, then either cover the skillet for 2–3 minutes until melted or broil 2 minutes until bubbling and golden in spots. Scatter {0012} if using on top and scoop hot.",180]],
+  lab:["bread & buns"],
   notes:["Think of this like pizza-dip-meets-cozy-stew: scoop it straight from the skillet with Garlic Bread, Pizzeria Garlic Knots, or thick toasted bread.","White beans (cannellini, great northern or navy) are regular beans and safe for a pea allergy (unlike chickpeas or lentils) — check labels as always.","Check marinara jars for sunflower oil, or use our Hidden-Veggie Pasta Sauce or Simple Pizza Sauce."]}
 );
