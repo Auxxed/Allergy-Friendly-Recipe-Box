@@ -5,28 +5,55 @@ let settled=false; // set once the page has started, so focus never moves on fir
 /* the phone's back button and swipe: every screen we show becomes a history entry, so back goes to the
    previous screen instead of leaving the recipe box. An in-app "← Back" to the screen just behind us
    steps back through history too, so the two never disagree. */
-const nav={stack:[], n:0, popping:false, skipPop:0};
-// inside Recipes, the home page and a section are separate stops, so back from Dinner goes to the home page
-const navKey=st=>st?st.v+"|"+((st.v==="detail"||st.v==="cook")?st.id:(st.v==="recipes"&&((st.f&&st.f!=="all")||st.s||st.c))?"sec":""):"";
-const navHere=()=>({rb:1, v:view, id:cur?cur.id:"", f:view==="recipes"?filter:"", s:view==="recipes"?sortBy:"", c:view==="recipes"?activeCol:""});
+const nav={stack:[], n:0, popping:false, skipPop:0, sheet:false};
+// inside Recipes, the home page and a section (or a search) are separate stops, so back from Dinner goes to the home page
+const navKey=st=>st?st.v+"|"+((st.v==="detail"||st.v==="cook")?st.id:(st.v==="recipes"&&((st.f&&st.f!=="all")||st.s||st.c||st.q))?"sec":""):"";
+const navHere=()=>({rb:1, v:view, id:cur?cur.id:"", f:view==="recipes"?filter:"", s:view==="recipes"?sortBy:"", c:view==="recipes"?activeCol:"", q:view==="recipes"?q:""});
+// a link to one recipe (#lasagna) stays in the address only while that recipe is open, so a reload doesn't jump back to it later
+const linkId=()=>{ try{ return decodeURIComponent(location.hash.replace(/^#(?:recipe\/)?/,"")); }catch(e){ return ""; } };
+const navURL=st=>location.hash&&linkId()!==st.id?location.pathname+location.search:undefined;
 function navRecord(){
   if(!settled||nav.popping) return;
   const st=navHere(), here=nav.stack[nav.n];
   if(here&&navKey(here)===navKey(st)){
     // one section to another replaces the stop, so back doesn't walk through every chip you tapped
-    if(here.f!==st.f||here.s!==st.s||(here.c||"")!==(st.c||"")){ st.n=nav.n; nav.stack[nav.n]=st; try{ history.replaceState(st,""); }catch(e){} }
+    if(here.f!==st.f||here.s!==st.s||(here.c||"")!==(st.c||"")||(here.q||"")!==st.q){ st.n=nav.n; nav.stack[nav.n]=st; if(!nav.sheet) try{ history.replaceState(st,""); }catch(e){} }
     return;
   }
-  const back=nav.n>0&&nav.stack[nav.n-1];
+  // a sheet that just closed still has its own entry on top: the new screen takes that entry over
+  const back=nav.n>0&&nav.stack[nav.n-1], top=nav.sheet; nav.sheet=false;
   try{
-    if(back&&navKey(back)===navKey(st)){ nav.n--; nav.skipPop++; history.back(); return; }
-    nav.n++; nav.stack.length=nav.n; st.n=nav.n; nav.stack[nav.n]=st; history.pushState(st,"");
+    if(back&&navKey(back)===navKey(st)){ nav.n--; nav.skipPop++; history.go(top?-2:-1); return; }
+    nav.n++; nav.stack.length=nav.n; st.n=nav.n; nav.stack[nav.n]=st; history[top?"replaceState":"pushState"](st,"",navURL(st));
   }catch(e){}
 }
-function navStart(){
-  nav.n=0; nav.stack=[{...navHere(), n:0}];
-  try{ history.replaceState(nav.stack[0],""); }catch(e){}
+function navStart(was){
+  nav.n=was&&was.n||0; nav.stack=[]; nav.stack[nav.n]={...navHere(), n:nav.n};
+  try{ if(was&&was.sheet){ nav.skipPop++; history.back(); } else history.replaceState(nav.stack[nav.n],""); }catch(e){}
 }
+/* the sheets that slide up (Decide, Chef Tools, Add a recipe, Kitchen AI, Add a meal, Use anything up?). Each gets a
+   history entry while it's open, so the phone's back button closes the sheet instead of leaving the page or the app.
+   The keyboard stays inside an open sheet, and goes back to the button that opened it. */
+const SHEETS={usedup:()=>closeUsedUp(),mealpick:()=>closePick(),"ai-sheet":()=>closeAIChat(),"add-sheet":()=>closeAddSheet(),"decide-sheet":()=>closeDecider(),"cheat-sheet":()=>closeCheat()};
+const SHEET_STOPS="button,input,select,textarea,a[href]";
+function trapSheet(e,box){
+  const f=[...box.querySelectorAll(SHEET_STOPS)].filter(x=>!x.disabled&&x.getClientRects().length), at=document.activeElement; if(!f.length) return;
+  const a=f[0], z=f[f.length-1], out=!box.contains(at)||at===box, to=e.shiftKey?(out||at===a)&&z:(out||at===z)&&a;
+  if(to){ e.preventDefault(); to.focus(); }
+}
+const openSheet=()=>Object.keys(SHEETS).map(id=>document.getElementById(id)).find(s=>s&&!s.hidden)||null;
+function closeSheets(){ for(let i=0,s;i<6&&(s=openSheet());i++) SHEETS[s.id](); }
+let sheetOn=null, sheetRet=null; // the open sheet, and what had focus before it
+function syncSheet(){
+  const s=openSheet(), was=sheetOn, at=document.activeElement; sheetOn=s;
+  try{
+    if(s&&!nav.sheet){ nav.sheet=true; history.pushState({...navHere(),n:nav.n,sheet:1},""); }
+    else if(!s&&nav.sheet){ nav.sheet=false; nav.skipPop++; history.back(); }
+  }catch(e){}
+  if(s&&s!==was){ if(!was) sheetRet=at; if(!s.contains(at)) try{ s.focus({preventScroll:true}); }catch(e){} }
+  else if(!s&&was){ const r=sheetRet; sheetRet=null; if((at===document.body||was.contains(at))&&r&&r.isConnected) try{ r.focus({preventScroll:true}); }catch(e){} }
+}
+if(window.MutationObserver){ const o=new MutationObserver(syncSheet); for(const id in SHEETS){ const s=document.getElementById(id); if(s) o.observe(s,{attributes:true,attributeFilter:["hidden"]}); } }
 /* coming back to a list puts you where you were. The row you opened (or the top row you could see) goes back to the
    same spot on screen, even though the list is redrawn. The browser's own scroll restore is turned off: on Back it
    would jump to the top after we'd already put you in the right place. */
@@ -78,33 +105,44 @@ function jumpTo(el,bar){
   for(const ms of [calm()?60:450,calm()?200:750,1100]) setTimeout(fix,ms);
 }
 window.addEventListener("popstate",e=>{
-  if(nav.skipPop){ nav.skipPop--; return; }
-  const st=e.state; if(!st||!st.rb) return;
+  const st=e.state;
+  if(nav.skipPop){ nav.skipPop--; const here=nav.stack[nav.n]; if(st&&here&&st.n===nav.n) try{ history.replaceState(here,""); }catch(err){} return; }
+  if(!st||!st.rb){ // a link to a recipe was tapped or typed while the box was already open
+    if(!location.hash) return;
+    nav.sheet=false; nav.popping=true; try{ closeSheets(); openLink(); }finally{ nav.popping=false; }
+    nav.n++; nav.stack.length=nav.n; nav.stack[nav.n]={...navHere(),n:nav.n}; try{ history.replaceState(nav.stack[nav.n],""); }catch(err){}
+    return;
+  }
+  if(st.sheet){ nav.skipPop++; history.back(); return; } // Forward onto a sheet that's closed: stay on the page
+  if(nav.sheet){ nav.sheet=false; closeSheets(); if(st.n===nav.n) return; } // Back with a sheet open closes the sheet
   nav.n=typeof st.n==="number"?st.n:0; nav.stack[nav.n]=st;
-  nav.popping=true;
-  try{
-    const r=st.id&&RECIPES.find(x=>x.id===st.id);
-    if(st.v==="cook"&&r){ if(!cur||cur.id!==r.id) open(r.id); startCook(); }
-    else if(st.v==="detail"&&r){
-      if(view==="cook"&&cur&&cur.id===r.id) exitCook();
-      else if(view!=="detail"&&cur&&cur.id===r.id) show("detail",true);
-      else if(!(view==="detail"&&cur&&cur.id===r.id)) open(r.id);
-    }
-    else if(VIEWS[st.v]&&st.v!=="detail"&&st.v!=="cook"){
-      if(!document.getElementById("d-menu").hidden) document.getElementById("d-menu").hidden=true;
-      if(view==="cook"){ stayAwake=prevAwake; awakeMsg=""; }
-      const lists=st.v==="recipes"&&typeof st.f==="string"&&st.f&&(st.f!==filter||(st.s||"")!==sortBy||(st.c||"")!==activeCol);
-      if(lists){ if(st.f==="all"&&!st.s&&!st.c){ q=""; document.getElementById("q").value=""; } setList(st.f,st.s,st.c); delete anchorMem.recipes; scrollMem.recipes=0; }
-      if(lists&&view==="recipes"){ renderList(); window.scrollTo(0,0); }
-      else show(st.v,true);
-    }
-  }finally{ nav.popping=false; }
+  nav.popping=true; try{ goTo(st); }finally{ nav.popping=false; }
 });
+// put a remembered screen back: for Back and Forward, and after a reload
+function goTo(st){
+  const r=st.id&&RECIPES.find(x=>x.id===st.id);
+  if(st.v==="cook"&&r){ if(!cur||cur.id!==r.id) open(r.id); startCook(); }
+  else if(st.v==="detail"&&r){
+    if(view==="cook"&&cur&&cur.id===r.id) exitCook();
+    else if(view!=="detail"&&cur&&cur.id===r.id) show("detail",true);
+    else if(!(view==="detail"&&cur&&cur.id===r.id)) open(r.id);
+  }
+  else if(VIEWS[st.v]&&st.v!=="detail"&&st.v!=="cook"){
+    if(!document.getElementById("d-menu").hidden) document.getElementById("d-menu").hidden=true;
+    if(view==="cook"){ stayAwake=prevAwake; awakeMsg=""; }
+    const sq=typeof st.q==="string"?st.q:"", lists=st.v==="recipes"&&typeof st.f==="string"&&st.f&&(st.f!==filter||(st.s||"")!==sortBy||(st.c||"")!==activeCol||sq!==q);
+    if(lists){ clearTimeout(qT); q=sq; document.getElementById("q").value=sq; setList(st.f,st.s,st.c); delete anchorMem.recipes; scrollMem.recipes=0; }
+    if(lists&&view==="recipes"){ renderList(); window.scrollTo(0,0); }
+    else show(st.v,true);
+  }
+  else if(!r) show("recipes",true); // that recipe has been deleted since
+}
 function show(v,keep){
   if(!VIEWS[v]) v=v==="thanksgiving"?"holiday":"recipes"; // an old link to a page that moved or no longer exists
   const prev=view;
   if(prev!==v&&prev!=="cook"){ scrollMem[prev]=window.scrollY; if(prev!=="detail") anchorMem[prev]=anchorIn(prev,tapEl); } // each view remembers where you were
-  tapEl=null; if(prev!==v){ hideToast(); document.getElementById("totop").hidden=true; closeUsedUp(); closePick(); }
+  tapEl=null; if(prev!==v){ hideToast(); document.getElementById("totop").hidden=true; closeSheets(); }
+  if(prev==="cook"&&v!=="cook"){ stopRead(); cookPop(false); }
   view=v;
   if(v!=="recipes"&&!document.getElementById("looks").hidden) showLooks(false);
   if(v!=="detail"&&v!=="cook"&&v!=="list"&&v!=="chef"&&stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); }
@@ -190,7 +228,7 @@ function open(id,el){
   if(view==="cook"){ stayAwake=prevAwake; awakeMsg=""; }
   const next=RECIPES.find(r=>r.id===id); if(!next) return;
   cur=next; serv=servs[id]?Math.min(maxServ(cur),servs[id]):cur.base; noteRecent(id);
-  document.getElementById("d-share-msg").hidden=true; document.getElementById("d-share-fb").hidden=true;
+  document.getElementById("d-share-msg").hidden=true; document.getElementById("d-share-fb").hidden=true; document.getElementById("d-photo-msg").hidden=true;
   document.getElementById("d-menu").hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false");
   setDTab("cook");
   show("detail");
@@ -214,11 +252,12 @@ async function keepAwake(){
 }
 function releaseWake(){ if(wake){ try{wake.release();}catch(e){} wake=null; } }
 const activeTimers=()=>Object.values(timers).some(T=>T.running||T.ringing);
+// a timer paused from the bar keeps its place there (T.held): a timer you made yourself has nowhere else to start it again
 function renderTbar(){
   const bar=document.getElementById("tbar");
   const hideKey=view==="cook"&&cur?cur.id+"s"+cookStep:null;
-  const list=Object.entries(timers).filter(([k,T])=>(T.running||T.ringing)&&!(view==="detail"&&cur&&T.rid===cur.id)&&k!==hideKey);
-  const sig=list.map(([k,T])=>k+(T.ringing?"!":"")).join("|");
+  const list=Object.entries(timers).filter(([k,T])=>(T.running||T.ringing||T.held)&&!(view==="detail"&&cur&&T.rid===cur.id)&&k!==hideKey);
+  const sig=list.map(([k,T])=>k+(T.ringing?"!":T.running?"":"-")).join("|");
   const pctOf=T=>T.ringing?100:T.total?Math.min(100,Math.max(0,Math.round((1-T.left/T.total)*100))):0;
   if(sig!==tbarSig){
     tbarSig=sig;
@@ -227,7 +266,7 @@ function renderTbar(){
       const pct=pctOf(T);
       const btns=T.ringing
         ?`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1m</button><button class="tb" data-t="${k}">Stop</button></span>`
-        :`<span class="tbs"><button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1m</button><button class="tb alt" data-t="${k}" aria-label="Pause timer">Pause</button><button class="tb alt tb-x" data-tkill="${k}" aria-label="Dismiss timer">✕</button></span>`;
+        :`<span class="tbs">${T.running?`<button class="tb alt" data-tplus="${k}" aria-label="Add one minute">+1m</button>`:""}<button class="tb${T.running?" alt":""}" data-t="${k}" aria-label="${T.running?"Pause":"Resume"} timer">${T.running?"Pause":"Resume"}</button><button class="tb alt tb-x" data-tkill="${k}" aria-label="Dismiss timer">✕</button></span>`;
       if(T.custom){
         return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">⏱ ${esc(T.label||"Kitchen timer")}<small>Custom timer</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${btns}<span class="tprog" aria-hidden="true"><i data-tp="${k}" style="width:${pct}%"></i></span></div>`;
       }
@@ -428,7 +467,7 @@ document.addEventListener("click",e=>{
       offerUsedUp(cur);
     }
   }
-  else if(b.dataset.tjump){ const T=timers[b.dataset.tjump]; if(!T||T.custom) return; if(view==="cook"&&cur&&T.rid===cur.id){ cookStep=T.step; renderCook(); window.scrollTo(0,0); } else open(T.rid); }
+  else if(b.dataset.tjump){ const T=timers[b.dataset.tjump]; if(!T||T.custom) return; if(view==="cook"&&cur&&T.rid===cur.id){ stopRead(); cookStep=T.step; renderCook(); window.scrollTo(0,0); } else open(T.rid); }
   else if(b.dataset.unplan){ const [k,j]=b.dataset.unplan.split("|"); if(week[k]){ week[k].splice(+j,1); if(!week[k].length) delete week[k]; } save(); renderWeek(); }
   else if(b.id==="w-shop") weekToList();
   else if(b.id==="w-fill") fillWeek();
@@ -513,9 +552,9 @@ document.addEventListener("click",e=>{
   else if(b.id==="plus"&&serv<maxServ(cur)) setServ(serv+1);
   else if(b.dataset.t){ const T=timers[b.dataset.t]; if(!T) return;
     if(T.ringing){ T.ringing=false; T.left=T.total; }
-    else { T.running=!T.running; if(T.running){ T.end=Date.now()+T.left*1000; keepAwake(); try{actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume&&actx.resume();}catch(e){} } }
+    else { T.running=!T.running; T.held=!T.running&&!!b.closest("#tbar"); if(T.running){ T.end=Date.now()+T.left*1000; keepAwake(); try{actx=actx||new (window.AudioContext||window.webkitAudioContext)(); actx.resume&&actx.resume();}catch(e){} } }
     cooked(); refreshTimers(true); }
-  else if(b.dataset.r){ const T=timers[b.dataset.r]; if(!T) return; T.running=false; T.ringing=false; T.left=T.total; cooked(); refreshTimers(true); }
+  else if(b.dataset.r){ const T=timers[b.dataset.r]; if(!T) return; T.running=false; T.ringing=false; T.held=false; T.left=T.total; cooked(); refreshTimers(true); }
   else if(b.dataset.tplus){ const T=timers[b.dataset.tplus]; if(!T) return;
     // one more minute: on a ringing timer it quiets the alarm and counts a fresh minute, on a running one it adds to what's left
     if(T.ringing){ T.ringing=false; T.running=true; T.left=60; T.end=Date.now()+60000; keepAwake(); }
@@ -523,7 +562,7 @@ document.addEventListener("click",e=>{
     else return;
     cooked(); refreshTimers(true); }
   else if(b.dataset.tkill){ const k=b.dataset.tkill, T=timers[k]; if(!T) return;
-    if(T.custom) delete timers[k]; else { T.running=false; T.ringing=false; T.left=T.total; }
+    if(T.custom) delete timers[k]; else { T.running=false; T.ringing=false; T.held=false; T.left=T.total; }
     cooked(); refreshTimers(true); }
   else if(b.dataset.atog){ const id=b.dataset.atog, on=new Set((me.allergy&&me.allergy.on)||[]); if(on.has(id)) on.delete(id); else on.add(id); setAllergyProfile({on:[...on]}); renderGuide(); }
   else if(b.id==="ap-clear"){ setAllergyProfile({on:[],custom:[]}); renderGuide(); toast("Cleared all allergens — tap any to add your own"); }
@@ -601,7 +640,7 @@ let qT=0; // search waits for a short pause in typing, so each keystroke doesn't
 document.getElementById("q").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
 document.getElementById("g-q").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
 document.getElementById("g-q").addEventListener("input",renderLookup);
-document.getElementById("q").addEventListener("input",e=>{ const sm=document.getElementById("surprise-msg"); if(sm) sm.hidden=true; clearTimeout(qT); const v=e.target.value.trim(); qT=setTimeout(()=>{ q=v; renderList(); },v?140:0); });
+document.getElementById("q").addEventListener("input",e=>{ const sm=document.getElementById("surprise-msg"); if(sm) sm.hidden=true; clearTimeout(qT); const v=e.target.value.trim(); qT=setTimeout(()=>{ q=v; renderList(); navRecord(); },v?140:0); });
 document.getElementById("p-q").addEventListener("input",filterChips);
 document.getElementById("p-q").addEventListener("keydown",e=>{ if(e.key==="Enter") e.target.blur(); });
 document.getElementById("uu-bg").addEventListener("click",closeUsedUp);
@@ -616,7 +655,8 @@ document.addEventListener("keydown",e=>{
   { const cs=document.getElementById("cheat-sheet"); if(e.key==="Escape"&&cs&&!cs.hidden){ closeCheat(); return; } }
   { const ds=document.getElementById("decide-sheet"); if(e.key==="Escape"&&ds&&!ds.hidden){ closeDecider(); return; } }
   if(e.key==="Escape"&&!document.getElementById("looks").hidden){ showLooks(false); document.getElementById("look-open").focus(); return; }
-  if(view!=="cook"||e.target.closest("input,textarea,select,button")) return;
+  if(e.key==="Tab"&&!e.defaultPrevented){ const s=openSheet(); if(s&&!mp) trapSheet(e,s); return; }
+  if(view!=="cook"||openSheet()||e.target.closest("input,textarea,select,button")) return;
   if(e.key==="ArrowRight") cookGo(1);
   else if(e.key==="ArrowLeft") cookGo(-1);
   else if(e.key==="Escape") exitCook();
@@ -734,13 +774,20 @@ function boot(){
   load(); loadMe(); loadPhotos();
   if(typeof updateHomeEyebrow==="function") updateHomeEyebrow();
   show("recipes");
-  const hashId=typeof location!=="undefined"&&location.hash?decodeURIComponent(location.hash.replace(/^#(?:recipe\/)?/,"")):"";
-  const r=hashId&&RECIPES.find(x=>x.id===hashId);
-  if(r) open(r.id);
+  // a reload (phones do this on their own to pages left in the background) comes back to the screen you were on
+  let was=null; try{ was=history.state; }catch(e){} if(!was||!was.rb||!VIEWS[was.v]) was=null;
+  if(was&&!(location.hash&&linkId()!==was.id)){ try{ goTo(was); }catch(e){ show("recipes"); } }
+  else if(typeof location!=="undefined"&&location.hash.length>1) openLink();
   else if(window.RB_MIGRATED_EDITORIAL){ window.RB_MIGRATED_EDITORIAL=false; toast("New Editorial Cookbook look is on — switch back anytime","Looks",()=>showLooks(true)); }
   tick();
   settled=true;
-  navStart();
+  navStart(was);
+}
+// open the recipe a link points at. A broken link or one to a recipe we don't have says so instead of just showing the home page
+function openLink(){
+  const id=linkId();
+  if(okId(id)) open(id);
+  else toast(id.startsWith("my-")?"That recipe was added on another phone, so it isn't in this box.":"That link doesn't match a recipe in this box.","OK",()=>{});
 }
 if(!RB_MISSING.length) boot();
 
