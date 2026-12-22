@@ -267,15 +267,16 @@ function renderToday(){
 /* coming up: the next holiday with a planner (data/holidays.js), from 4 weeks out (3 for cookouts) through the day itself.
    Tapping the card opens that holiday's planner. */
 function nextHoliday(){
-  const up=HOLIDAY_PLANS.map(P=>({P,days:hpDays(P)})).filter(h=>h.days>=0&&h.days<=(h.P.lead||28)).sort((a,b)=>a.days-b.days);
+  // (and on the day after, if there's still something to cook)
+  const up=HOLIDAY_PLANS.map(P=>({P,days:hpDays(P)})).filter(h=>h.days<0?(hpToday(h.P)||{}).left:h.days<=(h.P.lead||28)).sort((a,b)=>a.days-b.days);
   return up[0]||null;
 }
 function renderSeason(){
   const el=document.getElementById("season"), h=plainHome()?nextHoliday():null; // like Make tonight: only on the plain home list
   el.hidden=!h; if(!h) return;
-  const d=hpNext(h.P), when=h.days===0?"Today":h.days===1?"Tomorrow":`In ${h.days} days · ${d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}`;
+  const d=hpNow(h.P), when=h.days<=0?"Today":h.days===1?"Tomorrow":`In ${h.days} days · ${d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}`;
   el.dataset.season=h.P.id;
-  el.innerHTML=`<span class="cando-ico" aria-hidden="true">${h.P.ico}</span><span><b>Coming up: ${esc(hpName(h.P,d))}</b><span>${when} · ${hpCardLine(h.P)}</span></span>`;
+  el.innerHTML=`<span class="cando-ico" aria-hidden="true">${h.P.ico}</span><span><b>${h.days<0?"After":"Coming up:"} ${esc(hpName(h.P,d))}</b><span>${when} · ${hpCardLine(h.P)}</span></span>`;
 }
 function seasonGo(id){ hpUse(id); show("holiday"); }
 /* cooking checklist & Kitchen Passport: every recipe, ticked once we've made it (the same record as "We made this today") */
