@@ -330,118 +330,231 @@ function ingredientAllergenHits(name,allergens){
 
 /* Cross-allergen-safe instant ingredient swaps (zero AI key needed).
    Each option is [swapText, forbiddenAllergenIds] so we never suggest coconut milk to someone avoiding coconut
-   or almond milk to someone avoiding tree nuts. */
+   or almond milk to someone avoiding tree nuts. The first matching rule wins, and its last option must be safe for
+   every profile (tests/data_swaps.test.mjs checks both). */
 const ALLERGY_SWAPS=[
+  // Eggs
+  {aid:"eggs",re:/mayo|aioli|miracle whip/i,options:[
+    ["our Egg-Free Mayo (made with milk)",["dairy","citrus"]],
+    ["vegan mayo (check label for peas/sunflower)",[]]
+  ]},
+  {aid:"eggs",re:/noodles?|pasta|fettuccine|linguine|tagliatelle|pappardelle|ravioli|tortellini/i,options:[
+    ["plain dried pasta, egg-free (check label)",["gluten"]],
+    ["rice noodles",[]]
+  ]},
+  {aid:"eggs",re:/brioche|challah|rolls?|buns?|bread/i,options:[
+    ["our Soft Burger Buns & Sandwich Bread",["gluten","dairy"]],
+    ["egg-free buns or bread that fit your other allergies (check label)",["gluten"]],
+    ["gluten-free, egg-free buns (check label)",[]]
+  ]},
+  {aid:"eggs",re:/dressing|sauce/i,options:[
+    ["our Ranch-Style Dressing or Burger Sauce",["dairy","citrus","allium","nightshade"]],
+    ["olive oil, vinegar, salt and herbs",[]]
+  ]},
+  {aid:"eggs",re:/\beggs?\b|yolk|egg whites?/i,options:[
+    ["in baking, ¼ cup buttermilk or plain yogurt for each one; for breading, dip in milk",["dairy"]],
+    ["in baking, ¼ cup mashed ripe banana for each one; for breading, brush with olive or canola oil",[]]
+  ]},
+  {aid:"eggs",re:/./,options:[["leave it out, or make an egg-free version at home",[]]]},
+  // Peanuts & tree nuts
+  {aid:"peanuts",re:/\boil\b/i,options:[["olive or canola oil",[]]]},
+  {aid:"peanuts",re:/./,options:[["leave it out",[]]]},
+  {aid:"treenuts",re:/\bmilk\b/i,options:[
+    ["regular milk",["dairy"]],
+    ["unsweetened certified gluten-free oat milk (check label)",[]]
+  ]},
+  {aid:"treenuts",re:/\b(flour|meal)\b/i,options:[
+    ["all-purpose flour (start with half as much)",["gluten"]],
+    ["gluten-free baking flour with no almond flour in it (check label)",[]]
+  ]},
+  {aid:"treenuts",re:/extract|amaretto|frangelico|disaronno|orgeat|nocino/i,options:[["a little vanilla extract, or leave it out",[]]]},
+  {aid:"treenuts",re:/pesto/i,options:[
+    ["our Nut-Free Basil Pesto",["dairy","allium","citrus"]],
+    ["fresh basil blended with olive oil and salt",[]]
+  ]},
+  {aid:"treenuts",re:/./,options:[["leave it out",[]]]},
+  // Fish & shellfish
+  {aid:"fish",re:/caesar/i,options:[
+    ["our Egg- & Anchovy-Free Caesar Dressing",["dairy","citrus","allium","soy","gluten"]],
+    ["olive oil, vinegar, salt and herbs",[]]
+  ]},
+  {aid:"fish",re:/sauce|worces|worches|nam pla|nuoc mam|anchov|bonito|dashi/i,options:[
+    ["soy sauce, sesame-free, plus a splash of cider vinegar",["soy","gluten"]],
+    ["a splash of apple cider vinegar and extra salt",[]]
+  ]},
+  {aid:"fish",re:/./,options:[["chicken breast or thighs",[]]]},
+  {aid:"shellfish",re:/sauce/i,options:[
+    ["soy sauce, sesame-free, plus a pinch of brown sugar",["soy","gluten"]],
+    ["a splash of apple cider vinegar, a pinch of brown sugar and extra salt",[]]
+  ]},
+  {aid:"shellfish",re:/./,options:[["chicken, cut into bite-size pieces",[]]]},
+  // Sesame
+  {aid:"sesame",re:/\bsesame oil\b/i,options:[["olive or canola oil",[]]]},
+  {aid:"sesame",re:/\b(soya? sauce|shoyu|tamari|teriyaki|ponzu|hoisin)\b/i,options:[
+    ["sesame-free soy sauce (check label)",["soy","gluten"]],
+    ["gluten-free, sesame-free tamari (check label)",["soy"]],
+    ["broth, extra salt and a splash of cider vinegar (check label)",[]]
+  ]},
+  {aid:"sesame",re:/./,options:[["leave it out",[]]]},
+  // Peas
+  {aid:"peas",re:/protein|beyond/i,options:[["a kind made without pea protein (check label)",[]]]},
+  {aid:"peas",re:/./,options:[
+    ["corn, or green beans cut small",["corn"]],
+    ["green beans or broccoli, cut small",[]]
+  ]},
+  // Coconut
+  {aid:"coconut",re:/\boil\b|\bmct\b/i,options:[["olive or canola oil",[]]]},
+  {aid:"coconut",re:/whip/i,options:[
+    ["heavy cream you whip yourself",["dairy"]],
+    ["leave it out",[]]
+  ]},
+  {aid:"coconut",re:/\b(milk|cream)\b/i,options:[
+    ["heavy cream or evaporated milk",["dairy"]],
+    ["unsweetened certified gluten-free oat milk (check label)",[]]
+  ]},
+  {aid:"coconut",re:/aminos/i,options:[
+    ["soy sauce, sesame-free",["soy","gluten"]],
+    ["broth, extra salt and a splash of cider vinegar (check label)",[]]
+  ]},
+  {aid:"coconut",re:/./,options:[["leave it out",[]]]},
+  // Sunflower, berries, birch, cilantro
+  {aid:"sunflower",re:/\boil\b/i,options:[["olive or canola oil",[]]]},
+  {aid:"sunflower",re:/./,options:[["leave it out",[]]]},
+  {aid:"berries",re:/cranberr/i,options:[
+    ["our Spiced Apple-Orange Relish",["citrus"]],
+    ["peeled apple, cooked until completely soft",[]]
+  ]},
+  {aid:"berries",re:/./,options:[["mango, pineapple or banana",[]]]},
+  {aid:"birch",re:/kiwi/i,options:[["mango, pineapple or banana",[]]]},
+  {aid:"birch",re:/./,options:[["peel it and cook it until completely soft, or use mango, pineapple or banana",[]]]},
+  {aid:"cilantro",re:/pico de gallo/i,options:[
+    ["diced tomato and onion with lime and fresh parsley",["nightshade","allium","citrus"]],
+    ["fresh flat-leaf parsley",[]]
+  ]},
+  {aid:"cilantro",re:/./,options:[["fresh flat-leaf parsley, or leave it out",[]]]},
   // Milk / Dairy
-  {aid:"dairy",re:/\b(heavy cream|whipping cream|evaporated milk|half[- ]and[- ]half|condensed milk)\b/i,options:[
+  {aid:"dairy",re:/\b(heavy cream|whipping cream|evaporated milk|half[- ](?:and|&|n)[- ]half|condensed milk)\b/i,options:[
     ["full-fat coconut milk (or dairy-free heavy cream)",["coconut"]],
-    ["oat-based cooking cream or unsweetened soy milk + 1 tbsp olive oil per cup",["soy","gluten"]],
-    ["unsweetened oat milk + 1 tbsp olive oil per cup (or dairy-free cream)",[]]
+    ["dairy-free oat cooking cream or unsweetened soy milk + 1 tbsp olive oil per cup",["soy","gluten"]],
+    ["unsweetened certified gluten-free oat milk + 1 tbsp olive oil per cup",[]]
   ]},
   {aid:"dairy",re:/\bbuttermilk\b/i,options:[
-    ["unsweetened oat milk + 1 tbsp lemon juice or white vinegar per cup",["citrus"]],
-    ["unsweetened oat milk + 1 tbsp white vinegar per cup (check GF if needed)",[]]
+    ["unsweetened oat milk + 1 tbsp lemon juice or white vinegar per cup",["citrus","gluten"]],
+    ["unsweetened certified gluten-free oat milk + 1 tbsp white vinegar per cup",[]]
   ]},
   {aid:"dairy",re:/\b(butter|ghee)\b/i,options:[
-    ["olive or canola oil (use ¾ the amount) or dairy-free butter (check label)",[]]
+    ["olive or canola oil (use ¾ the amount) or dairy-free butter (check label for coconut/sunflower/nuts)",[]]
   ]},
   {aid:"dairy",re:/\b(parmesan|parmigiano|pecorino)\b/i,options:[
-    ["nutritional yeast (1–2 tbsp) + pinch of salt, or dairy-free parmesan",[]]
+    ["nutritional yeast (1–2 tbsp) + pinch of salt, or dairy-free parmesan (check label for nuts/coconut)",[]]
   ]},
-  {aid:"dairy",re:/\b(yogurt|sour cream)\b/i,options:[
+  {aid:"dairy",re:/\b(yogh?urt|sour cream|cr[eè]me fra[iî]che|kefir|labneh)\b/i,options:[
     ["plain dairy-free yogurt or dairy-free sour cream (check label for nuts/coconut/peas)",[]]
   ]},
   {aid:"dairy",re:/\b(cream cheese|ricotta|mascarpone|paneer)\b/i,options:[
-    ["dairy-free cream cheese or blended silken tofu (check label)",["soy"]],
-    ["dairy-free cream cheese (oat-based or check label for nuts/coconut)",[]]
+    ["dairy-free cream cheese or blended silken tofu (check label for nuts/coconut)",["soy"]],
+    ["dairy-free cream cheese (check label for nuts/coconut/soy)",[]]
   ]},
-  {aid:"dairy",re:/\b(cheese|cheddar|mozzarella|provolone|feta|gouda|gruy[eè]re|brie|swiss|monterey jack|american cheese|cotija|queso)\b/i,options:[
-    ["dairy-free shredded cheese (check label) or nutritional yeast / omit",[]]
+  {aid:"dairy",re:/\b(cheese|cheddar|mozzarella|provolone|feta|gouda|gruy[eè]re|brie|swiss|monterey jack|american cheese|cotija|queso|colby|pepper[- ]?jack|asiago|manchego|havarti)\b/i,options:[
+    ["dairy-free shredded cheese (check label for nuts/coconut), or nutritional yeast, or leave it out",[]]
   ]},
-  {aid:"dairy",re:/\bice cream\b/i,options:[
-    ["dairy-free oat or coconut ice cream (check label)",["coconut"]],
-    ["dairy-free oat ice cream or fruit sorbet (check label)",[]]
+  {aid:"dairy",re:/\b(ice cream|gelato)\b/i,options:[
+    ["dairy-free coconut ice cream (check label for nuts)",["coconut"]],
+    ["dairy-free oat ice cream (check label for gluten/nuts/coconut) or mango sorbet (check label)",[]]
   ]},
   {aid:"dairy",re:/\bmilk\b/i,options:[
-    ["unsweetened oat milk (certified GF if avoiding gluten)",["gluten"]],
+    ["unsweetened oat milk (check label)",["gluten"]],
     ["unsweetened soy milk",["soy"]],
     ["unsweetened almond milk",["treenuts"]],
     ["unsweetened carton coconut milk",["coconut"]],
     ["unsweetened certified gluten-free oat milk (or broth in savory dishes)",[]]
   ]},
+  {aid:"dairy",re:/\bmayo/i,options:[["vegan mayo (check label for peas/sunflower)",[]]]},
+  {aid:"dairy",re:/./,options:[["a dairy-free kind (check label for nuts/coconut/soy), or leave it out",[]]]},
   // Wheat / Gluten
   {aid:"gluten",re:/\b(soy sauce|teriyaki)\b/i,options:[
-    ["gluten-free tamari (check sesame-free if avoiding sesame)",["soy"]],
+    ["gluten-free, sesame-free tamari (check label)",["soy"]],
     ["coconut aminos + pinch of salt",["coconut"]],
-    ["savory broth + extra salt + splash of cider vinegar",[]]
+    ["broth, extra salt and a splash of cider vinegar (check label)",[]]
   ]},
   {aid:"gluten",re:/\b(breadcrumbs?|panko|croutons?)\b/i,options:[
-    ["gluten-free breadcrumbs or crushed cornflakes",["corn"]],
-    ["gluten-free breadcrumbs or crushed plain rice cereal",[]]
+    ["gluten-free breadcrumbs or certified gluten-free cornflakes, crushed (check label for egg)",["corn"]],
+    ["certified gluten-free rice cereal, crushed (regular kinds have barley malt)",[]]
   ]},
   {aid:"gluten",re:/\b(pasta|spaghetti|fettuccine|penne|rigatoni|macaroni|elbows|rotini|linguine|ziti|ditalini|orzo|lasagna|noodles?|ramen|udon|couscous)\b/i,options:[
-    ["rice noodles or certified gluten-free pasta (check pea-free if avoiding peas)",[]]
+    ["rice noodles or certified gluten-free pasta (check label for corn/peas/egg)",[]]
   ]},
   {aid:"gluten",re:/\btortillas?\b/i,options:[
     ["100% corn tortillas (or crisp lettuce wraps)",["corn"]],
-    ["cassava or gluten-free tortillas (or crisp lettuce wraps)",[]]
+    ["cassava tortillas (check label), or crisp lettuce wraps",[]]
   ]},
   {aid:"gluten",re:/\b(bread|buns?|rolls?|pitas?|flatbreads?|naan|biscuits?|crackers?|graham crackers?|pretzels?|pie crust|pizza dough|puff pastry|shortbread|oreos?)\b/i,options:[
-    ["certified gluten-free version (check label for egg/sesame/nuts)",[]]
+    ["a certified gluten-free kind (check label for egg/sesame/nuts/corn)",[]]
   ]},
   {aid:"gluten",re:/\b(flour|wheat|semolina|barley|rye|cake mix)\b/i,options:[
     ["1:1 gluten-free baking flour (or cornstarch for thickening sauces)",["corn"]],
-    ["1:1 gluten-free baking flour (or arrowroot/potato starch for thickening)",[]]
+    ["1:1 gluten-free baking flour (check label for corn/nuts), or arrowroot starch for thickening",[]]
   ]},
+  {aid:"gluten",re:/./,options:[["a certified gluten-free kind (check label), or leave it out",[]]]},
   // Soy
   {aid:"soy",re:/\b(soy sauce|tamari|teriyaki)\b/i,options:[
     ["coconut aminos + a pinch of salt",["coconut"]],
-    ["broth + extra salt + splash of cider vinegar & ½ tsp molasses",[]]
+    ["broth, extra salt, a splash of cider vinegar and ½ tsp molasses (check label)",[]]
   ]},
   {aid:"soy",re:/\b(soy|tofu|edamame|miso|tempeh|soybean)\b/i,options:[
-    ["chicken, white beans, or mushrooms (use olive/canola oil instead of soybean oil)",[]]
+    ["chicken, white beans or mushrooms, or olive or canola oil for frying",[]]
   ]},
+  {aid:"soy",re:/./,options:[["a soy-free kind (check label), or leave it out",[]]]},
   // Corn
   {aid:"corn",re:/\bcornstarch\b/i,options:[
-    ["arrowroot starch or potato starch (1:1 swap)",[]]
+    ["arrowroot starch or potato starch (1:1 swap)",["nightshade"]],
+    ["arrowroot starch (1:1 swap)",[]]
   ]},
   {aid:"corn",re:/\b(cornmeal|masa harina|grits|polenta)\b/i,options:[
-    ["fine rice flour, oat flour, or mashed potatoes/rice depending on the dish",[]]
+    ["mashed potatoes or rice under saucy dishes; fine rice flour in baking",["nightshade"]],
+    ["cooked rice under saucy dishes; fine rice flour in baking",[]]
   ]},
   {aid:"corn",re:/\b(corn|popcorn|hominy|tortilla chips)\b/i,options:[
-    ["omit corn or swap with diced zucchini/bell pepper (use potato or cassava chips)",[]]
+    ["diced zucchini or bell pepper; for chips, plain potato chips (check label for sunflower oil)",["nightshade"]],
+    ["diced zucchini; for chips, cassava chips (check label for coconut/sunflower oil)",[]]
   ]},
+  {aid:"corn",re:/./,options:[["a corn-free kind (check label), or leave it out",[]]]},
   // Mustard
   {aid:"mustard",re:/\b(mustard|dijon)\b/i,options:[
     ["apple cider vinegar or lemon juice (½ the amount) + pinch of turmeric",["citrus"]],
-    ["apple cider vinegar (½ the amount) + pinch of garlic powder & turmeric",[]]
+    ["apple cider vinegar (½ the amount) + pinch of turmeric",[]]
   ]},
+  {aid:"mustard",re:/./,options:[["leave it out",[]]]},
   // Citrus
   {aid:"citrus",re:/\b(lemons?|limes?|oranges?|grapefruits?|tangerines?|clementines?|yuzu|citric acid)\b/i,options:[
     ["apple cider vinegar, white wine vinegar, or rice vinegar (use half the amount)",[]]
   ]},
+  {aid:"citrus",re:/./,options:[["a citrus-free kind (check label), or leave it out",[]]]},
   // Pork
   {aid:"pork",re:/\b(bacon|pancetta|prosciutto|guanciale)\b/i,options:[
     ["turkey bacon or smoked beef bacon (check label)",["beef"]],
-    ["turkey bacon (check label for spices)",[]]
+    ["turkey bacon (check label)",[]]
   ]},
   {aid:"pork",re:/\b(sausage|andouille|chorizo|pepperoni|salami)\b/i,options:[
     ["chicken or turkey sausage (check label for allergens/spices)",[]]
   ]},
   {aid:"pork",re:/\b(pork|ham|lard|carnitas|pernil|griot)\b/i,options:[
-    ["boneless chicken thighs, turkey tenderloin, or olive oil (instead of lard)",[]]
+    ["boneless chicken thighs or turkey tenderloin; for frying, olive oil",[]]
   ]},
+  {aid:"pork",re:/./,options:[["a chicken or turkey kind (check label)",[]]]},
   // Beef & Lamb
   {aid:"beef",re:/\bbeef broth\b/i,options:[
-    ["chicken broth or rich mushroom/vegetable broth",[]]
+    ["chicken, mushroom or vegetable broth (check label)",[]]
   ]},
   {aid:"beef",re:/\b(beef|steak|sirloin|rib[- ]?eye|brisket|chuck|flank|skirt steak|t-bone|porterhouse|filet mignon|oxtail|veal|lamb|short ribs?)\b/i,options:[
     ["boneless chicken thighs, ground turkey, or seared portobello mushrooms",[]]
   ]},
+  {aid:"beef",re:/./,options:[["boneless chicken thighs or ground turkey",[]]]},
   // Garlic & Onion
   {aid:"allium",re:/\b(garlic|onions?|shallots?|scallions?|green onions?|chives?|leeks?)\b/i,options:[
     ["finely diced celery, fennel, fresh ginger & herbs (parsley, thyme, oregano)",[]]
   ]},
+  {aid:"allium",re:/./,options:[["salt, ginger and herbs (parsley, thyme, oregano)",[]]]},
   // Nightshades
   {aid:"nightshade",re:/\b(potato(es)?)\b/i,options:[
     ["sweet potatoes, cauliflower, or rice",[]]
@@ -450,8 +563,9 @@ const ALLERGY_SWAPS=[
     ["roasted squash/pumpkin puree + splash of vinegar, or olive oil & herb sauce",[]]
   ]},
   {aid:"nightshade",re:/\b(bell peppers?|jalape[ñn]o|serrano|habanero|poblano|chipotle|chili|chile|paprika|cayenne|red pepper flakes|eggplant|gochugaru|gochujang)\b/i,options:[
-    ["diced zucchini or celery + black pepper, ginger & cumin (omit nightshade peppers)",[]]
-  ]}
+    ["diced zucchini or celery + black pepper, ginger & cumin",[]]
+  ]},
+  {aid:"nightshade",re:/./,options:[["leave it out, or season with black pepper, ginger and cumin",[]]]}
 ];
 
 const BAR=`<details class="gd tgplan"><summary>🍸 Before you pour</summary><div class="gdb">
