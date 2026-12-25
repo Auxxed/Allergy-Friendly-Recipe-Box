@@ -1,7 +1,7 @@
 /* Offline support for Our Recipe Box: network-first so every deploy shows up right away
    when online, with a full cache fallback when signal drops (like in a grocery store),
    when it is too weak to answer, or when the server answers with an error. */
-const CACHE = "recipebox-v18";
+const CACHE = "recipebox-v19";
 const WAIT = 4000; // ms to wait for the page before opening the saved copy
 const ASSETS = [
   "./",
@@ -36,6 +36,7 @@ const ASSETS = [
   "./data/thanksgiving.js",
   "./data/staples.js",
   "./data/holidays.js",
+  "./data/pans.js",
   "./app/core.js",
   "./app/sync.js",
   "./app/standalone.js",

@@ -1,6 +1,6 @@
 /* Local storage for favorites, shopping list, week plan, notes, ratings, photos, and personal preferences */
 const STORE="recipebox.v1", RSTORE="recipebox.ratings", PSTORE="recipebox.photos", MSTORE="recipebox.me", HOUR=3600e3;
-let fav=[], plan=[], got={}, cookAt=0, notes={}, made={}, ratings={}, have=new Set(), haveInit=false, haveAt={}, customFresh=[], week={}, brands=[], hidden=[], sortBy="", photos={}, lastPick=null, extras=[], servs={};
+let fav=[], plan=[], got={}, cookAt=0, notes={}, made={}, ratings={}, have=new Set(), haveInit=false, haveAt={}, customFresh=[], week={}, brands=[], hidden=[], sortBy="", photos={}, lastPick=null, extras=[], servs={}, panPick={};
 let badgeT=null;
 
 const okId=id=>RECIPES.some(r=>r.id===id);
@@ -60,6 +60,7 @@ function load(){
       cookAt=s.cookAt;
       if(s.checked&&typeof s.checked==="object") Object.assign(checked,s.checked);
       if(isObj(s.servs)) for(const k in s.servs) if(ok(k)&&s.servs[k]>=1) servs[k]=Math.round(s.servs[k]);
+      if(isObj(s.panPick)) for(const k in s.panPick) if(ok(k)&&typeof s.panPick[k]==="string") panPick[k]=s.panPick[k];
       const st=s.timers&&typeof s.timers==="object"?s.timers:{};
       for(const k in st){
         const T=st[k];
@@ -92,7 +93,7 @@ function saveLocal(){
   const tm={};
   for(const k in timers){ const T=timers[k]; if(T.running||T.ringing||T.left<T.total) tm[k]=T; }
   keepOn(()=>{
-    localStorage.setItem(STORE,JSON.stringify({fav,plan,got,cookAt,checked,timers:tm,notes,made,have:[...have],haveInit,haveAt,customFresh,week,brands,hidden,extras,servs}));
+    localStorage.setItem(STORE,JSON.stringify({fav,plan,got,cookAt,checked,timers:tm,notes,made,have:[...have],haveInit,haveAt,customFresh,week,brands,hidden,extras,servs,panPick}));
     localStorage.setItem(RSTORE,JSON.stringify(ratings));
   });
 }

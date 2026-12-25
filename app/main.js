@@ -236,7 +236,7 @@ function open(id,el){
 }
 
 // servings changed on a recipe stay changed for this cook: Back or a timer must not shrink the amounts halfway through
-function setServ(n){ serv=n; if(n===cur.base) delete servs[cur.id]; else servs[cur.id]=n; saveLocal(); renderDetail(); }
+function setServ(n,pan){ serv=n; if(pan) panPick[cur.id]=pan.n; else delete panPick[cur.id]; if(n===cur.base) delete servs[cur.id]; else servs[cur.id]=n; saveLocal(); renderDetail(); }
 
 /* timers, alarm and screen wake */
 let actx=null, wake=null, tbarSig=null;
@@ -405,7 +405,7 @@ document.addEventListener("click",e=>{
     }
   }
   else if(b.dataset.scale!==undefined){
-    if(cur){ serv=Math.max(1,Math.min(maxServ(cur),+b.dataset.scale||cur.base)); servs[cur.id]=serv; cooked(); renderDetail(); }
+    if(cur){ serv=Math.max(1,Math.min(maxServ(cur),+b.dataset.scale||cur.base)); servs[cur.id]=serv; delete panPick[cur.id]; cooked(); renderDetail(); }
   }
   else if(b.id==="d-unit"){
     me={...me,unit:me.unit==="metric"?"us":"metric"}; saveMe();
@@ -547,7 +547,7 @@ document.addEventListener("click",e=>{
   else if(b.id==="l-clear"){ const prev={plan,got,extras}; plan=[]; got={}; extras=[]; save(); badge(); renderShop();
     toast("Cleared the shopping list","Undo",()=>{ plan=[...prev.plan,...plan.filter(p=>!prev.plan.some(x=>x.id===p.id))]; got={...prev.got,...got}; extras=[...prev.extras,...extras]; save(); badge(); if(view==="list") renderShop(); }); }
   else if(b.dataset.opt!==undefined&&cur&&optGroupsOf(cur).length){ setOpt(cur,b.dataset.opt,b.dataset.optg); }
-  else if(b.dataset.pan!==undefined&&cur&&cur.pans){ const p=cur.pans[+b.dataset.pan]; if(p) setServ(Math.min(maxServ(cur),Math.max(1,Math.round(cur.base*p.k)))); }
+  else if(b.dataset.pan!==undefined&&cur&&cur.pans){ const p=cur.pans[+b.dataset.pan]; if(p) setServ(Math.min(maxServ(cur),Math.max(1,panServ(cur,p))),p); }
   else if(b.id==="minus"&&serv>1) setServ(serv-1);
   else if(b.id==="plus"&&serv<maxServ(cur)) setServ(serv+1);
   else if(b.dataset.t){ const T=timers[b.dataset.t]; if(!T) return;

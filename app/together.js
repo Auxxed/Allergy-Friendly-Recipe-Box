@@ -31,7 +31,7 @@ function waitMins(txt){
 const CT_STOVE=/^heat the|boil|\bsear|\bfry|brown the|\bgrill|sauce|\btoss|butter$|flip and finish/i;
 // the steps as they are with the chosen options and the pan that matches the servings
 function stepsNow(r){
-  const n=servs[r.id]||r.base, p=r.pans&&r.pans.find(x=>Math.round(r.base*x.k)===n), src=r.pans&&r._o?r._o.steps:r.steps;
+  const n=servs[r.id]||r.base, p=panFor(r,n), src=r.pans&&r._o?r._o.steps:r.steps;
   return {time:(p&&p.time)||r.time, steps:p&&p.steps?src.map((s,i)=>p.steps[i]?[s[0],p.steps[i][0],p.steps[i][1]]:s):src};
 }
 /* one dish as a list of steps with minutes, counted from its own start: {i: step number, title, at, min, wait, hands, oven} */

@@ -8,7 +8,7 @@ const TOOLS_OPT={slow:/slow cooker|crock ?pot/,pressure:/pressure cooker|instant
 const toolCache={};
 function toolsOf(r){
   if(toolCache[r.id]) return toolCache[r.id];
-  const steps=r.steps.map(x=>x[0]+". "+x[1]).join(" ").toLowerCase(), names=r.ings.map(i=>i[3].toLowerCase()).join(" | "),
+  const steps=(r.pans&&r._o?r._o.steps:r.steps).map(x=>x[0]+". "+x[1]).join(" ").toLowerCase(), names=r.ings.map(i=>i[3].toLowerCase()).join(" | "),
     units=r.ings.map(i=>i[2]).join(" "), notes=r.notes.join(" ").toLowerCase();
   const need=[], opt=[];
   for(const t of TOOLS){
@@ -25,10 +25,12 @@ let toolHave=new Set(), toolsMissingOnly=false, toolsBack="tips";
 try{ const a=JSON.parse(localStorage.getItem(TSTORE)||"[]"); if(Array.isArray(a)) toolHave=new Set(a.filter(x=>typeof x==="string")); }catch(e){}
 function saveTools(){ try{ localStorage.setItem(TSTORE,JSON.stringify([...toolHave])); }catch(e){} }
 function toolsLine(r){
-  const {need,opt}=toolsOf(r), main=need.filter(id=>!TOOL_BASIC.has(id)), miss=main.filter(id=>toolHave.size&&!toolHave.has(id));
-  if(!main.length&&!opt.length) return "";
+  // with one of our own pans picked, that pan stands in for the one the recipe was written for
+  const pan=activePan(r), own=pan&&pan.mine?pan.n+"-inch pan":"", t=toolsOf(r), opt=t.opt, need=own?t.need.filter(id=>!["d913","d88","dish","loaf","round","pieplate"].includes(id)):t.need;
+  const main=need.filter(id=>!TOOL_BASIC.has(id)), miss=main.filter(id=>toolHave.size&&!toolHave.has(id));
+  if(!main.length&&!opt.length&&!own) return "";
   const nm=id=>esc(TOOL_BY[id].n), got=main.filter(id=>!miss.includes(id));
-  return `<p class="toolline"><b>🍳 You'll need</b> ${main.length?main.map(nm).join(", "):"just the basics"}`+
+  return `<p class="toolline"><b>🍳 You'll need</b> ${[...(own?[own]:[]),...main.map(nm)].join(", ")||"just the basics"}`+
     (miss.length?`<span class="tlmiss">Still need to get: ${miss.map(nm).join(", ")}</span>`:"")+
     (opt.length?`<span class="tlopt">Also works with: ${opt.map(id=>esc(TOOL_BY[id].n)).join(", ")}</span>`:"")+
     ` <button class="linkbtn" data-v="tools">All our tools →</button></p>`;
@@ -62,7 +64,12 @@ function tipsFor(r){
 
 /* pan sizes: a recipe with `pans` gets a button per pan. Choosing one sets the servings to match (base × k),
    and can swap in its own yield, time, step text/timers, fixed ingredient amounts and ingredient names. */
-function activePan(r){ return r&&r.pans?(r.pans.find(p=>Math.round(r.base*p.k)===serv)||null):null; }
+const panServ=(r,p)=>Math.round(r.base*p.k);
+// the pan for n servings. Two pans can hold the same batch, so the one that was tapped (panPick) wins while the servings still fit it
+function panFor(r,n){ if(!r||!r.pans) return null; const fit=r.pans.filter(p=>panServ(r,p)===n); return fit.find(p=>p.n===panPick[r.id])||fit[0]||null; }
+function activePan(r){ return panFor(r,serv); }
+// "1/12 of the cake" is only true for the original pan
+function servText(r){ const s=SERV[r.id]||"", p=activePan(r); return p&&p.mine?s.replace(/^\S+ of the \w+$/,`1/${serv} of the pan`).replace(/1\/\d+ of the/,`1/${serv} of the`):s; }
 function syncPan(r){
   if(!r||!r.pans) return;
   if(!r._o) r._o={steps:r.steps};
@@ -343,7 +350,7 @@ function renderDetail(){
   renderMine(); renderPlanned();
   document.getElementById("d-serv").textContent=serv;
   document.getElementById("minus").disabled=serv<=1; document.getElementById("plus").disabled=serv>=maxServ(r);
-  document.getElementById("d-yield").textContent=serv===r.base?r.yield:(pan&&pan.yield)||(r.kind==="cocktail"?"Makes "+serv+" drinks · scaled from "+r.base:"Scaled from "+r.base+" · pan size and times may change");
+  document.getElementById("d-yield").textContent=(pan&&pan.yield)||(serv===r.base?r.yield:r.kind==="cocktail"?"Makes "+serv+" drinks · scaled from "+r.base:"Scaled from "+r.base+" · pan size and times may change");
   { const sb=document.getElementById("d-scalebar");
     if(sb){
       const half=Math.max(1,Math.round(r.base/2)), dbl=Math.min(maxServ(r),r.base*2), met=me.unit==="metric";
@@ -384,7 +391,7 @@ function renderNutri(){
   const n=nut(r), lr=LITE_OF[r.id]&&RECIPES.find(x=>x.id===LITE_OF[r.id]&&shown(x)), orig=r.lite&&RECIPES.find(x=>x.id===r.lite), parts=[];
   if(n&&me.show){
     parts.push(`<div class="n-row"><span class="n-big"><b>${kcal(n[0])}</b> cal</span><span class="n-big"><b>${n[1]} g</b> protein</span>${isLight(r)?`<span class="n-tag">🪶 Lighter pick</span>`:""}</div>`);
-    parts.push(`<p class="n-sub">Per serving${SERV[r.id]?": "+esc(SERV[r.id]):""}</p>`);
+    parts.push(`<p class="n-sub">Per serving${SERV[r.id]?": "+esc(servText(r)):""}</p>`);
     const m=por(r.id);
     parts.push(`<div class="n-por"><span>I usually eat</span><div class="stepper"><button data-por="-0.5" aria-label="Eat less of this"${m<=.5?" disabled":""}>−</button><output class="num" aria-live="polite">${esc(porTxt(m))}</output><button data-por="0.5" aria-label="Eat more of this"${m>=4?" disabled":""}>+</button></div></div>`);
     if(m!==1) parts.push(`<p class="n-mine">My portion: ${kcal(n[0]*m)} cal · ${Math.round(n[1]*m)} g protein</p>`);
@@ -410,7 +417,7 @@ function recipeText(r,A){
   const SA=stepAmts(r,A), plain=c=>{ let s=c.replace(/\*\*(.+?)\*\*/g,"$1").replace(/\{(\d{4})\}/g,(_,id)=>SA[id].amt+" "+SA[id].name.replace(/\s*\([^)]*\)\s*$/,"")); return me.unit==="metric"?convertTemps(s):s; };
   const n=nut(r);
   const pn=activePan(r), opts=activeOpts(r);
-  return [r.title+(opts.length?" ("+opts.map(o=>o.n).join(" · ")+")":""), serv===r.base?r.yield+" · "+r.time:pn&&pn.yield?pn.yield+" · "+(pn.time||r.time):"Makes "+serv+(r.kind==="cocktail"?" drinks":" servings")+" (scaled from "+r.base+")"+(perGlass(r)?" · steps are for one drink":""), ...(n&&me.show?["About "+kcal(n[0])+" cal and "+n[1]+" g protein per serving"+(SERV[r.id]?" ("+SERV[r.id]+")":"")]:[]), "",
+  return [r.title+(opts.length?" ("+opts.map(o=>o.n).join(" · ")+")":""), pn&&pn.yield?pn.yield+" · "+(pn.time||r.time):serv===r.base?r.yield+" · "+r.time:"Makes "+serv+(r.kind==="cocktail"?" drinks":" servings")+" (scaled from "+r.base+")"+(perGlass(r)?" · steps are for one drink":""), ...(n&&me.show?["About "+kcal(n[0])+" cal and "+n[1]+" g protein per serving"+(SERV[r.id]?" ("+servText(r)+")":"")]:[]), "",
     r.custom||allergenHits(r).length?"From Our Recipe Box.":"Allergy-friendly recipe from Our Recipe Box.", "",
     "INGREDIENTS", ...r.ings.map(([id])=>"• "+(A[id].amt?A[id].amt+" ":"")+A[id].name), "",
     "STEPS", ...r.steps.map(([t,c],i)=>(i+1)+". "+t+": "+plain(c)),

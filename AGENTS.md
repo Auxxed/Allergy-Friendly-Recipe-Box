@@ -23,6 +23,7 @@ It started as a Claude artifact and moved to its own site on Nov 30, 2026.
 | `data/recipes-1.js` … `recipes-13.js`, `additions.js`, `staples.js`, `thanksgiving.js`, `holidays.js` | Recipes |
 | `data/lighter.js` | Lighter versions of existing recipes |
 | `data/recipe-info.js` | Per-recipe extras keyed by recipe id: `ICONS` (emoji), `NUTRI` ([calories, protein g] per serving), `SUB` (group like "Chicken"), `SERV` |
+| `data/pans.js` | Pan-size buttons for desserts: our 8×11, 9×6 and 9×4.5-inch pans, with servings, baking times and yields for each. A new pan-baked dessert needs an entry here |
 | `data/prep.js` | Meal-prep and storage info per recipe |
 | `data/kitchen.js` | Tools each recipe needs, kitchen tips, the color themes (`LOOKS`) |
 | `data/pantry.js` | Pantry item names, either/or items, substitutions |
