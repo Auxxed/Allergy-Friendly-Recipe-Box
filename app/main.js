@@ -34,7 +34,7 @@ function navStart(was){
 /* the sheets that slide up (Decide, Chef Tools, Add a recipe, Kitchen AI, Add a meal, Use anything up?). Each gets a
    history entry while it's open, so the phone's back button closes the sheet instead of leaving the page or the app.
    The keyboard stays inside an open sheet, and goes back to the button that opened it. */
-const SHEETS={usedup:()=>closeUsedUp(),mealpick:()=>closePick(),"ai-sheet":()=>closeAIChat(),"add-sheet":()=>closeAddSheet(),"decide-sheet":()=>closeDecider(),"cheat-sheet":()=>closeCheat(),together:()=>closeTogether(),sendsheet:()=>closeSend(),"label-sheet":()=>closeLabel()};
+const SHEETS={usedup:()=>closeUsedUp(),mealpick:()=>closePick(),"ai-sheet":()=>closeAIChat(),"add-sheet":()=>closeAddSheet(),"decide-sheet":()=>closeDecider(),"cheat-sheet":()=>closeCheat(),together:()=>closeTogether(),sendsheet:()=>closeSend(),"label-sheet":()=>closeLabel(),"updates-sheet":()=>closeUpdates()};
 const SHEET_STOPS="button,input,select,textarea,a[href]";
 function trapSheet(e,box){
   const f=[...box.querySelectorAll(SHEET_STOPS)].filter(x=>!x.disabled&&x.getClientRects().length), at=document.activeElement; if(!f.length) return;
@@ -361,6 +361,9 @@ document.addEventListener("click",e=>{
   else if(b.id==="sec-back") leaveSection();
   else if(b.id==="sp-shuffle"){ spotOff++; renderSpotlight(); }
   else if(b.dataset.col){ setList("all","",b.dataset.col); renderList(); window.scrollTo(0,0); navRecord(); }
+  else if(b.dataset.updates){ openUpdates(b.dataset.updates==="new"); }
+  else if(b.id==="up-close"||b.id==="up-ok"){ closeUpdates(); }
+  else if(b.id==="up-all"){ openUpdates(false); }
   else if(b.id==="home-decide") openDecider();
   else if(b.id==="home-cheat"||b.id==="d-cheat"||b.id==="c-cheat") openCheat();
   else if(b.id==="ch-close") closeCheat();
@@ -670,6 +673,7 @@ document.addEventListener("keydown",e=>{
   { const cs=document.getElementById("cheat-sheet"); if(e.key==="Escape"&&cs&&!cs.hidden){ closeCheat(); return; } }
   { const ds=document.getElementById("decide-sheet"); if(e.key==="Escape"&&ds&&!ds.hidden){ closeDecider(); return; } }
   { const ls=document.getElementById("label-sheet"); if(e.key==="Escape"&&ls&&!ls.hidden){ closeLabel(); return; } }
+  { const us=document.getElementById("updates-sheet"); if(e.key==="Escape"&&us&&!us.hidden){ closeUpdates(); return; } }
   if(e.key==="Escape"&&!document.getElementById("looks").hidden){ showLooks(false); document.getElementById("look-open").focus(); return; }
   if(e.key==="Tab"&&!e.defaultPrevented){ const s=openSheet(); if(s&&!mp) trapSheet(e,s); return; }
   if(view!=="cook"||openSheet()||e.target.closest("input,textarea,select,button")) return;
@@ -798,6 +802,8 @@ function boot(){
   tick();
   settled=true;
   navStart(was);
+  syncVersionUI();
+  setTimeout(checkAppUpdate,250);
 }
 // open the recipe a link points at. A broken link or one to a recipe we don't have says so instead of just showing the home page
 function openLink(){
@@ -967,6 +973,70 @@ function closeCheat(){
 }
 document.getElementById("cheat-bg")?.addEventListener("click",closeCheat);
 document.getElementById("decide-bg")?.addEventListener("click",closeDecider);
+document.getElementById("up-bg")?.addEventListener("click",closeUpdates);
+
+/* App updates popup (first open after a new version) & full release history */
+const SEEN_VER_STORE="recipebox.seen_v";
+function getSeenVersion(){ try{ return (localStorage.getItem(SEEN_VER_STORE)||"").trim(); }catch(e){ return ""; } }
+function markVersionSeen(){
+  if(typeof APP_VERSION==="undefined") return;
+  keepOn(()=>localStorage.setItem(SEEN_VER_STORE,APP_VERSION));
+  syncVersionUI();
+}
+function syncVersionUI(){
+  if(typeof APP_VERSION==="undefined") return;
+  const unread=getSeenVersion()!==APP_VERSION;
+  const pill=document.getElementById("home-ver");
+  if(pill){
+    pill.innerHTML=(unread?`<span class="ver-dot" aria-hidden="true"></span>`:"")+`v${esc(APP_VERSION)}`;
+    pill.classList.toggle("unread",unread);
+    pill.setAttribute("aria-label",unread?`Version ${APP_VERSION} — new updates available`:"Version "+APP_VERSION+" — see all updates");
+  }
+  const ttl=document.getElementById("updates-card-ttl");
+  if(ttl) ttl.textContent=`What's new · v${APP_VERSION}`;
+}
+function updatesMissed(seen){
+  if(typeof UPDATES==="undefined"||!UPDATES.length) return [];
+  if(!seen) return [UPDATES[0]];
+  const idx=UPDATES.findIndex(u=>u.v===seen);
+  if(idx===0) return [];
+  return idx>0?UPDATES.slice(0,idx):[UPDATES[0]];
+}
+function openUpdates(justNew){
+  if(typeof UPDATES==="undefined"||!UPDATES.length) return;
+  const seen=getSeenVersion(), missed=updatesMissed(seen);
+  const showList=justNew&&missed.length?missed:UPDATES;
+  const isPopup=!!justNew;
+  document.getElementById("up-title").textContent=isPopup?`What's new in v${APP_VERSION}`:"Updates & release history";
+  document.getElementById("up-sub").textContent=isPopup
+    ?(showList.length>1?`${showList.length} updates since v${seen}`:showList[0].date)
+    :`Current version: v${APP_VERSION} · ${UPDATES.length} releases`;
+  document.getElementById("up-body").innerHTML=showList.map((u,i)=>
+    `<article class="up-card${i===0&&u.v===APP_VERSION?" latest":""}">`+
+      `<div class="up-head"><span class="up-ver">v${esc(u.v)}</span><span class="up-date">${esc(u.date)}</span></div>`+
+      `<h3>${esc(u.title)}</h3>`+
+      `<ul>${u.items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`+
+    `</article>`
+  ).join("");
+  document.getElementById("up-foot").innerHTML=isPopup
+    ?`<button class="act primary" id="up-ok" type="button">Got it</button><button class="act" id="up-all" type="button">See all updates</button>`
+    :`<button class="act primary" id="up-ok" type="button">Done</button>`;
+  document.getElementById("up-bg").hidden=false;
+  document.getElementById("updates-sheet").hidden=false;
+  document.getElementById("up-body").scrollTop=0;
+}
+function closeUpdates(){
+  markVersionSeen();
+  const bg=document.getElementById("up-bg"), s=document.getElementById("updates-sheet");
+  if(bg) bg.hidden=true;
+  if(s) s.hidden=true;
+}
+function checkAppUpdate(){
+  if(typeof APP_VERSION==="undefined"||typeof UPDATES==="undefined"||!UPDATES.length) return;
+  if(view!=="recipes"||openSheet()) return;
+  if(getSeenVersion()===APP_VERSION) return;
+  openUpdates(true);
+}
 document.addEventListener("input",e=>{
   if(e.target.id==="ch-val"){ chVal=e.target.value; renderCheatConv(); }
 });

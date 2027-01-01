@@ -26,7 +26,10 @@
     <div class="intro">
       <button class="eyebrow" id="home-eyebrow" type="button" data-v="guide"><span class="eyebrow-dot" aria-hidden="true"></span>Allergy-safe kitchen</button>
       <h1>Our Recipe Box</h1>
-      <p class="tagline">All the flavor. None of the worry.</p>
+      <div class="intro-sub">
+        <p class="tagline">All the flavor. None of the worry.</p>
+        <button class="ver-pill" id="home-ver" type="button" data-updates="all" aria-label="See app updates">v1.15.1</button>
+      </div>
       <div class="top-actions">
         <button class="lookbtn" id="theme-quick" aria-label="Switch color mode"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
         <button class="lookbtn" id="look-open" aria-expanded="false" aria-controls="looks" aria-label="Appearance and looks"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r="1.1" fill="currentColor"/><circle cx="17.5" cy="10.5" r="1.1" fill="currentColor"/><circle cx="8.5" cy="7.5" r="1.1" fill="currentColor"/><circle cx="6.5" cy="12.5" r="1.1" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c1 0 1.8-.8 1.8-1.8 0-.4-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.2 0-1 .8-1.8 1.8-1.8H17c2.8 0 5-2.2 5-5 0-4.9-4.5-9-10-9z"/></svg></button>
@@ -96,6 +99,7 @@
         <p class="footnote" id="lite-note" hidden>🪶 Lighter picks are meals of about 550 calories or less with at least 20 g of protein, breakfasts of 400 or less with at least 15 g, and sides of 150 or less. Fried food, treats, drinks and sauces never count. To compare those, sort by Fewest calories.</p>
       </div>
       <div class="list" id="list"></div>
+      <button class="cando" id="updates-card" type="button" data-updates="all"><span class="cando-ico" aria-hidden="true">✨</span><span><b id="updates-card-ttl">What's new · v1.15.1</b><span>See every update and recent change in the recipe box</span></span></button>
       <div class="prepbox view" id="backup"><h3>💾 Keep your saves safe</h3><p class="footnote">Favorites, lists, notes, photos and your pantry are saved on this device. Back them up now and then, or restore a backup on another phone.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="act primary" id="bk-save">Back up</button><button class="act" id="bk-load">Restore</button></div><p class="footnote" id="bk-msg" role="status" hidden></p><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
     </div>
   </div>
@@ -628,6 +632,12 @@
   <div class="mp-head"><h2 id="sd-title">From another phone</h2><button class="mini" id="sd-x" type="button" aria-label="Close">✕</button></div>
   <div id="sd-body"></div>
 </section>
+<div class="sheet-bg" id="up-bg" hidden></div>
+<section class="sheet mpick upsheet" id="updates-sheet" role="dialog" aria-modal="true" aria-labelledby="up-title" tabindex="-1" hidden>
+  <div class="mp-head"><div><h2 id="up-title">What's new</h2><span class="up-sub" id="up-sub"></span></div><button class="mini" id="up-close" type="button" aria-label="Close">✕</button></div>
+  <div class="up-body" id="up-body"></div>
+  <div class="actions up-foot" id="up-foot"></div>
+</section>
 <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
 <script>window.RB_MISSING=[];addEventListener("error",function(e){var s=e.target,ours=function(x){return /(^|\/)(data|app)\/[^\/]+\.js/.test(x.getAttribute("src")||"")};if(s&&s.tagName==="SCRIPT"){if(ours(s))RB_MISSING.push(s.getAttribute("src"));}else if(s===window&&e.filename&&[].some.call(document.scripts,function(x){return ours(x)&&x.src===e.filename}))RB_MISSING.push(e.filename);},true);</script>
 <script src="data/recipes-1.js"></script>
@@ -656,6 +666,7 @@
 <script src="data/staples.js"></script>
 <script src="data/holidays.js"></script>
 <script src="data/pans.js"></script>
+<script src="data/updates.js"></script>
 <script src="app/core.js"></script>
 <script src="app/sync.js"></script>
 <script src="app/standalone.js"></script>

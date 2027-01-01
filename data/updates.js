@@ -1,0 +1,53 @@
+/* Release notes & current app version.
+   Whenever you ship a user-facing change, add a new entry at the top of UPDATES with a bumped version
+   (e.g. "1.15.2" or "1.16.0"). Returning visitors see a one-time "What's new" popup on next open,
+   and every version stays readable from the version badge and Updates card on Home. */
+const UPDATES = [
+  {
+    v: "1.15.1",
+    date: "Jan 1, 2027",
+    title: "What's new popup, switchable aesthetics & smarter pantry",
+    items: [
+      "What's new popup: see a quick summary the first time you open the app after an update, plus a full Updates history anytime.",
+      "4 switchable Signature looks under Appearance: Editorial Cookbook, Scandinavian Kitchen, Modern Bistro, and Tactile Native (all with Light & Dark modes).",
+      "Smarter Pantry: highlights the missing ingredients that unlock the most allergy-safe recipes right now.",
+      "After cooking: lists every ingredient the recipe used (including staples, oils, and spices) so you can mark what ran out and optionally add replacements straight to your shopping list.",
+      "Kitchen AI models: bring your own Gemini (free or paid), OpenAI, Claude, or custom OpenAI-compatible model key in AI settings.",
+      "Stronger label scanner, profile-filtered pantry basics, pan-size overrides on the shopping list, and improved modal accessibility."
+    ]
+  },
+  {
+    v: "1.14.0",
+    date: "Dec 25, 2026",
+    title: "Pan sizes for desserts",
+    items: [
+      "Pick 8×11, 9×6, or 9×4.5-inch pans on 23 pan-baked desserts to automatically adjust ingredient amounts, baking times, timers, and steps."
+    ]
+  },
+  {
+    v: "1.13.0",
+    date: "Dec 22, 2026",
+    title: "Offline label checker",
+    items: [
+      "Paste any store product's ingredient list on the Allergies or Shopping tab to flag allergens in your profile, hidden names, and shared-line warnings — works offline."
+    ]
+  },
+  {
+    v: "1.12.0",
+    date: "Dec 22, 2026",
+    title: "28 new everyday recipes",
+    items: [
+      "Added 28 allergy-friendly lunches, breakfasts, snacks, weeknight dinners, desserts, and sauces with storage advice and timers."
+    ]
+  },
+  {
+    v: "1.11.0",
+    date: "Dec 22, 2026",
+    title: "Cook together & send to another phone",
+    items: [
+      "Cook together builds one combined timeline so multiple dishes finish at the exact time you want to eat.",
+      "Send to another phone shares your weekly plan, shopping list, or custom recipes in one private link — no account needed."
+    ]
+  }
+];
+const APP_VERSION = UPDATES[0].v;

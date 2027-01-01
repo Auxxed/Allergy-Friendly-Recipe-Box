@@ -144,3 +144,34 @@ test("all four signature aesthetics switch cleanly and match pre-paint boot", ()
     if (id !== "editorial") assert.ok(html.includes(id), `${id} in index.html pre-paint script`);
   }
 });
+
+test("update popup shows once per new version, lists missed releases, and full history opens on demand", () => {
+  // 1. Fresh/updated visit: checkAppUpdate opens popup for APP_VERSION, dismissing remembers it
+  const app = bootApp();
+  const first = JSON.parse(app.run(`(()=>{
+    checkAppUpdate();
+    const opened = !document.getElementById("updates-sheet").hidden;
+    const title = document.getElementById("up-title").textContent;
+    closeUpdates();
+    const closed = document.getElementById("updates-sheet").hidden;
+    checkAppUpdate();
+    const reopened = !document.getElementById("updates-sheet").hidden;
+    return JSON.stringify({ opened, title, closed, reopened, seen: getSeenVersion(), ver: APP_VERSION });
+  })()`));
+  assert.equal(first.opened, true);
+  assert.match(first.title, new RegExp("v" + first.ver.replace(/\./g, "\\.")));
+  assert.equal(first.closed, true);
+  assert.equal(first.reopened, false);
+  assert.equal(first.seen, first.ver);
+
+  // 2. Returning from an older version shows every missed release, and full history shows all
+  const old = bootApp({ stored: { "recipebox.seen_v": "1.13.0" } });
+  const hist = JSON.parse(old.run(`(()=>{
+    checkAppUpdate();
+    const missedHtml = document.getElementById("up-body").innerHTML;
+    openUpdates(false);
+    const allHtml = document.getElementById("up-body").innerHTML;
+    return JSON.stringify({ missedHas15: missedHtml.includes("v1.15.1"), missedHas14: missedHtml.includes("v1.14.0"), missedHas11: missedHtml.includes("v1.11.0"), allHas11: allHtml.includes("v1.11.0") });
+  })()`));
+  assert.deepEqual(hist, { missedHas15: true, missedHas14: true, missedHas11: false, allHas11: true });
+});

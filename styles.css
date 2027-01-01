@@ -1751,7 +1751,7 @@ body.tbar-on .toast{bottom:calc(var(--tabbar-h) + var(--tbar-h, 76px) + 18px + e
 
 @media print{
   body{background:#fff!important;color:#000!important;padding:0!important}
-  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.needacts,.scalebar,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.wstrip,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop,.ap-box,.confetti-layer{display:none!important}
+  .tabs,.dtop,.dtabs,.dact,.cookbar,.cooknav,.totop,.tbar,.toast,.back,.havebar,.needpill,.needacts,.scalebar,.stepdone,.timer,.madebox,.pairs,#d-awake,#d-awake-msg,#d-progress,#backup,#updates-card,.ver-pill,#household,#sync-status,.actions,.stepper button,#cc-langs,#chefview .gd,.home-pills,.wstrip,.spotlight,.colwrap,.sheet,.sheet-bg,.ctimer-pop,.ap-box,.confetti-layer{display:none!important}
   #detail .dleft{position:static!important;max-height:none!important;overflow:visible!important}
   .wrap,.dwrap{max-width:none!important}
   .rcard,.ings,.step,.notes,.chefcard{box-shadow:none!important;background:#fff!important;color:#000!important;border-color:#999!important}
@@ -2026,4 +2026,23 @@ body.tbar-on .toast{bottom:calc(var(--tabbar-h) + var(--tbar-h, 76px) + 18px + e
 
 /* Elevated Chef Card readability across all signature looks */
 :root:is([data-look="editorial"],[data-look="nordic"],[data-look="bistro"],[data-look="tactile"]) .chefcard{border:2px solid var(--terracotta,var(--warn));border-radius:20px;box-shadow:0 12px 32px -18px var(--shadow)}
+
+/* Version badge & What's new / Updates sheet */
+.intro-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.ver-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;min-height:28px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.76rem;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;flex:none}
+.ver-pill:hover{border-color:var(--accent);color:var(--ink)}
+.ver-pill.unread{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.ver-dot{width:7px;height:7px;border-radius:999px;background:var(--terracotta,var(--accent));flex:none}
+.upsheet{gap:10px}
+.up-sub{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-top:2px}
+.up-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:2px 2px 8px}
+.up-card{background:var(--ground);border:1px solid var(--line);border-radius:16px;padding:13px 15px;display:flex;flex-direction:column;gap:8px}
+.up-card.latest{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent-soft) 35%,var(--ground))}
+.up-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.up-ver{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums}
+.up-card:not(.latest) .up-ver{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.up-date{font-size:.8rem;font-weight:600;color:var(--muted)}
+.up-card h3{font-family:var(--display);font-size:1.05rem;font-weight:700;text-transform:none;letter-spacing:-.015em;color:var(--ink);line-height:1.25}
+.up-card ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:.92rem;line-height:1.48;color:var(--ink)}
+.up-foot{padding-top:6px;border-top:1px solid var(--line)}
 
