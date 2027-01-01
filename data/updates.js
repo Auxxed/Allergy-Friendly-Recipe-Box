@@ -4,7 +4,7 @@
    and every version stays readable from the version badge and Updates card on Home. */
 const UPDATES = [
   {
-    v: "1.15.2",
+    v: "1.6.0",
     date: "Jan 1, 2027",
     title: "1-tap Gemini Helium, Hydrogen & Neon setup",
     items: [
@@ -14,7 +14,7 @@ const UPDATES = [
     ]
   },
   {
-    v: "1.15.1",
+    v: "1.5.0",
     date: "Jan 1, 2027",
     title: "What's new popup, switchable aesthetics & smarter pantry",
     items: [
@@ -27,7 +27,7 @@ const UPDATES = [
     ]
   },
   {
-    v: "1.14.0",
+    v: "1.4.0",
     date: "Dec 25, 2026",
     title: "Pan sizes for desserts",
     items: [
@@ -35,7 +35,7 @@ const UPDATES = [
     ]
   },
   {
-    v: "1.13.0",
+    v: "1.3.0",
     date: "Dec 22, 2026",
     title: "Offline label checker",
     items: [
@@ -43,7 +43,7 @@ const UPDATES = [
     ]
   },
   {
-    v: "1.12.0",
+    v: "1.2.0",
     date: "Dec 22, 2026",
     title: "28 new everyday recipes",
     items: [
@@ -51,7 +51,7 @@ const UPDATES = [
     ]
   },
   {
-    v: "1.11.0",
+    v: "1.1.0",
     date: "Dec 22, 2026",
     title: "Cook together & send to another phone",
     items: [

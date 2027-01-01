@@ -165,13 +165,13 @@ test("update popup shows once per new version, lists missed releases, and full h
   assert.equal(first.seen, first.ver);
 
   // 2. Returning from an older version shows every missed release, and full history shows all
-  const old = bootApp({ stored: { "recipebox.seen_v": "1.13.0" } });
+  const old = bootApp({ stored: { "recipebox.seen_v": "1.3.0" } });
   const hist = JSON.parse(old.run(`(()=>{
     checkAppUpdate();
     const missedHtml = document.getElementById("up-body").innerHTML;
     openUpdates(false);
     const allHtml = document.getElementById("up-body").innerHTML;
-    return JSON.stringify({ missedHas15: missedHtml.includes("v1.15.1"), missedHas14: missedHtml.includes("v1.14.0"), missedHas11: missedHtml.includes("v1.11.0"), allHas11: allHtml.includes("v1.11.0") });
+    return JSON.stringify({ missedHasLatest: missedHtml.includes("v1.6.0"), missedHas14: missedHtml.includes("v1.4.0"), missedHas11: missedHtml.includes("v1.1.0"), allHas11: allHtml.includes("v1.1.0") });
   })()`));
-  assert.deepEqual(hist, { missedHas15: true, missedHas14: true, missedHas11: false, allHas11: true });
+  assert.deepEqual(hist, { missedHasLatest: true, missedHas14: true, missedHas11: false, allHas11: true });
 });
