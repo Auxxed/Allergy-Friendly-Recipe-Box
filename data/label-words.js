@@ -29,7 +29,7 @@ const LABEL_WORDS={
       [/\blact(?:o|alb)\w*(?:globulin|albumin|ferrin)s?\b|\blactalbumins?\b|\blactalbumin phosphate\b/i,"a milk protein"],
       [/\blactose\b|\blactulose\b/i,"milk sugar"],
       [/\bghee\b/i,"butter with the solids taken out"],
-      [/\bmilk[- ]?(?:fat|solids?|powder|protein)s?\b|\bbutter ?(?:fat|oil|solids?)s?\b/i,"from milk"],
+      [/\bmilk[- ]?(?:fat|solids?|powder|protein)s?\b|\bbutter ?(?:fat|oil|solids?)s?\b|\bnfdm\b|\bamf\b/i,"from milk"],
       [/\bcurds?\b|\bkashk\b|\bkh?oya\b|\bkhoa\b|\bmawa\b|\bmalai\b|\blassi\b|\bdahi\b|\bfromage\b|\bcaciocavallo\b|\bgrana\b|\bemmental(?:er)?\b|\bedam\b|\blimburger\b|\bsherbets?\b|\blattes?\b/i,"made from milk"],
       [/\bsimplesse\b/i,"a fat replacer made from egg or milk"],
       [/\bcreme (?:brulee|anglaise|patissiere)\b|\bflan\b/i,"made with milk or cream"],
@@ -55,7 +55,7 @@ const LABEL_WORDS={
     glueOk:/buckwheat|glutenfree|(?:rice|corn|potato|tapioca|soy|soya|coconut|almond|oat|pea|cassava|chickpea|bean)flour/},
   peanuts:{plain:/peanut|groundnut/, gen:"can mean peanuts too",
     words:[
-      [/\barachis\b|\barachides?\b|\barachidyl\b|\bhypogaea\b|\bground[- ]nuts?\b|\bearth ?nuts?\b|\bmonkey nuts?\b|\bgoobers?\b/i,"another name for peanut"],
+      [/\barachis\b|\barachides?\b|\barachidyl\b|\bhypogaea\b|\bground[- ]nuts?\b|\bearth ?nuts?\b|\bmonkey ?nuts?\b|\bgoobers?\b/i,"another name for peanut"],
       [/\bmandelonas?\b|\bbeer nuts?\b/i,"flavored peanuts"], [/\bnut ?meats?\b/i,"nuts, and that can mean peanuts"],
       [/\bcacahu[ae]tes?\b|\bcacahouetes?\b|\berdnuss\w*|\bamendoim\b/i,"peanut in another language"]],
     ok:/\b(?:kola|cola|shea|palm|betel|areca) nuts?\b|\bnuts? ?free facility\b/gi,
@@ -70,7 +70,7 @@ const LABEL_WORDS={
       [/\bbertholletia\b/i,"Brazil nut"], [/\bmarrons?\b|\bcastanea\b|\bchinquapins?\b/i,"chestnut"], [/\bbeech ?nuts?\b|\bbutter ?nuts\b/i,"a tree nut"],
       [/\bgianduia\b|\bnougatines?\b|\bturrone?\b|\bmarcipan\b/i,"candy made with nuts"], [/\bnuez\b(?! moscada)|\bnueces\b|\bnoix\b(?! de (?:coco|muscade))/i,"nuts in another language"]],
     ok:/\b(?:kola|cola|shea|palm|betel|areca) nuts?\b/gi,
-    stems:"almond almonds walnut walnuts pecan pecans cashew cashews pistachio pistachios hazelnut hazelnuts macadamia",glue:/nutmeats?$/},
+    stems:"almond almonds walnut walnuts pecan pecans cashew cashews pistachio pistachios hazelnut hazelnuts macadamia",glue:/nutmeats?$|^(?:pine|brazil|tree)nuts?$/},
   soy:{plain:/soy/, gen:"made from soybeans",
     words:[
       [/\bsoya? ?beans?\b|\bsoja\b|\bsojabohne\w*|\bglycine max\b/i,"soy"],
@@ -90,7 +90,7 @@ const LABEL_WORDS={
     words:[
       [/\bcrustac\w+|\bmollus[ck]\w*/i,"shellfish"], [/\bchitosan\b|\bchitin\b/i,"usually made from shrimp or crab shells"],
       [/\bbelac[ah]an\b|\bbelachan\b|\bterasi\b|\bbagoong\b|\bkapi\b/i,"shrimp paste"],
-      [/\bwhelks?\b|\bperiwinkles?\b|\bgeoducks?\b|\bquahogs?\b|\blimpets?\b|\bsea urchins?\b|\bcalamars?\b|\becrevisses?\b|\bgambas?\b|\bsquid ink\b/i,"shellfish"],
+      [/\bwhelks?\b|\bperiwinkles?\b|\bgeoducks?\b|\bquahogs?\b|\blimpets?\b|\bsea urchins?\b|\bcalamars?\b|\becrevisses?\b|\bgambas?\b|\bsquid ink\b|\bcrawdads?\b|\bbarnacles?\b/i,"shellfish"],
       [/\bcamaron(?:es)?\b|\bmariscos\b|\bcrevettes?\b|\bcangrejos?\b|\blangostas?\b|\bhomard\b|\bcrabe\b|\balmejas?\b|\bostras?\b|\bmoules?\b|\bpalourdes?\b/i,"shellfish in another language"]],
     ok:null, stems:"shellfish shrimp lobster crab oyster scallops prawns", glue:null},
   sesame:{plain:/sesame/, gen:"usually made with sesame",
@@ -100,7 +100,7 @@ const LABEL_WORDS={
     ok:null, stems:"sesame tahini tahina", glue:null},
   peas:{plain:/\bpeas?\b/, gen:"often has peas in it",
     words:[[/\bpisum\b|\bmarrowfat\b|\bpois\b(?! chiches?)|\bguisantes?\b|\bchicharos?\b/i,"another name for peas"]],
-    ok:/\bbutterfly pea(?: flowers?)?\b/gi, stems:null, glue:/^peas?(?:protein|starch|fib|flour|hull|powder|isolate)/},
+    ok:/\bbutterfly pea(?: flowers?)?\b/gi, stems:null, glue:/^peas?(?:protein|starch|fib|flour|hull|powder|isolate)|^(?:split|green|yellow|snow|snap|sweet|garden)peas?$/},
   coconut:{plain:/coconut/, gen:"usually made with coconut",
     words:[
       [/\bcopra\b/i,"dried coconut"], [/\bcocos nucifera\b|\bcocos\b|\bcoco[- ]nuts?\b|\bcocoanuts?\b|\bnata de coco\b|\bnoix de coco\b|\baceite de coco\b/i,"another name for coconut"],
@@ -192,6 +192,7 @@ const LABEL_VAGUE=[
   [/\bgrana padano\b|\bparmesan\b|\bprovolone\b|\basiago\b/i,"aged cheese",["eggs"],"Some aged cheeses are made with egg lysozyme."],
   [/\bwines?\b(?! vinegar)/i,"wine",["eggs","fish","dairy"],"Some wines are cleared with egg white, milk protein or isinglass, which comes from fish."],
   [/\bcaramels?\b(?! colou?r)|\bnougat\b|\bchocolate\b(?! liquor)|\btoffee\b|\bfudge\b|\bcremes?\b/i,"chocolate, caramel or toffee",["dairy"],"These often have milk in them, and dark chocolate is often made on the same lines as milk chocolate."],
+  [/\bdiacetyl\b/i,"diacetyl",["dairy"],"A butter flavoring. Usually synthetic, but sometimes derived from dairy."],
   [/\bsurimi\b|\bimitation crab\b/i,"surimi",["shellfish"],"It's made from fish, and often has crab or shrimp in it."],
   [/\bcurrants\b/i,"currants",["berries"],"These may be small raisins or real currants, which are berries."],
   [/\bacerola\b|\bjuniper\b|\bsuperfruits?\b/i,"acerola or juniper",["berries"],"It isn't a true berry, but ask your allergist."],

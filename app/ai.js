@@ -7,6 +7,51 @@
 
 const CSTORE = "recipebox.custom";
 const GKEY_STORE = "rb.gemini_key";
+const AICFG_STORE = "rb.ai_cfg";
+const AI_TIMEOUT_MS = 25000;
+const AI_PROVIDERS = {
+  gemini: {
+    name: "Gemini",
+    def: "gemini-2.5-flash",
+    models: [
+      ["gemini-2.5-flash", "Gemini 2.5 Flash (fast / free tier)"],
+      ["gemini-2.5-pro", "Gemini 2.5 Pro (paid / deeper)"],
+      ["gemini-2.0-flash", "Gemini 2.0 Flash (lightweight)"]
+    ],
+    placeholder: "Paste Gemini API key (AIza…)",
+    hint: 'Get a free or paid Gemini API key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Saved only on this device (never in backups).'
+  },
+  openai: {
+    name: "OpenAI",
+    def: "gpt-4.1-mini",
+    models: [
+      ["gpt-4.1-mini", "GPT-4.1 mini (fast)"],
+      ["gpt-4.1", "GPT-4.1"],
+      ["gpt-4o", "GPT-4o"],
+      ["o4-mini", "o4-mini (reasoning)"]
+    ],
+    placeholder: "Paste OpenAI API key (sk-…)",
+    hint: 'Create an OpenAI API key at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. Saved only on this device (never in backups).'
+  },
+  anthropic: {
+    name: "Claude",
+    def: "claude-sonnet-4-6",
+    models: [
+      ["claude-sonnet-4-6", "Claude Sonnet 4.6"],
+      ["claude-opus-4-6", "Claude Opus 4.6"],
+      ["claude-haiku-4-5", "Claude Haiku 4.5 (fast)"]
+    ],
+    placeholder: "Paste Anthropic API key (sk-ant-…)",
+    hint: 'Create a Claude API key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Saved only on this device (never in backups).'
+  },
+  custom: {
+    name: "Custom",
+    def: "",
+    models: [],
+    placeholder: "API key (optional for local Ollama)",
+    hint: "Connect any OpenAI-compatible model (OpenRouter, xAI/Grok, Together, or local Ollama). Requests go straight from your browser; keys stay only on this device."
+  }
+};
 
 function buildAllergyPayload() {
   const act = typeof activeAllergens === "function" ? activeAllergens() : [];
@@ -149,9 +194,48 @@ function auditRecipeSafety(ings) {
   return (typeof allergenHitsInIngs === "function" ? allergenHitsInIngs(ings) : []).map((h) => ({ name: h.ing, reason: h.reason }));
 }
 
-/* ---------- Gemini API bridge (Vercel /api/gemini OR direct browser call with personal key) ---------- */
-function getUserKey() { try { return (localStorage.getItem(GKEY_STORE) || "").trim(); } catch (e) { return ""; } }
-function setUserKey(k) { try { const v = (k || "").trim(); if (v) localStorage.setItem(GKEY_STORE, v); else localStorage.removeItem(GKEY_STORE); } catch (e) {} }
+/* ---------- AI provider/model config & API bridge (Vercel /api/gemini OR direct browser call) ---------- */
+function getAICfg() {
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem(AICFG_STORE) || "{}") || {}; } catch (e) {}
+  const provider = Object.prototype.hasOwnProperty.call(AI_PROVIDERS, raw.provider) ? raw.provider : "gemini";
+  const keys = raw.keys && typeof raw.keys === "object" ? { ...raw.keys } : {};
+  try {
+    const legacy = (localStorage.getItem(GKEY_STORE) || "").trim();
+    if (legacy && !keys.gemini) keys.gemini = legacy;
+  } catch (e) {}
+  const models = raw.models && typeof raw.models === "object" ? { ...raw.models } : {};
+  const model = String(models[provider] || (raw.provider === provider ? raw.model : "") || AI_PROVIDERS[provider].def || "").trim();
+  const baseUrl = String(raw.baseUrl || "").trim();
+  return { provider, model, baseUrl, keys, models };
+}
+function saveAICfg(next) {
+  const curCfg = getAICfg();
+  const provider = Object.prototype.hasOwnProperty.call(AI_PROVIDERS, next.provider) ? next.provider : curCfg.provider;
+  const keys = { ...curCfg.keys, ...(next.keys || {}) };
+  const models = { ...curCfg.models, ...(next.models || {}) };
+  if (typeof next.model === "string") models[provider] = next.model.trim();
+  const baseUrl = typeof next.baseUrl === "string" ? next.baseUrl.trim() : curCfg.baseUrl;
+  try {
+    localStorage.setItem(AICFG_STORE, JSON.stringify({ provider, model: models[provider] || AI_PROVIDERS[provider].def, baseUrl, keys, models }));
+    if (keys.gemini) localStorage.setItem(GKEY_STORE, keys.gemini);
+    else localStorage.removeItem(GKEY_STORE);
+  } catch (e) {}
+}
+function getUserKey(prov) {
+  const c = getAICfg();
+  return String(c.keys[prov || c.provider] || "").trim();
+}
+function setUserKey(k, prov) {
+  const c = getAICfg(), p = prov || c.provider;
+  saveAICfg({ provider: p, keys: { [p]: (k || "").trim() } });
+}
+function hasConfiguredAI() {
+  const c = getAICfg();
+  if (c.provider === "custom") return !!c.baseUrl && !!c.model;
+  if (getUserKey(c.provider)) return true;
+  return c.provider === "gemini" && !!aiServerReady;
+}
 
 async function checkAIServer() {
   if (aiServerReady !== null) return aiServerReady;
@@ -167,11 +251,21 @@ async function checkAIServer() {
   return false;
 }
 
-async function callGeminiDirect(apiKey, body) {
-  const model = "gemini-2.5-flash";
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+async function fetchAITimeout(url, opts, ms = AI_TIMEOUT_MS) {
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : 0;
+  try {
+    return await fetch(url, ctrl ? { ...opts, signal: ctrl.signal } : opts);
+  } catch (e) {
+    if (e && e.name === "AbortError") throw new Error("AI took too long to respond. Please try again.");
+    throw e;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function buildDirectPrompts(body) {
   const safety = buildLocalSafetyPrompt();
-  let payload;
   if (body.action === "chat") {
     const ctx = body.context || {};
     let extra = "";
@@ -181,38 +275,124 @@ async function callGeminiDirect(apiKey, body) {
     }
     if (ctx.pantryCount) extra += `\n\nUser's pantry on hand (${ctx.pantryCount} items): ${(ctx.pantrySample || []).join(", ")}`;
     if (Array.isArray(ctx.useSoon) && ctx.useSoon.length) extra += `\nPerishables to use soon: ${ctx.useSoon.slice(0, 20).join(", ")}`;
-    payload = {
-      systemInstruction: { parts: [{ text: safety + extra + "\nBe warm, concise, and practical." }] },
-      contents: (body.messages || []).slice(-10).map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.text || "") }] })),
-      generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
-    };
-  } else {
-    const rawText = String(body.rawText || "").trim();
-    if (!rawText) throw new Error("When running locally without Vercel, paste the recipe text directly below (URL fetching requires Vercel).");
-    payload = {
-      contents: [{ parts: [{ text: safety + `\n\nConvert this recipe into a 100% safe JSON object matching the user's allergy profile above, with keys: title, kind (breakfast/lunch/dinner/side/snack/dessert/drink/cocktail/sauce/basic/takeout/world), time, base (number), yield, desc, icon (single emoji), calories (number), protein (number), servNote, ings (array of ["0001", qtyNumber, unit, name]), steps (array of [stepTitle, instructionWith{0001}, timerSeconds]), notes (string array), changes (string array of allergy swaps made).\n\nINPUT RECIPE:\n${rawText.slice(0, 14000)}` }] }],
-      generationConfig: { temperature: 0.25, maxOutputTokens: 2500, responseMimeType: "application/json" }
+    return {
+      sys: safety + extra + "\nBe warm, concise, and practical.",
+      messages: (body.messages || []).slice(-10).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", text: String(m.text || "") })),
+      json: false
     };
   }
-  const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const rawText = String(body.rawText || "").trim();
+  if (!rawText) throw new Error("Paste the recipe text directly below (automatic link fetching requires Vercel with Gemini, OpenAI, or Claude).");
+  return {
+    sys: "",
+    messages: [{ role: "user", text: safety + `\n\nConvert this recipe into a 100% safe STRICT JSON object matching the user's allergy profile above, with keys: title, kind (breakfast/lunch/dinner/side/snack/dessert/drink/cocktail/sauce/basic/takeout/world), time, base (number), yield, desc, icon (single emoji), calories (number), protein (number), servNote, ings (array of ["0001", qtyNumber, unit, name]), steps (array of [stepTitle, instructionWith{0001}, timerSeconds]), notes (string array), changes (string array of allergy swaps made).\n\nINPUT RECIPE:\n${rawText.slice(0, 14000)}` }],
+    json: true
+  };
+}
+
+function parseImportJSON(text) {
+  const cleaned = String(text || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+  try { return { recipe: JSON.parse(cleaned) }; } catch (e) { throw new Error("The AI answer was cut off or unreadable. Please try again."); }
+}
+
+async function callGeminiDirect(apiKey, body, modelOverride, allowFallback = true) {
+  const model = modelOverride || "gemini-2.5-flash";
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const { sys, messages, json } = buildDirectPrompts(body);
+  const payload = {
+    ...(sys ? { systemInstruction: { parts: [{ text: sys }] } } : {}),
+    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })),
+    generationConfig: json
+      ? { temperature: 0.25, maxOutputTokens: 2500, responseMimeType: "application/json" }
+      : { temperature: 0.4, maxOutputTokens: 900 }
+  };
+  const r = await fetchAITimeout(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error?.message || `Gemini error (HTTP ${r.status})`);
-  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-  if (body.action === "import") {
-    const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-    try { return { recipe: JSON.parse(cleaned) }; } catch (e) { throw new Error("The AI answer was cut off or unreadable. Please try again."); }
+  if (!r.ok) {
+    if (allowFallback && model === "gemini-2.5-flash" && (r.status === 404 || /not found|not supported/i.test(data.error?.message || ""))) {
+      return callGeminiDirect(apiKey, body, "gemini-2.0-flash", false);
+    }
+    throw new Error(data.error?.message || `Gemini error (HTTP ${r.status})`);
   }
-  return { text };
+  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+  return json ? parseImportJSON(text) : { text };
+}
+
+async function callOpenAICompatDirect(endpoint, apiKey, model, body) {
+  const { sys, messages, json } = buildDirectPrompts(body);
+  const payload = {
+    model,
+    messages: [
+      ...(sys ? [{ role: "system", content: sys }] : []),
+      ...messages.map((m) => ({ role: m.role, content: m.text }))
+    ],
+    max_completion_tokens: json ? 2500 : 900
+  };
+  if (json) payload.response_format = { type: "json_object" };
+  const headers = { "Content-Type": "application/json" };
+  if (apiKey) headers["Authorization"] = "Bearer " + apiKey;
+  const r = await fetchAITimeout(endpoint, { method: "POST", headers, body: JSON.stringify(payload) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error?.message || `AI error (HTTP ${r.status})`);
+  const text = data.choices?.[0]?.message?.content || "";
+  return json ? parseImportJSON(text) : { text };
+}
+
+async function callAnthropicDirect(apiKey, model, body) {
+  const { sys, messages, json } = buildDirectPrompts(body);
+  const payload = {
+    model: model || "claude-sonnet-4-6",
+    max_tokens: json ? 2500 : 900,
+    ...(sys ? { system: sys } : {}),
+    messages: messages.map((m) => ({ role: m.role, content: m.text }))
+  };
+  const r = await fetchAITimeout("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify(payload)
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error?.message || `Claude error (HTTP ${r.status})`);
+  const text = Array.isArray(data.content) ? data.content.filter((b) => b && b.type === "text").map((b) => b.text || "").join("") : "";
+  return json ? parseImportJSON(text) : { text };
+}
+
+async function callDirect(cfg, body) {
+  const key = String(cfg.keys[cfg.provider] || "").trim();
+  const model = cfg.model || AI_PROVIDERS[cfg.provider].def;
+  if (cfg.provider === "openai") return callOpenAICompatDirect("https://api.openai.com/v1/chat/completions", key, model, body);
+  if (cfg.provider === "anthropic") return callAnthropicDirect(key, model, body);
+  if (cfg.provider === "custom") {
+    const base = cfg.baseUrl.replace(/\/+$/, "");
+    if (!/^https?:\/\//i.test(base)) throw new Error("Enter a valid http:// or https:// Base URL in AI Settings.");
+    if (!model) throw new Error("Enter a model name in AI Settings.");
+    const url = /\/chat\/completions$/i.test(base) ? base : base + "/chat/completions";
+    return callOpenAICompatDirect(url, key, model, body);
+  }
+  return callGeminiDirect(key, body, model);
 }
 
 async function callAI(body) {
-  const payload = { ...body, allergies: buildAllergyPayload() };
-  const userKey = getUserKey();
+  const cfg = getAICfg();
+  const userKey = getUserKey(cfg.provider);
+  const payload = { ...body, provider: cfg.provider, model: cfg.model, allergies: buildAllergyPayload() };
+  if (cfg.provider === "custom") {
+    if (navigator.onLine === false) throw new Error("You're offline. Kitchen AI needs a connection.");
+    return await callDirect(cfg, payload);
+  }
   const headers = { "Content-Type": "application/json" };
-  if (userKey) headers["x-gemini-key"] = userKey;
+  if (userKey) {
+    headers["x-ai-key"] = userKey;
+    if (cfg.provider === "gemini") headers["x-gemini-key"] = userKey;
+  }
   try {
-    const r = await fetch("/api/gemini", { method: "POST", headers, body: JSON.stringify(payload) });
-    if ([404, 405, 501].includes(r.status) && userKey) return await callGeminiDirect(userKey, payload);
+    const r = await fetchAITimeout("/api/gemini", { method: "POST", headers, body: JSON.stringify(payload) }, AI_TIMEOUT_MS + 5000);
+    if ([404, 405, 501].includes(r.status) && userKey) return await callDirect(cfg, payload);
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
       const err = new Error(data.error || `AI request failed (${r.status})`);
@@ -224,7 +404,7 @@ async function callAI(body) {
   } catch (e) {
     if (!(e instanceof TypeError)) throw e; // anything but "couldn't connect"
     if (navigator.onLine === false) throw new Error("You're offline. Kitchen AI needs a connection.");
-    if (userKey) return await callGeminiDirect(userKey, payload);
+    if (userKey) return await callDirect(cfg, payload);
     throw new Error("Couldn't reach Kitchen AI. Check your connection and try again.");
   }
 }
@@ -270,17 +450,53 @@ function buildAIContext() {
   return ctx;
 }
 
-function syncKeyBox() {
-  const hasKey = !!aiServerReady || !!getUserKey();
-  document.querySelectorAll(".ai-key-status").forEach((el) => {
-    el.textContent = getUserKey() ? "✓ Using your personal Gemini key (saved on this device only)" : aiServerReady ? "✓ Built-in free Gemini AI ready" : "Add a free Gemini API key to enable AI";
-  });
+function fillModelOptions(prov, selectedModel) {
+  const P = AI_PROVIDERS[prov] || AI_PROVIDERS.gemini;
+  const sel = document.getElementById("ai-model"), custIn = document.getElementById("ai-model-custom"), baseIn = document.getElementById("ai-base-url");
+  const keyIn = document.getElementById("ai-key-in"), hint = document.getElementById("ai-key-hint");
+  if (baseIn) baseIn.hidden = prov !== "custom";
+  if (keyIn) keyIn.placeholder = P.placeholder;
+  if (hint) hint.innerHTML = P.hint;
+  if (!sel || !custIn) return;
+  if (prov === "custom") {
+    sel.hidden = true;
+    custIn.hidden = false;
+    if (document.activeElement !== custIn) custIn.value = selectedModel || "";
+    return;
+  }
+  sel.hidden = false;
+  sel.innerHTML = P.models.map(([id, lbl]) => `<option value="${esc(id)}">${esc(lbl)}</option>`).join("") + `<option value="__custom">Custom model…</option>`;
+  const isPreset = P.models.some(([id]) => id === selectedModel);
+  if (!selectedModel || isPreset) {
+    sel.value = selectedModel || P.def;
+    custIn.hidden = true;
+  } else {
+    sel.value = "__custom";
+    custIn.hidden = false;
+    if (document.activeElement !== custIn) custIn.value = selectedModel;
+  }
+}
+
+function syncKeyBox(keepOpen) {
+  const c = getAICfg(), P = AI_PROVIDERS[c.provider] || AI_PROVIDERS.gemini;
+  const userKey = getUserKey(c.provider), ready = hasConfiguredAI();
+  const statusTxt = c.provider === "custom"
+    ? (ready ? `✓ Using ${c.model} via custom endpoint` : "Enter a Base URL and model name below")
+    : userKey
+      ? `✓ Using your ${P.name} key (${c.model || P.def})`
+      : (c.provider === "gemini" && aiServerReady ? "✓ Built-in free Gemini AI ready (or bring your own model below)" : `Add your ${P.name} API key to enable Kitchen AI`);
+  document.querySelectorAll(".ai-key-status").forEach((el) => { el.textContent = statusTxt; });
   const cfg = document.getElementById("ai-key-box");
-  if (cfg) cfg.hidden = hasKey;
+  if (cfg && !keepOpen) cfg.hidden = ready;
+  const provSel = document.getElementById("ai-prov");
+  if (provSel && document.activeElement !== provSel) provSel.value = c.provider;
+  fillModelOptions(c.provider, c.model);
+  const baseIn = document.getElementById("ai-base-url");
+  if (baseIn && document.activeElement !== baseIn) baseIn.value = c.baseUrl || "";
   const inp = document.getElementById("ai-key-in");
-  if (inp && document.activeElement !== inp) inp.value = getUserKey();
+  if (inp && document.activeElement !== inp) inp.value = userKey;
   const clearBtn = document.getElementById("ai-key-clr");
-  if (clearBtn) clearBtn.hidden = !getUserKey();
+  if (clearBtn) clearBtn.hidden = !userKey && c.provider !== "custom";
 }
 
 function renderAIChat() {
@@ -289,10 +505,11 @@ function renderAIChat() {
   const onRec = (view === "detail" || view === "cook") && cur;
   const actCnt = (typeof activeAllergens === "function" ? activeAllergens().length : 0) + (typeof customAllergens === "function" ? customAllergens().length : 0);
   const profTxt = actCnt ? `knows your ${actCnt} active allergen${actCnt === 1 ? "" : "s"}` : "no allergens set (general cooking mode)";
+  const c = getAICfg(), modelTag = (getUserKey(c.provider) || c.provider === "custom") && c.model ? ` · ${c.model}` : "";
   document.getElementById("ai-title").textContent = onRec ? "Ask about this recipe" : "Kitchen AI";
   document.getElementById("ai-sub").textContent = onRec
-    ? `${cur.title} · ${profTxt}`
-    : `Ask about safe ingredient swaps, labels, or meal ideas · ${profTxt}`;
+    ? `${cur.title} · ${profTxt}${modelTag}`
+    : `Ask about safe ingredient swaps, labels, or meal ideas · ${profTxt}${modelTag}`;
 
   const prompts = onRec
     ? ["Safe swap for an ingredient", "Can I make this in an air fryer?", "How do I make this lighter or higher protein?", "Can I prep this ahead?"]
@@ -320,7 +537,7 @@ async function openAIChat(prefillPrompt) {
   await checkAIServer();
   syncKeyBox();
   if (prefillPrompt) {
-    if (aiServerReady || getUserKey()) { sendAIMessage(prefillPrompt); return; }
+    if (hasConfiguredAI()) { sendAIMessage(prefillPrompt); return; }
     const inp = document.getElementById("ai-q");
     if (inp) inp.value = prefillPrompt;
   }
@@ -337,9 +554,9 @@ async function sendAIMessage(text) {
   const q = String(text || "").trim();
   if (!q || aiBusy) return;
   await checkAIServer();
-  if (!aiServerReady && !getUserKey()) {
+  if (!hasConfiguredAI()) {
     document.getElementById("ai-key-box").hidden = false;
-    toast("Add a free Gemini key first");
+    toast("Set up your AI model & key first");
     return;
   }
   const chat = aiChat; // the answer belongs to this recipe, even if another one is open by the time it arrives
@@ -527,8 +744,8 @@ async function runImportAdapt() {
     msg.hidden = false; msg.textContent = "Paste a recipe link or recipe text first."; return;
   }
   await checkAIServer();
-  if (!aiServerReady && !getUserKey()) {
-    msg.hidden = false; msg.innerHTML = `Add a free Gemini key first: <button class="linkbtn" type="button" id="add-open-key">Open AI settings</button>`;
+  if (!hasConfiguredAI()) {
+    msg.hidden = false; msg.innerHTML = `Add an AI API key first: <button class="linkbtn" type="button" id="add-open-key">Open AI settings</button>`;
     return;
   }
   const gen = addGen; // if the sheet is closed or reused meanwhile, the answer must not land in another recipe's form
@@ -548,7 +765,7 @@ async function runImportAdapt() {
     msg.textContent = "⚠️ " + (e.message || "Could not adapt that recipe.");
     if (e.needPaste) document.getElementById("add-raw").focus();
   } finally {
-    btn.disabled = false; btn.textContent = "✨ Adapt safely with Gemini";
+    btn.disabled = false; btn.textContent = "✨ Adapt safely with AI";
   }
 }
 
@@ -640,12 +857,12 @@ async function adaptCurrentRecipe() {
   document.getElementById("add-sheet-title").textContent = "Adapt for my allergies";
   document.getElementById("add-raw").value = raw;
   await checkAIServer();
-  if (aiServerReady || getUserKey()) {
+  if (hasConfiguredAI()) {
     runImportAdapt();
   } else {
     const msg = document.getElementById("add-import-msg");
     msg.hidden = false;
-    msg.innerHTML = `Recipe loaded below! Add a free Gemini key to auto-rewrite it for your allergies: <button class="linkbtn" type="button" id="add-open-key">Open AI settings</button>`;
+    msg.innerHTML = `Recipe loaded below! Add an AI key in settings to auto-rewrite it for your allergies: <button class="linkbtn" type="button" id="add-open-key">Open AI settings</button>`;
   }
 }
 
@@ -660,13 +877,26 @@ document.addEventListener("click", (e) => {
   else if (b.id === "wstrip-close") dismissWelcome();
   else if (b.id === "ai-close") closeAIChat();
   else if (b.id === "ai-clear") { aiChat = []; renderAIChat(); }
-  else if (b.id === "ai-key-toggle") { const bx = document.getElementById("ai-key-box"); bx.hidden = !bx.hidden; if (!bx.hidden) document.getElementById("ai-key-in").focus(); }
+  else if (b.id === "ai-key-toggle") { const bx = document.getElementById("ai-key-box"); bx.hidden = !bx.hidden; if (!bx.hidden) { syncKeyBox(true); document.getElementById("ai-key-in").focus(); } }
   else if (b.id === "ai-key-save") {
+    const prov = document.getElementById("ai-prov")?.value || "gemini";
+    const selVal = document.getElementById("ai-model")?.value || "";
+    const custModel = document.getElementById("ai-model-custom")?.value.trim() || "";
+    const model = prov === "custom" || selVal === "__custom" ? custModel : selVal;
+    const baseUrl = document.getElementById("ai-base-url")?.value.trim() || "";
     const val = document.getElementById("ai-key-in").value.trim();
-    setUserKey(val); syncKeyBox();
-    toast(val ? "Gemini key saved on this device" : "Cleared personal Gemini key");
+    if (prov === "custom" && (!baseUrl || !/^https?:\/\//i.test(baseUrl))) { toast("Enter a valid http:// or https:// Base URL"); return; }
+    if ((prov === "custom" || selVal === "__custom") && !model) { toast("Enter a model ID first"); return; }
+    saveAICfg({ provider: prov, model: model || AI_PROVIDERS[prov].def, baseUrl, keys: { [prov]: val } });
+    syncKeyBox(); renderAIChat();
+    toast(val || prov === "custom" ? `Saved ${(AI_PROVIDERS[prov] || {}).name || "AI"} (${model || AI_PROVIDERS[prov].def}) on this device` : "Saved AI settings");
   }
-  else if (b.id === "ai-key-clr") { setUserKey(""); syncKeyBox(); toast("Cleared personal Gemini key"); }
+  else if (b.id === "ai-key-clr") {
+    const prov = document.getElementById("ai-prov")?.value || getAICfg().provider;
+    saveAICfg({ provider: "gemini", model: AI_PROVIDERS.gemini.def, baseUrl: prov === "custom" ? "" : undefined, keys: { [prov]: "" } });
+    syncKeyBox(true); renderAIChat();
+    toast("Cleared saved API key");
+  }
   else if (b.dataset.aisug) { sendAIMessage(b.dataset.aisug); }
   else if (b.id === "home-add" || b.id === "add-open-btn") openAddSheet(null);
   else if (b.id === "add-close") closeAddSheet();
@@ -695,6 +925,18 @@ document.addEventListener("submit", (e) => {
     if (!txt) return;
     inp.value = "";
     sendAIMessage(txt);
+  }
+});
+
+document.addEventListener("change", (e) => {
+  if (e.target.id === "ai-prov") {
+    const prov = e.target.value, c = getAICfg();
+    fillModelOptions(prov, c.models[prov] || AI_PROVIDERS[prov]?.def || "");
+    const keyIn = document.getElementById("ai-key-in"); if (keyIn) keyIn.value = c.keys[prov] || "";
+    const clr = document.getElementById("ai-key-clr"); if (clr) clr.hidden = !c.keys[prov] && prov !== "custom";
+  } else if (e.target.id === "ai-model") {
+    const cust = document.getElementById("ai-model-custom");
+    if (cust) { cust.hidden = e.target.value !== "__custom"; if (!cust.hidden) cust.focus(); }
   }
 });
 

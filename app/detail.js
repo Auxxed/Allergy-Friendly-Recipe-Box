@@ -22,8 +22,12 @@ function toolsOf(r){
 const TOOL_BY=Object.fromEntries(TOOLS.map(t=>[t.id,t]));
 const TSTORE="recipebox.tools";
 let toolHave=new Set(), toolsMissingOnly=false, toolsBack="tips";
-try{ const a=JSON.parse(localStorage.getItem(TSTORE)||"[]"); if(Array.isArray(a)) toolHave=new Set(a.filter(x=>typeof x==="string")); }catch(e){}
-function saveTools(){ try{ localStorage.setItem(TSTORE,JSON.stringify([...toolHave])); }catch(e){} }
+function loadTools(){
+  toolHave=new Set();
+  try{ const a=JSON.parse(localStorage.getItem(TSTORE)||"[]"); if(Array.isArray(a)) toolHave=new Set(a.filter(x=>typeof x==="string")); }catch(e){}
+}
+loadTools();
+function saveTools(){ keepOn(()=>localStorage.setItem(TSTORE,JSON.stringify([...toolHave]))); }
 function toolsLine(r){
   // with one of our own pans picked, that pan stands in for the one the recipe was written for
   const pan=activePan(r), own=pan&&pan.mine?pan.n+"-inch pan":"", t=toolsOf(r), opt=t.opt, need=own?t.need.filter(id=>!["d913","d88","dish","loaf","round","pieplate"].includes(id)):t.need;
@@ -81,8 +85,12 @@ function syncPan(r){
    Switching updates ingredients, steps, time, yield, description, nutrition, tools, pantry index and shopping list. */
 const OSTORE="recipebox.opts";
 let optPick={};
-try{ const o=JSON.parse(localStorage.getItem(OSTORE)||"{}"); if(o&&typeof o==="object"&&!Array.isArray(o)) optPick=o; }catch(e){}
-function saveOpts(){ try{ localStorage.setItem(OSTORE,JSON.stringify(optPick)); }catch(e){} }
+function loadOpts(){
+  optPick={};
+  try{ const o=JSON.parse(localStorage.getItem(OSTORE)||"{}"); if(o&&typeof o==="object"&&!Array.isArray(o)) optPick=o; }catch(e){}
+  RECIPES.forEach(r=>{ if(optGroupsOf(r).length) syncOpt(r); });
+}
+function saveOpts(){ keepOn(()=>localStorage.setItem(OSTORE,JSON.stringify(optPick))); }
 function optGroupsOf(r){
   if(!r) return [];
   if(Array.isArray(r.optGroups)&&r.optGroups.length) return r.optGroups;
@@ -152,7 +160,7 @@ function setOpt(r,id,gkey){
   saveOpts(); syncOpt(r);
   if(cur&&cur.id===r.id) renderDetail();
 }
-RECIPES.forEach(r=>{ if(optGroupsOf(r).length) syncOpt(r); });
+loadOpts();
 const METRIC_DENSITY=[
   [/powdered sugar|confectioners/i,120],
   [/brown sugar/i,215],
@@ -329,15 +337,25 @@ function renderDetail(){
   am.hidden=!awakeMsg; am.textContent=awakeMsg;
   const ta=document.getElementById("d-mynote");
   const fresh=ta.dataset.shown!==r.id; ta.dataset.shown=r.id; // a change from another phone redraws these, but must not fold or unfold anything
+  const optSig=r.id+"|"+activeOpts(r).map(o=>o&&o.id||"").join(","), prepSig=r.id+"|"+me.unit, daySig=r.id+"|"+dkey(new Date());
   if(ta.dataset.rid!==r.id){
     ta.value=notes[r.id]||""; ta.dataset.rid=r.id;
-    const tips=tipsFor(r), ts=document.getElementById("d-tips-sec");
-    ts.hidden=!tips.length; document.getElementById("d-tips").innerHTML=tips.map(tipHTML).join("");
-    const pr=prepHTML(r), pb=document.getElementById("d-prep"); pb.hidden=!pr; pb.innerHTML=pr;
     document.getElementById("d-notes").hidden=!r.notes.length;
     const NR=document.getElementById("d-noterow");
     NR.hidden=!r.notes.length; if(fresh) NR.open=false; NR.innerHTML=r.notes.length?noteRowHTML(r):"";
     document.getElementById("d-notes-box").hidden=!r.notes.length;
+  }
+  if(ta.dataset.optSig!==optSig){
+    ta.dataset.optSig=optSig;
+    const tips=tipsFor(r), ts=document.getElementById("d-tips-sec");
+    ts.hidden=!tips.length; document.getElementById("d-tips").innerHTML=tips.map(tipHTML).join("");
+  }
+  if(ta.dataset.prepSig!==prepSig){
+    ta.dataset.prepSig=prepSig;
+    const pr=prepHTML(r), pb=document.getElementById("d-prep"); pb.hidden=!pr; pb.innerHTML=pr;
+  }
+  if(ta.dataset.daySig!==daySig){
+    ta.dataset.daySig=daySig;
     document.getElementById("d-planday").innerHTML=`<option value="">🗓️ Plan for a day…</option>`+weekDays().map((d,i)=>`<option value="${dkey(d)}">${esc(dayLabel(d,i))}</option>`).join("");
   }
   { const K=checksFor(r), kb=document.getElementById("d-checks");

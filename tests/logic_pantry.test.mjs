@@ -51,3 +51,60 @@ test("staples leave out what the profile avoids", () => {
   for (const k of ["butter", "milk", "sour cream"]) assert.ok(dairy.includes(k), k);
   assert.equal(dairy.includes("all-purpose flour"), false);
 });
+
+test("pantry basics leave out ingredients the allergy profile avoids", () => {
+  const { run } = loadApp({ now });
+  const seeded = on => run(`(have.clear(), haveAt={}, haveInit=false, me.allergy=normAllergy({on:[...DEFAULT_ALLERGY_IDS,...${JSON.stringify(on)}],custom:[],hide:true}), clearAllergenCache(), startHave(), [...have])`);
+  const dairy = seeded(["dairy"]);
+  assert.equal(dairy.includes("butter"), false);
+  assert.equal(dairy.includes("milk"), false);
+  assert.equal(dairy.includes("salt"), true);
+  const glutenSoy = seeded(["gluten", "soy"]);
+  assert.equal(glutenSoy.includes("all-purpose flour"), false);
+  assert.equal(glutenSoy.includes("soy sauce"), false);
+  assert.equal(glutenSoy.includes("olive or canola oil"), true);
+});
+
+test("after cooking, used-up list includes staples and spices and can queue replacements", () => {
+  const { run } = loadApp({ now });
+  const res = run(`(()=>{
+    const r = RECIPES.find(x => x.id === "lasagna");
+    // even before visiting Pantry, usedUpKeys includes basics/spices from the recipe
+    const beforeInit = usedUpKeys(r);
+    startHave();
+    addHave("ground beef");
+    addHave("italian sausage");
+    const all = usedUpKeys(r);
+    // simulate selecting garlic (a basic) + ground beef with rebuy checked
+    uu = { r, ks: all, sel: new Set(["garlic", "ground beef"]), ret: null };
+    document.getElementById = id => id === "uu-rebuy" ? { checked: true } : { hidden: false, textContent: "", innerHTML: "", querySelector: () => null };
+    badge = () => {}; rerenderHave = () => {};
+    applyUsedUp();
+    return {
+      beforeHasGarlic: beforeInit.includes("garlic"),
+      allHasBeefAndGarlic: all.includes("ground beef") && all.includes("garlic"),
+      removed: !have.has("garlic") && !have.has("ground beef"),
+      queued: extras.map(x => x.txt.toLowerCase()).sort()
+    };
+  })()`);
+  assert.equal(res.beforeHasGarlic, true);
+  assert.equal(res.allHasBeefAndGarlic, true);
+  assert.equal(res.removed, true);
+  assert.deepEqual(res.queued, ["garlic", "ground beef"]);
+});
+
+test("smart pantry unlocks suggest high-impact missing ingredients and respect allergies", () => {
+  const { run } = loadApp({ now });
+  const res = run(`(()=>{
+    me.allergy = normAllergy({ on: [...DEFAULT_ALLERGY_IDS, "dairy"], custom: [], hide: true });
+    clearAllergenCache();
+    have.clear(); haveAt = {}; haveInit = false; startHave();
+    const scored = RECIPES.filter(shown).map(r => shortOf(r, have));
+    const picks = pantryUnlocks(scored);
+    const unsafe = picks.filter(u => allergenHitsInIngs([["0000", 1, "", u.k]]).length > 0);
+    return { count: picks.length, sorted: picks.every((p, i) => !i || picks[i-1].one >= p.one), unsafe: unsafe.length };
+  })()`);
+  assert.ok(res.count >= 1);
+  assert.equal(res.sorted, true);
+  assert.equal(res.unsafe, 0);
+});

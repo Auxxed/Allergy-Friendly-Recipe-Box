@@ -246,3 +246,22 @@ test("mustard is a double-check for our own list, and never comes back clear", (
   assert.equal(check("Ingredients: vinegar, mustard seed, salt", ["dairy"]).clear, true, "not on a different profile");
   assert.ok(check("Ingredients: vinegar, mustard seed, salt", plus("mustard")).has.length, "a real match once it's switched on");
 });
+
+test("glued OCR words and commercial abbreviations are caught", () => {
+  for (const [text, ids, want] of [
+    ["Ingredients: basil, olive oil, pinenuts, salt", ["treenuts"], "pinenuts"],
+    ["Ingredients: oats, honey, brazilnuts, salt", ["treenuts"], "brazilnuts"],
+    ["Ingredients: water, splitpeas, carrots, salt", ["peas"], "splitpeas"],
+    ["Ingredients: water, greenpeas, snappeas, salt", ["peas"], "greenpeas"],
+    ["Ingredients: oats, salt, monkeynuts, sugar", ["peanuts"], "monkeynuts"],
+    ["Ingredients: sugar, cocoa butter, nfdm, salt", ["dairy"], "nfdm"],
+    ["Ingredients: sugar, amf, vanilla, salt", ["dairy"], "amf"],
+    ["Ingredients: water, crawdads, salt, butter", ["shellfish"], "crawdads"],
+  ]) {
+    const r = check(text, ids);
+    assert.ok(r.has.some(h => h.word.includes(want) && h.ids.includes(ids[0])), `${want} in ${text}: ${JSON.stringify(r.has)}`);
+  }
+  const dia = check("Ingredients: corn, canola oil, diacetyl, salt", ["dairy"]);
+  assert.equal(dia.clear, false);
+  assert.ok(dia.ask.some(a => a.term === "diacetyl"));
+});

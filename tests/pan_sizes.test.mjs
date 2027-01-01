@@ -52,3 +52,17 @@ test("amounts follow the pan, and the tapped pan wins when two hold the same bat
     cur=w; serv=12; o.flour=amounts(w)["0001"].amt; o.sugar=amounts(w)["0002"].amt; serv=6; o.small=amounts(w)["0001"].amt; return o; })()`);
   assert.deepEqual(out, { def: "9×5", pick: "9×6", away: "8×11", none: null, flour: "2 cups", sugar: "1⅓ cups", small: "1 cup" });
 });
+
+test("shopping list keeps a pan's fixed ingredient amounts", () => {
+  const out = get(`(()=>{
+    plan = [{ id: "pineapple-upside-down-cake", serv: 5, at: 1 }, { id: "dous-makos", serv: 8, at: 2 }];
+    const items = buildShop();
+    return {
+      pine: items.find(x => x.key.includes("pineapple"))?.total,
+      cinn: items.find(x => x.key === "cinnamon sticks")?.total,
+      lime: items.find(x => x.key === "lime")?.total,
+      color: items.find(x => x.key.includes("food coloring"))?.total
+    };
+  })()`);
+  assert.deepEqual(out, { pine: 20, cinn: 1, lime: 1, color: 1 });
+});

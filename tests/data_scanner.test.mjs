@@ -332,6 +332,7 @@ const PARTLY = [
   ["shrimp, no shells", "shellfish"],
   ["without nuts, almonds on top", "treenuts"],
   ["1 egg, no substitutes", "eggs"],
+  ["cashew nuts", "treenuts -peanuts"],
 ];
 
 test("the scanner knows each food and flags nothing else", () => {

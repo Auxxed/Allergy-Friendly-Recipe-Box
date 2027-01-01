@@ -41,7 +41,7 @@ const ALLERGEN_CATALOG=[
   {
     id:"peanuts",name:"Peanuts",group:"top",def:true,
     re:/peanut|groundnut|\bnuts?\b|trail mix|\bsatay\b|\bmole (sauce|paste)|nutter butter|reese'?s/i,
-    okRe:/peanut-free|\b(pine|brazil|tree|macadamia|hickory|corn|grape|soy|tiger)[- ]?nuts?\b/i,
+    okRe:/peanut-free|\b(pine|brazil|tree|macadamia|hickory|cashew|almond|walnut|pecan|hazel|pistachio|kola|cola|shea|palm|betel|areca|corn|grape|soy|tiger)[- ]?nuts?\b/i,
     chef:{en:"Peanuts, including peanut oil and peanut butter",es:"Cacahuates / maní (incluido aceite y mantequilla de maní)",ht:"Pistach (enkli lwil pistach ak manba)"},
     h:"Peanut butter, peanut oil (common in restaurant fryers), Thai and Vietnamese sauces, African stews, chili, mole, baked goods, granola bars, candy, and shared factory lines.",
     s:"Olive or canola oil for frying and cooking, safe seed/bean dips if tolerated, and homemade sauces so every ingredient is verified.",

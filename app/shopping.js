@@ -34,9 +34,12 @@ function ownUnit(u,a,n){
 function buildShop(){
   const m={};
   for(const p of plan){
-    const r=RECIPES.find(x=>x.id===p.id), k=p.serv/r.base;
+    const r=RECIPES.find(x=>x.id===p.id), k=p.serv/r.base, pan=typeof panFor==="function"?panFor(r,p.serv):null;
     for(const g of r.ings){
-      let [,,u,n]=g, a=qtyFor(g,k); if(u&&!(u in VOL)&&!(u in WT)) [u,a,n]=ownUnit(u,a,n);
+      let [id,,u,n]=g, fixed=pan&&pan.fixed&&pan.fixed[id]!=null;
+      let a=fixed?pan.fixed[id]:qtyFor(g,k);
+      if(pan&&pan.names&&pan.names[id]) n=pan.names[id];
+      if(u&&!(u in VOL)&&!(u in WT)) [u,a,n]=ownUnit(u,a,n);
       const key=ingKey(n); if(!key) continue;
       let fam=u===""?"ct":(u in VOL?"vol":(u in WT?"wt":u)), base=fam==="vol"?a*VOL[u]:fam==="wt"?a*WT[u]:a;
       if(fam==="ct"&&EACH_OZ[key]){ fam="wt"; base=a*EACH_OZ[key]; }

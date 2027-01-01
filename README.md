@@ -31,7 +31,7 @@ The pictures are the real recipes, on a phone-sized screen. The week and the gro
 
 Favorites, notes, the pantry, the week, and the allergy profile stay in this browser. Nothing here is an account. On the Recipes page, **Back up** saves a file you can **Restore** on another phone.
 
-Kitchen AI is optional, and it is off on the public site right now (no server key is set). You can paste your own free Gemini key in AI settings. That key stays on the phone. If you host the site yourself, set `GEMINI_API_KEY` and visitors can use AI without bringing a key. Search, cooking, the planner, and the lists all work without it.
+Kitchen AI is optional, and it is off on the public site right now (no server key is set). In AI settings (⚙️), you can bring your own API key and pick any model—free or paid **Gemini** (`gemini-2.5-flash`, `gemini-2.5-pro`, etc.), **OpenAI / ChatGPT** (`gpt-4.1`, `gpt-4o`, `o4-mini`), **Claude** (`claude-sonnet-4-6`, `claude-opus-4-6`), or any **OpenAI-compatible** endpoint (OpenRouter, Grok, local Ollama) with a custom model ID. Keys stay only on your phone and are never included in backups. If you host the site yourself, set `GEMINI_API_KEY` and visitors can use Gemini without bringing a key. Search, cooking, the planner, and the lists all work without it.
 
 ## Install it on your home screen
 

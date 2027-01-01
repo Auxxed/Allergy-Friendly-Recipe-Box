@@ -6,6 +6,9 @@
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const FALLBACK_MODEL = "gemini-2.0-flash";
+const MAX_HTML_BYTES = 500000;
+const AI_TIMEOUT_MS = 25000;
+const MODEL_RE = /^[a-zA-Z0-9._:/-]{2,80}$/;
 const RATE = new Map(); // ip -> { n, reset }
 
 const DEFAULT_SAFETY_PROMPT = `You are the Kitchen Assistant for "Our Recipe Box", a customizable allergy-safe home cookbook.
@@ -183,6 +186,30 @@ async function leadsInside(host) {
   return to.some((x) => isPrivateHost(x.address));
 }
 
+async function readLimitedText(r, maxBytes) {
+  if (r.body && typeof r.body.getReader === "function") {
+    const reader = r.body.getReader();
+    const dec = new TextDecoder("utf-8", { fatal: false });
+    let out = "", total = 0;
+    try {
+      while (total < maxBytes) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const need = maxBytes - total;
+        const slice = value.byteLength > need ? value.subarray(0, need) : value;
+        total += slice.byteLength;
+        out += dec.decode(slice, { stream: total < maxBytes });
+        if (total >= maxBytes) { try { await reader.cancel(); } catch (e) {} break; }
+      }
+      out += dec.decode();
+    } finally {
+      try { reader.releaseLock(); } catch (e) {}
+    }
+    return out;
+  }
+  return (await r.text()).slice(0, maxBytes);
+}
+
 async function fetchRecipeURL(rawUrl) {
   let u;
   try { u = new URL(rawUrl); } catch (e) { throw new Error("Please enter a valid http:// or https:// link."); }
@@ -211,7 +238,11 @@ async function fetchRecipeURL(rawUrl) {
       break;
     }
     if (!r.ok) throw new Error(`That website blocked automatic reading (HTTP ${r.status}). Copy & paste the recipe text below instead!`);
-    const html = (await r.text()).slice(0, 500000);
+    const ct = String(r.headers && typeof r.headers.get === "function" ? (r.headers.get("content-type") || "") : "").toLowerCase();
+    if (ct && !/^(?:text\/|application\/(?:xhtml\+xml|xml|json))/i.test(ct)) {
+      throw new Error("That link isn't a readable web page. Copy & paste the recipe text below instead!");
+    }
+    const html = await readLimitedText(r, MAX_HTML_BYTES);
     const out = extractRecipeFromHTML(html);
     if (!out.text || out.text.length < 80) throw new Error("Couldn't find recipe text on that page. Copy & paste the recipe text below instead!");
     return out;
@@ -224,17 +255,34 @@ async function fetchRecipeURL(rawUrl) {
   }
 }
 
-async function callGemini(apiKey, payload, model = DEFAULT_MODEL) {
+async function fetchWithTimeout(url, opts, ms = AI_TIMEOUT_MS) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } catch (e) {
+    if (e && e.name === "AbortError") {
+      const err = new Error("AI took too long to respond. Please try again.");
+      err.status = 504;
+      throw err;
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callGemini(apiKey, payload, model = DEFAULT_MODEL, allowFallback = true) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const r = await fetch(endpoint, {
+  const r = await fetchWithTimeout(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
-    if (model === DEFAULT_MODEL && (r.status === 404 || /not found|not supported/i.test(data.error?.message || ""))) {
-      return callGemini(apiKey, payload, FALLBACK_MODEL);
+    if (allowFallback && model === DEFAULT_MODEL && (r.status === 404 || /not found|not supported/i.test(data.error?.message || ""))) {
+      return callGemini(apiKey, payload, FALLBACK_MODEL, false);
     }
     const msg = data.error?.message || `Gemini request failed (HTTP ${r.status})`;
     const err = new Error(msg);
@@ -244,6 +292,76 @@ async function callGemini(apiKey, payload, model = DEFAULT_MODEL) {
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
   if (!text) throw new Error("Gemini returned an empty response. Please try again.");
   return text;
+}
+
+async function callOpenAI(apiKey, { sys, messages, json, model }) {
+  const body = {
+    model: model || "gpt-4.1-mini",
+    messages: [
+      ...(sys ? [{ role: "system", content: sys }] : []),
+      ...messages.map((m) => ({ role: m.role === "assistant" || m.role === "model" ? "assistant" : "user", content: String(m.text || "").slice(0, 14000) }))
+    ],
+    max_completion_tokens: json ? 2500 : 900
+  };
+  if (json) body.response_format = { type: "json_object" };
+  const r = await fetchWithTimeout("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
+    body: JSON.stringify(body)
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = new Error(data.error?.message || `OpenAI request failed (HTTP ${r.status})`);
+    err.status = r.status;
+    throw err;
+  }
+  const text = data.choices?.[0]?.message?.content || "";
+  if (!text) throw new Error("OpenAI returned an empty response. Please try again.");
+  return text;
+}
+
+async function callAnthropic(apiKey, { sys, messages, json, model }) {
+  const body = {
+    model: model || "claude-sonnet-4-6",
+    max_tokens: json ? 2500 : 900,
+    ...(sys ? { system: sys } : {}),
+    messages: messages.map((m) => ({ role: m.role === "assistant" || m.role === "model" ? "assistant" : "user", content: String(m.text || "").slice(0, 14000) }))
+  };
+  const r = await fetchWithTimeout("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01"
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = new Error(data.error?.message || `Claude request failed (HTTP ${r.status})`);
+    err.status = r.status;
+    throw err;
+  }
+  const text = Array.isArray(data.content) ? data.content.filter((b) => b && b.type === "text").map((b) => b.text || "").join("") : "";
+  if (!text) throw new Error("Claude returned an empty response. Please try again.");
+  return text;
+}
+
+async function callProvider(provider, apiKey, model, opts) {
+  if (provider === "openai") return callOpenAI(apiKey, { ...opts, model });
+  if (provider === "anthropic") return callAnthropic(apiKey, { ...opts, model });
+  const contents = opts.messages.map((m) => ({
+    role: m.role === "assistant" || m.role === "model" ? "model" : "user",
+    parts: [{ text: String(m.text || "").slice(0, opts.json ? 16000 : 4000) }]
+  }));
+  const payload = {
+    ...(opts.sys ? { systemInstruction: { parts: [{ text: opts.sys }] } } : {}),
+    contents,
+    generationConfig: opts.json
+      ? { temperature: 0.25, maxOutputTokens: 2500, responseMimeType: "application/json" }
+      : { temperature: 0.4, maxOutputTokens: 900 }
+  };
+  return callGemini(apiKey, payload, model, model === DEFAULT_MODEL);
 }
 
 module.exports = async function handler(req, res) {
@@ -267,17 +385,23 @@ module.exports = async function handler(req, res) {
   try { body = await readBody(req); } catch (e) { return res.status(400).json({ error: "Invalid JSON body" }); }
   if (!body || typeof body !== "object") return res.status(400).json({ error: "Invalid JSON body" });
 
+  const provider = ["gemini", "openai", "anthropic"].includes(body.provider) ? body.provider : "gemini";
   const serverKey = (process.env.GEMINI_API_KEY || "").trim();
-  const userKey = String(req.headers["x-gemini-key"] || "").trim();
-  const apiKey = userKey || serverKey; // your own key first; the limit below covers every use of the shared one
+  const userKey = String(req.headers["x-ai-key"] || req.headers["x-gemini-key"] || "").trim();
+  const apiKey = userKey || (provider === "gemini" ? serverKey : ""); // your own key first; the limit below covers every use of the shared one
   if (!apiKey) {
-    return res.status(400).json({ error: "No Gemini API key configured yet. Add a free key in AI Settings.", needsKey: true });
+    return res.status(400).json({ error: "No AI API key configured yet. Add your key in AI Settings.", needsKey: true });
   }
 
-  if (serverKey && !userKey) {
+  // Only allow choosing a custom/paid model when bringing your own key; the shared server key stays on DEFAULT_MODEL.
+  const reqModel = typeof body.model === "string" ? body.model.trim() : "";
+  const defaultFor = provider === "openai" ? "gpt-4.1-mini" : provider === "anthropic" ? "claude-sonnet-4-6" : DEFAULT_MODEL;
+  const model = userKey && MODEL_RE.test(reqModel) ? reqModel : defaultFor;
+
+  if (provider === "gemini" && serverKey && !userKey) {
     const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
     if (!checkRate(ip)) {
-      return res.status(429).json({ error: "Too many AI requests right now. Please wait a few minutes or add your own free Gemini key in AI Settings." });
+      return res.status(429).json({ error: "Too many AI requests right now. Please wait a few minutes or add your own API key in AI Settings." });
     }
   }
 
@@ -302,16 +426,7 @@ module.exports = async function handler(req, res) {
       }
       const sys = safetyPrompt + ctxBlock + `\n\nSTYLE:\n- Be warm, concise, practical, and kitchen-ready.\n- Use short bullet points for swaps or steps.\n- Never suggest any active allergen from the user's profile. If the user asks about an unsafe ingredient, warn clearly and suggest a safe swap immediately.\n- Remind them to check labels on store-bought sauces/breads/broths when relevant.`;
 
-      const contents = messages.map((m) => ({
-        role: m.role === "assistant" || m.role === "model" ? "model" : "user",
-        parts: [{ text: String(m.text || "").slice(0, 4000) }]
-      }));
-
-      const text = await callGemini(apiKey, {
-        systemInstruction: { parts: [{ text: sys }] },
-        contents,
-        generationConfig: { temperature: 0.4, maxOutputTokens: 900 }
-      });
+      const text = await callProvider(provider, apiKey, model, { sys, messages, json: false });
       return res.status(200).json({ text });
     }
 
@@ -372,9 +487,10 @@ RULES FOR ings & steps:
 INPUT RECIPE:
 ${sourceText.slice(0, 14000)}`;
 
-      const raw = await callGemini(apiKey, {
-        contents: [{ role: "user", parts: [{ text: importPrompt }] }],
-        generationConfig: { temperature: 0.25, maxOutputTokens: 2500, responseMimeType: "application/json" }
+      const raw = await callProvider(provider, apiKey, model, {
+        sys: "",
+        messages: [{ role: "user", text: importPrompt }],
+        json: true
       });
 
       let recipe;

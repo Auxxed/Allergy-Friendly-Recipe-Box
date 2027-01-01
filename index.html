@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@700&family=Figtree:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<script>window.RB_FONTS={"art": "family=Gochi+Hand", "lavender": "family=Courgette", "chalk": "family=Cabin+Sketch:wght@700", "taptap": "family=Kaushan+Script", "spring": "family=Dancing+Script:wght@700", "summer": "family=Pacifico", "fall": "family=Fraunces:opsz,wght@9..144,600;9..144,700", "winter": "family=Mountains+of+Christmas:wght@700", "hotdog": "family=Lilita+One", "arcade": "family=Press+Start+2P", "comic": "family=Bangers", "lab": "family=IBM+Plex+Mono:wght@500;600;700", "kawaii": "family=Fredoka:wght@500;600;700&family=Mochiy+Pop+One", "pastel": "family=Fredoka:wght@500;600;700&family=Sniglet:wght@800"};window.rbFont=function(id){try{var f=window.RB_FONTS[id];if(!f||document.querySelector('link[data-font="'+id+'"]'))return;var l=document.createElement("link");l.rel="stylesheet";l.dataset.font=id;l.href="https://fonts.googleapis.com/css2?"+f+"&display=swap";document.head.appendChild(l);}catch(e){}};</script>
-<script>try{var m=JSON.parse(localStorage.getItem("recipebox.me")||"{}"),mig=localStorage.getItem("recipebox.editorial_v1"),lk=mig?(m&&m.look):"editorial";if(!lk||lk==="editorial"){document.documentElement.setAttribute("data-look","editorial");}else if(/^(art|feather|lavender|chalk|taptap|spring|summer|fall|winter|hotdog|arcade|comic|lab|kawaii|pastel)$/.test(lk)){document.documentElement.setAttribute("data-look",lk);window.rbFont(lk);}if(m&&(m.theme==="light"||m.theme==="dark")){document.documentElement.setAttribute("data-theme",m.theme);}}catch(e){document.documentElement.setAttribute("data-look","editorial");}</script>
+<script>window.RB_FONTS={"nordic": "family=DM+Sans:opsz,wght@9..40,500;9..40,700", "bistro": "family=Playfair+Display:ital,wght@0,600;0,700;1,500", "tactile": "family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800", "art": "family=Gochi+Hand", "lavender": "family=Courgette", "chalk": "family=Cabin+Sketch:wght@700", "taptap": "family=Kaushan+Script", "spring": "family=Dancing+Script:wght@700", "summer": "family=Pacifico", "fall": "family=Fraunces:opsz,wght@9..144,600;9..144,700", "winter": "family=Mountains+of+Christmas:wght@700", "hotdog": "family=Lilita+One", "arcade": "family=Press+Start+2P", "comic": "family=Bangers", "lab": "family=IBM+Plex+Mono:wght@500;600;700", "kawaii": "family=Fredoka:wght@500;600;700&family=Mochiy+Pop+One", "pastel": "family=Fredoka:wght@500;600;700&family=Sniglet:wght@800"};window.rbFont=function(id){try{var f=window.RB_FONTS[id];if(!f||document.querySelector('link[data-font="'+id+'"]'))return;var l=document.createElement("link");l.rel="stylesheet";l.dataset.font=id;l.href="https://fonts.googleapis.com/css2?"+f+"&display=swap";document.head.appendChild(l);}catch(e){}};window.rbFontPreviews=function(){try{if(document.querySelector('link[data-font="__previews"]'))return;var seen={},parts=[];Object.values(window.RB_FONTS).forEach(function(v){v.split("&").forEach(function(p){if(!seen[p]){seen[p]=1;parts.push(p);}});});var l=document.createElement("link");l.rel="stylesheet";l.dataset.font="__previews";l.href="https://fonts.googleapis.com/css2?"+parts.join("&")+"&text=Aa&display=swap";document.head.appendChild(l);}catch(e){}};</script>
+<script>try{var m=JSON.parse(localStorage.getItem("recipebox.me")||"{}"),mig=localStorage.getItem("recipebox.editorial_v1"),lk=mig?(m&&m.look):"editorial";if(!lk||lk==="editorial"){document.documentElement.setAttribute("data-look","editorial");}else if(/^(nordic|bistro|tactile|art|feather|lavender|chalk|taptap|spring|summer|fall|winter|hotdog|arcade|comic|lab|kawaii|pastel)$/.test(lk)){document.documentElement.setAttribute("data-look",lk);window.rbFont(lk);}if(m&&(m.theme==="light"||m.theme==="dark")){document.documentElement.setAttribute("data-theme",m.theme);}}catch(e){document.documentElement.setAttribute("data-look","editorial");}</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -486,10 +486,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button class="toast-act" id="toast-act" hidden></button></div>
 <button class="totop" id="totop" hidden><span aria-hidden="true">↑</span> Back to top</button>
 <div class="sheet-bg" id="uu-bg" hidden></div>
-<section class="sheet" id="usedup" role="dialog" aria-modal="true" aria-labelledby="uu-title" hidden>
-  <h2 id="uu-title">Use anything up?</h2>
+<section class="sheet" id="usedup" role="dialog" aria-modal="true" aria-labelledby="uu-title" tabindex="-1" hidden>
+  <h2 id="uu-title">Used anything up?</h2>
   <p class="footnote" id="uu-sub"></p>
-  <div class="pchips" id="uu-chips"></div>
+  <div id="uu-chips"></div>
+  <label class="g-check uu-rebuy"><input type="checkbox" id="uu-rebuy">Also add used-up items to the shopping list</label>
   <div class="actions"><button class="act primary" id="uu-done">Done</button><button class="act" id="uu-skip">Nothing ran out</button></div>
 </section>
 <div class="sheet-bg" id="mp-bg" hidden></div>
@@ -506,16 +507,27 @@
     <h2 id="ai-title">Kitchen AI</h2>
     <div class="ai-head-acts">
       <button class="linkbtn" id="ai-clear" type="button" hidden>Clear</button>
-      <button class="mini" id="ai-key-toggle" type="button" aria-label="Gemini API key settings" title="Gemini API key settings">⚙️</button>
+      <button class="mini" id="ai-key-toggle" type="button" aria-label="AI model and API key settings" title="AI model &amp; API key settings">⚙️</button>
       <button class="mini" id="ai-close" type="button" aria-label="Close">✕</button>
     </div>
   </div>
   <p class="footnote" id="ai-sub"></p>
   <div class="ai-key-box" id="ai-key-box" hidden>
     <p class="ai-key-status"></p>
-    <p class="footnote">Get a free Gemini key in 30 seconds at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Saved only on this device (never included in backups).</p>
+    <div class="ai-cfg-grid">
+      <select class="search" id="ai-prov" aria-label="AI provider">
+        <option value="gemini">Gemini (Google AI)</option>
+        <option value="openai">OpenAI (ChatGPT API)</option>
+        <option value="anthropic">Claude (Anthropic API)</option>
+        <option value="custom">Custom (OpenAI-compatible)</option>
+      </select>
+      <select class="search" id="ai-model" aria-label="AI model"></select>
+    </div>
+    <input class="search ai-cfg-in" id="ai-model-custom" type="text" placeholder="Model ID (e.g. gemini-2.5-pro, gpt-5, claude-opus-4-6)" aria-label="Custom model ID" autocomplete="off" hidden>
+    <input class="search ai-cfg-in" id="ai-base-url" type="url" placeholder="Base URL (e.g. https://openrouter.ai/api/v1)" aria-label="Custom API base URL" autocomplete="off" hidden>
+    <p class="footnote" id="ai-key-hint">Get a free or paid Gemini API key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Saved only on this device (never in backups).</p>
     <div class="ai-key-row">
-      <input class="search" id="ai-key-in" type="password" placeholder="Paste Gemini API key (AIza…)" aria-label="Gemini API key" autocomplete="off">
+      <input class="search" id="ai-key-in" type="password" placeholder="Paste Gemini API key (AIza…)" aria-label="API key" autocomplete="off">
       <button class="act primary" id="ai-key-save" type="button">Save</button>
       <button class="act" id="ai-key-clr" type="button" hidden>Clear</button>
     </div>
@@ -532,12 +544,12 @@
   <div class="mp-head"><h2 id="add-sheet-title">Add a recipe</h2><button class="mini" id="add-close" type="button" aria-label="Close">✕</button></div>
   <div class="add-scroll">
     <div class="add-import" id="add-import-wrap">
-      <h3>✨ Import &amp; auto-adapt with Gemini</h3>
-      <p class="footnote">Paste any online recipe link or copy-pasted recipe. Gemini automatically swaps out every allergen in your active profile and rewrites the steps to match.</p>
+      <h3>✨ Import &amp; auto-adapt with AI</h3>
+      <p class="footnote">Paste any online recipe link or copy-pasted recipe. Kitchen AI automatically swaps out every allergen in your active profile and rewrites the steps to match.</p>
       <input class="search" id="add-url" type="url" placeholder="https://… recipe link (optional)" aria-label="Recipe link">
       <textarea class="mynote" id="add-raw" rows="3" placeholder="Or paste recipe text here…" aria-label="Paste recipe text"></textarea>
       <div class="add-import-row">
-        <button class="act primary" id="add-import-btn" type="button">✨ Adapt safely with Gemini</button>
+        <button class="act primary" id="add-import-btn" type="button">✨ Adapt safely with AI</button>
       </div>
       <p class="footnote" id="add-import-msg" role="status" hidden></p>
     </div>

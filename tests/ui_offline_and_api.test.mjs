@@ -132,3 +132,91 @@ test("problems come back in plain words", async () => {
   assert.equal((await call("null")).code, 400);
   assert.equal((await call("{oops")).code, 400);
 });
+
+test("URL import rejects binary pages and caps streamed HTML size", async () => {
+  delete require.cache[file];
+  const handler = require(file);
+  const was = { fetch: globalThis.fetch, lookup: dns.lookup, key: process.env.GEMINI_API_KEY };
+  process.env.GEMINI_API_KEY = "SHARED";
+  dns.lookup = async () => [{ address: "93.184.216.34", family: 4 }];
+  let canceled = false;
+  globalThis.fetch = async (url) => {
+    if (/pdf\.example/.test(url)) return { ok: true, status: 200, headers: { get: (h) => h.toLowerCase() === "content-type" ? "application/pdf" : null }, text: async () => "%PDF-1.4" };
+    if (/huge\.example/.test(url)) {
+      let n = 0;
+      const chunk = new TextEncoder().encode("<p>" + "chicken soup ".repeat(8000) + "</p>");
+      return {
+        ok: true, status: 200,
+        headers: { get: (h) => h.toLowerCase() === "content-type" ? "text/html; charset=utf-8" : null },
+        body: {
+          getReader: () => ({
+            read: async () => (n++ < 20 ? { done: false, value: chunk } : { done: true }),
+            cancel: async () => { canceled = true; },
+            releaseLock() {}
+          })
+        }
+      };
+    }
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ candidates: [{ content: { parts: [{ text: JSON.stringify({ title: "Soup", ings: [], steps: [] }) }] } }] }) };
+  };
+  const invoke = async (body) => {
+    const out = { code: 0, body: null };
+    const res = { setHeader() {}, status(c) { out.code = c; return this; }, json(b) { out.body = b; return this; } };
+    await handler({ method: "POST", headers: { host: "box.test", "x-forwarded-for": "5.6.7.8" }, body }, res);
+    return out;
+  };
+  try {
+    const pdf = await invoke({ action: "import", url: "https://pdf.example/menu.pdf" });
+    assert.equal(pdf.code, 422);
+    assert.match(pdf.body.error, /isn't a readable web page/);
+    const huge = await invoke({ action: "import", url: "https://huge.example/giant" });
+    assert.equal(huge.code, 200);
+    assert.equal(canceled, true, "stream stopped at 500KB limit");
+  } finally {
+    globalThis.fetch = was.fetch; dns.lookup = was.lookup;
+    if (was.key === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = was.key;
+  }
+});
+
+test("own AI key selects custom Gemini, OpenAI, or Claude models while shared key stays locked", async () => {
+  delete require.cache[file];
+  const handler = require(file);
+  const was = { fetch: globalThis.fetch, key: process.env.GEMINI_API_KEY };
+  process.env.GEMINI_API_KEY = "SHARED";
+  const calls = [];
+  globalThis.fetch = async (url, opts) => {
+    calls.push({ url: String(url), headers: opts.headers, body: JSON.parse(opts.body) });
+    if (/openai\.com/.test(url)) return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "openai ok" } }] }) };
+    if (/anthropic\.com/.test(url)) return { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: "claude ok" }] }) };
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: "gemini ok" }] } }] }) };
+  };
+  const invoke = async (body, headers = {}) => {
+    const out = { code: 0, body: null };
+    const res = { setHeader() {}, status(c) { out.code = c; return this; }, json(b) { out.body = b; return this; } };
+    await handler({ method: "POST", headers: { host: "box.test", "x-forwarded-for": "9.9.9.9", ...headers }, body }, res);
+    return out;
+  };
+  try {
+    // Shared key ignores requested Pro model
+    await invoke({ ...chat, provider: "gemini", model: "gemini-2.5-pro" });
+    assert.match(calls[0].url, /gemini-2\.5-flash/);
+    // Personal Gemini key uses requested Pro model
+    await invoke({ ...chat, provider: "gemini", model: "gemini-2.5-pro" }, { "x-ai-key": "MY_GEM" });
+    assert.match(calls[1].url, /gemini-2\.5-pro/);
+    // OpenAI key routes to OpenAI with requested model
+    const oa = await invoke({ ...chat, provider: "openai", model: "gpt-4.1" }, { "x-ai-key": "sk-test" });
+    assert.equal(oa.body.text, "openai ok");
+    assert.equal(calls[2].body.model, "gpt-4.1");
+    // Claude key routes to Anthropic with requested model
+    const cl = await invoke({ ...chat, provider: "anthropic", model: "claude-opus-4-6" }, { "x-ai-key": "sk-ant-test" });
+    assert.equal(cl.body.text, "claude ok");
+    assert.equal(calls[3].body.model, "claude-opus-4-6");
+    // OpenAI/Claude without a user key never fall back to shared Gemini key
+    const noKey = await invoke({ ...chat, provider: "anthropic", model: "claude-sonnet-4-6" });
+    assert.equal(noKey.code, 400);
+    assert.equal(noKey.body.needsKey, true);
+  } finally {
+    globalThis.fetch = was.fetch;
+    if (was.key === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = was.key;
+  }
+});

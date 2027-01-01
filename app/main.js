@@ -46,6 +46,11 @@ function closeSheets(){ for(let i=0,s;i<6&&(s=openSheet());i++) SHEETS[s.id](); 
 let sheetOn=null, sheetRet=null; // the open sheet, and what had focus before it
 function syncSheet(){
   const s=openSheet(), was=sheetOn, at=document.activeElement; sheetOn=s;
+  const bg=document.querySelector(".wrap"), tb=document.getElementById("tbar");
+  for(const el of [bg,tb]) if(el){
+    if(s){ el.setAttribute("aria-hidden","true"); el.inert=true; }
+    else { el.removeAttribute("aria-hidden"); el.inert=false; }
+  }
   try{
     if(s&&!nav.sheet){ nav.sheet=true; history.pushState({...navHere(),n:nav.n,sheet:1},""); }
     else if(!s&&nav.sheet){ nav.sheet=false; nav.skipPop++; history.back(); }
@@ -390,6 +395,16 @@ document.addEventListener("click",e=>{
     startHave(); addHave(k); save(); badge(); rerenderHave();
     const nl=kept&&uid&&document.getElementById(uid), inp=nl&&nl.children[idx]&&nl.children[idx].querySelector("input"); if(inp) try{ inp.focus({preventScroll:true}); }catch(err){}
     toast(`Marked ${nice(k)} as at home`,"Undo",()=>{ have=prev; haveAt=prevAt; haveInit=was; save(); badge(); rerenderHave(); }); }
+  else if(b.dataset.pbuy!==undefined){
+    const k=b.dataset.pbuy, txt=cap(nice(k)), target=stNorm(nice(k)), gone=extras.filter(x=>stNorm(x.txt)===target||extraKey(x)===k);
+    if(gone.length){
+      extras=extras.filter(x=>!gone.includes(x)); for(const x of gone) delete got["x:"+x.id];
+      save(); badge(); renderPantryResults(); toast(`Removed ${nice(k)} from shopping list`);
+    } else {
+      extras.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),txt});
+      save(); badge(); renderPantryResults(); toast(`Added ${nice(k)} to shopping list`,"View list",()=>show("list"));
+    }
+  }
   else if(b.dataset.buyone!==undefined){
     const k=b.dataset.buyone, txt=cap(nice(k));
     if(cur&&inPlan(cur.id)){ toast(`${txt} is already on the list with this recipe`,"View list",()=>show("list")); }
@@ -405,7 +420,7 @@ document.addEventListener("click",e=>{
     }
   }
   else if(b.dataset.scale!==undefined){
-    if(cur){ serv=Math.max(1,Math.min(maxServ(cur),+b.dataset.scale||cur.base)); servs[cur.id]=serv; delete panPick[cur.id]; cooked(); renderDetail(); }
+    if(cur) setServ(Math.max(1,Math.min(maxServ(cur),+b.dataset.scale||cur.base)));
   }
   else if(b.id==="d-unit"){
     me={...me,unit:me.unit==="metric"?"us":"metric"}; saveMe();
@@ -432,7 +447,7 @@ document.addEventListener("click",e=>{
       const id=k.slice(2), x=customFresh.find(c=>c.id===id);
       if(x){ const prevC=clone(customFresh); customFresh=customFresh.filter(c=>c.id!==id); save(); badge(); renderPantryZones(); renderUrgentBanner(); renderFreshness(); toast(`Removed ${x.name}`,"Undo",()=>{ customFresh=prevC; save(); badge(); if(view==="pantry"){ renderPantryZones(); renderUrgentBanner(); renderFreshness(); } }); }
     } else if(have.has(k)){ const prev=new Set(have), prevAt=clone(haveAt); dropHave(k); save(); badge(); renderPantry(); toast(`Removed ${nice(k)} from pantry`,"Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); if(view==="pantry") renderPantry(); }); } }
-  else if(b.id==="p-basics"){ const prev=new Set(have), prevAt=clone(haveAt), add=BASICS.filter(k=>!have.has(k)); BASICS.forEach(k=>addHave(k)); save(); badge(); renderPantry();
+  else if(b.id==="p-basics"){ const prev=new Set(have), prevAt=clone(haveAt), bp=basicsForProfile(), add=bp.filter(k=>!have.has(k)); bp.forEach(k=>addHave(k)); save(); badge(); renderPantry();
     if(add.length) toast(`Ticked ${add.length} ${add.length>1?"basics":"basic"}`,"Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); if(view==="pantry") renderPantry(); });
     else toast("All the basics are already ticked"); }
   else if(b.id==="p-clear"){ if(!have.size) return; const prev=new Set(have), prevAt=clone(haveAt); have.clear(); haveAt={}; pFocus=""; if(pZone==="__have") pZone="all"; save(); badge(); renderPantry(); toast("Cleared everything you ticked","Undo",()=>{ have=prev; haveAt=prevAt; save(); badge(); if(view==="pantry") renderPantry(); }); }
@@ -501,7 +516,7 @@ document.addEventListener("click",e=>{
     toast("Photo removed","Undo",()=>{ photos[id]=prev; if(!savePhotos()) delete photos[id]; if(view==="detail"&&cur&&cur.id===id) renderDetail(); }); }
   else if(b.dataset.restore){ setHidden(b.dataset.restore,false); renderList(); }
   else if(b.dataset.dtab){ setDTab(b.dataset.dtab,true); }
-  else if(b.id==="d-more"){ const m=document.getElementById("d-menu"), o=m.hidden; m.hidden=!o; b.setAttribute("aria-expanded",String(o)); if(o) m.querySelector("button").focus(); }
+  else if(b.id==="d-more"){ const m=document.getElementById("d-menu"), o=m.hidden; m.hidden=!o; b.setAttribute("aria-expanded",String(o)); if(o){ const f=m.querySelector("select, button:not([hidden])"); if(f) f.focus(); } }
   else if(b.id==="d-photo-pick"){ document.getElementById("d-menu").hidden=true; const m=document.getElementById("d-more"); m.setAttribute("aria-expanded","false"); m.focus(); document.getElementById("d-photo-in").click(); }
   else if(b.id==="d-hide"){
     document.getElementById("d-menu").hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false");
@@ -755,7 +770,7 @@ function renderLooks(){
 }
 function showLooks(open){
   const p=document.getElementById("looks"), b=document.getElementById("look-open");
-  if(open){ if(window.rbFont) LOOKS.forEach(l=>window.rbFont(l.id)); renderLooks(); }
+  if(open){ if(window.rbFontPreviews) window.rbFontPreviews(); renderLooks(); }
   p.hidden=!open; b.setAttribute("aria-expanded",String(open));
   if(open) p.scrollIntoView({block:"nearest",behavior:calm()?"auto":"smooth"});
 }

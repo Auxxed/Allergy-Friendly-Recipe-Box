@@ -73,3 +73,26 @@ test("only our own recipes are shared as allergy-friendly", () => {
   assert.match(text(false), /Allergy-friendly recipe/);
   assert.doesNotMatch(text(true), /Allergy-friendly recipe/);
 });
+
+test("switching to metric refreshes meal-prep temperatures on an already-open recipe", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const scripts = [...html.matchAll(/<script src="((?:data|app)\/[^"]+\.js)"/g)].map(m => m[1]);
+  const stub = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => "" : stub), apply: () => stub, construct: () => stub });
+  const els = {};
+  const el = () => new Proxy({ hidden: true, value: "", textContent: "", innerHTML: "", dataset: {}, classList: { toggle() {} } }, { get: (o, k) => (k in o ? o[k] : stub) });
+  const ctx = vm.createContext({
+    console, Math, Date, Number, String, Array, Object, Set, Map, RegExp, JSON, Intl, URL, Proxy,
+    document: new Proxy({ getElementById: id => (els[id] ??= el()), querySelectorAll: () => [], addEventListener() {} }, { get: (o, k) => (k in o ? o[k] : stub) }),
+    navigator: stub, location: stub, history: stub, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    setTimeout: () => 0, clearTimeout() {}, addEventListener() {},
+  });
+  ctx.window = ctx;
+  for (const f of scripts.filter(f => f !== "app/main.js")) vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
+  vm.runInContext(`cur=RECIPES.find(r=>r.id==="lasagna"); serv=cur.base; me.unit="us"; renderDetail();`, ctx);
+  assert.match(els["d-prep"].innerHTML, /165°F/);
+  els["d-mynote"].value = "extra basil";
+  vm.runInContext(`me.unit="metric"; renderDetail();`, ctx);
+  assert.match(els["d-prep"].innerHTML, /74°C/);
+  assert.equal(els["d-mynote"].value, "extra basil");
+});

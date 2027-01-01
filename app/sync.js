@@ -105,7 +105,7 @@ function keepOn(write){
 }
 /* open in two tabs: take in what the other one saved, so the next save here doesn't put the old lists, notes and allergies back */
 const otherSaved=new Set(); let otherT=0;
-addEventListener("storage",e=>{ if(![STORE,RSTORE,PSTORE,MSTORE,"recipebox.custom","recipebox.hp"].includes(e.key)) return;
+addEventListener("storage",e=>{ if(![STORE,RSTORE,PSTORE,MSTORE,"recipebox.custom","recipebox.hp","recipebox.opts","recipebox.tools"].includes(e.key)) return;
   otherSaved.add(e.key); clearTimeout(otherT); otherT=setTimeout(takeOther,60); });
 function takeOther(){
   const ks=new Set(otherSaved); otherSaved.clear();
@@ -115,10 +115,21 @@ function takeOther(){
       for(const r of RECIPES.filter(r=>r.custom&&!customRecipes.some(c=>c.id===r.id))){ RECIPES.splice(RECIPES.indexOf(r),1); delete NEEDS[r.id]; delete ALL_KEYS[r.id]; }
       if(cur&&cur.custom){ cur=RECIPES.find(r=>r.id===cur.id)||null; if(!cur&&(view==="detail"||view==="cook")) show("recipes"); }
     }
-    if(ks.has(STORE)||ks.has(RSTORE)) applySaved({...JSON.parse(localStorage.getItem(STORE)||"{}"),ratings:JSON.parse(localStorage.getItem(RSTORE)||"{}")});
+    if(ks.has(STORE)||ks.has(RSTORE)){
+      const s=JSON.parse(localStorage.getItem(STORE)||"{}");
+      applySaved({...s,ratings:JSON.parse(localStorage.getItem(RSTORE)||"{}")});
+      servs={}; panPick={};
+      if(s.cookAt&&Date.now()-s.cookAt<12*HOUR){
+        if(isObj(s.servs)) for(const k in s.servs) if(okId(k)&&s.servs[k]>=1) servs[k]=Math.round(s.servs[k]);
+        if(isObj(s.panPick)) for(const k in s.panPick) if(okId(k)&&typeof s.panPick[k]==="string") panPick[k]=s.panPick[k];
+      }
+      if(cur) serv=servs[cur.id]?Math.min(maxServ(cur),servs[cur.id]):cur.base;
+    }
     if(ks.has(MSTORE)) loadMe();
     if(ks.has(PSTORE)){ photos={}; loadPhotos(); }
     if(ks.has("recipebox.hp")) hpLoad();
+    if(ks.has("recipebox.opts")&&typeof loadOpts==="function") loadOpts();
+    if(ks.has("recipebox.tools")&&typeof loadTools==="function") loadTools();
   }catch(e){ return; }
   redraw(); badge();
 }
@@ -126,7 +137,7 @@ function takeOther(){
 function redraw(){
   const a=document.activeElement, s=[...document.querySelectorAll(".sheet")].some(x=>!x.hidden);
   if(s||goalEdit||view==="cook"||(a&&a.matches&&a.matches("input:not([type=checkbox]),textarea,select"))) return false;
-  const draw={recipes:renderList,list:renderShop,pantry:renderPantry,plan:renderWeek,holiday:renderHP,detail:renderDetail,checklist:renderChecklist,guide:renderGuide,staples:renderStaples}[view];
+  const draw={recipes:renderList,list:renderShop,pantry:renderPantry,plan:renderWeek,holiday:renderHP,detail:renderDetail,checklist:renderChecklist,guide:renderGuide,staples:renderStaples,tools:renderTools}[view];
   if(draw&&(view!=="detail"||cur)) keepPlace(draw);
   return true;
 }

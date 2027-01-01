@@ -82,3 +82,65 @@ test("Chef Tools never shows a swap with something the person avoids", () => {
   for (const ids of [["eggs"], ["dairy"], ["gluten"]]) for (const [, text] of shown(ids)) if (/crumbs/.test(text)) assert.match(text, /egg-free, sesame-free (bread)?crumbs/);
   assert.ok(shown(["dairy", "gluten"]).every(([, text]) => !/None of our swaps/.test(text)));
 });
+
+test("open modal sheets isolate the background and #usedup is focusable", () => {
+  assert.match(html, /id="usedup"[^>]*tabindex="-1"/);
+  const app = bootApp();
+  const res = JSON.parse(app.run(`(()=>{
+    const wrap = { attrs: {}, inert: false, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } };
+    const tbar = document.getElementById("tbar");
+    tbar.attrs = {}; tbar.setAttribute = function(k, v) { this.attrs[k] = v; }; tbar.removeAttribute = function(k) { delete this.attrs[k]; };
+    document.querySelector = s => s === ".wrap" ? wrap : null;
+    document.getElementById("cheat-sheet").hidden = false;
+    syncSheet();
+    const openState = { wrapHidden: wrap.attrs["aria-hidden"], wrapInert: wrap.inert, tbarInert: tbar.inert };
+    document.getElementById("cheat-sheet").hidden = true;
+    syncSheet();
+    const closedState = { wrapHidden: wrap.attrs["aria-hidden"] || null, wrapInert: wrap.inert, tbarInert: tbar.inert };
+    return JSON.stringify({ openState, closedState });
+  })()`));
+  assert.deepEqual(res.openState, { wrapHidden: "true", wrapInert: true, tbarInert: true });
+  assert.deepEqual(res.closedState, { wrapHidden: null, wrapInert: false, tbarInert: false });
+});
+
+test("opening Looks batches font previews into one call and 1x scale clears servs cleanly", () => {
+  const app = bootApp();
+  const res = JSON.parse(app.run(`(()=>{
+    let fullCalls = 0, previewCalls = 0;
+    window.rbFont = () => { fullCalls++; };
+    window.rbFontPreviews = () => { previewCalls++; };
+    showLooks(true);
+    open("lasagna");
+    cookAt = 0;
+    setServ(cur.base * 2);
+    const doubled = servs.lasagna;
+    setServ(cur.base);
+    return JSON.stringify({ fullCalls, previewCalls, doubled, reset: servs.lasagna || null, cookAt });
+  })()`));
+  assert.deepEqual(res, { fullCalls: 0, previewCalls: 1, doubled: 16, reset: null, cookAt: 0 });
+});
+
+test("AI keys and model settings stay outside recipebox.* backups", () => {
+  const store = {};
+  const app = bootApp({ stored: store });
+  const keys = JSON.parse(app.run(`(()=>{
+    saveAICfg({ provider: "anthropic", model: "claude-opus-4-6", keys: { anthropic: "sk-ant-secret" } });
+    return JSON.stringify({ cfg: getAICfg(), inBackup: [AICFG_STORE, GKEY_STORE].some(k => k.startsWith("recipebox.")) });
+  })()`));
+  assert.equal(keys.cfg.provider, "anthropic");
+  assert.equal(keys.cfg.model, "claude-opus-4-6");
+  assert.equal(keys.cfg.keys.anthropic, "sk-ant-secret");
+  assert.equal(keys.inBackup, false);
+});
+
+test("all four signature aesthetics switch cleanly and match pre-paint boot", () => {
+  const app = bootApp();
+  for (const id of ["editorial", "nordic", "bistro", "tactile"]) {
+    const out = JSON.parse(app.run(`(()=>{
+      setMe({ look: ${JSON.stringify(id)}, theme: "dark" });
+      return JSON.stringify({ look: me.look, inLooks: LOOKS.some(l => l.id === ${JSON.stringify(id)} && l.group === "Signature") });
+    })()`));
+    assert.deepEqual(out, { look: id, inLooks: true }, id);
+    if (id !== "editorial") assert.ok(html.includes(id), `${id} in index.html pre-paint script`);
+  }
+});

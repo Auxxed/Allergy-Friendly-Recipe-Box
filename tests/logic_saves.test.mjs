@@ -47,3 +47,21 @@ test("what another tab saved is taken in before this tab saves again", () => {
   const s = JSON.parse(store["recipebox.v1"]);
   assert.deepEqual([s.fav, s.notes.lasagna, JSON.parse(store["recipebox.me"]).allergy.on], [["my-x-1"], "new", ["dairy"]]);
 });
+
+test("multi-tab sync also picks up options, tools, and serving picks", () => {
+  const { run, store, toasts } = loadApp({ now });
+  run("load(); loadMe(); document={hidden:false,activeElement:null,querySelectorAll:()=>[],getElementById:()=>null}; redraw=()=>true; badge=()=>{};");
+  const optRec = run("RECIPES.find(r=>optGroupsOf(r).length).id");
+  const secondOpt = run(`optGroupsOf(RECIPES.find(r=>r.id===${JSON.stringify(optRec)}))[0].opts[1].id`);
+  store["recipebox.opts"] = JSON.stringify({ [optRec]: secondOpt });
+  store["recipebox.tools"] = JSON.stringify(["skillet", "airfryer"]);
+  store["recipebox.v1"] = JSON.stringify({ cookAt: new Date(now).getTime(), servs: { lasagna: 12 }, panPick: { "banana-bread": "9×6" } });
+  run(`["recipebox.opts","recipebox.tools","recipebox.v1"].forEach(k=>otherSaved.add(k)); takeOther();`);
+  assert.equal(run(`optPick[${JSON.stringify(optRec)}]`), secondOpt);
+  assert.deepEqual(run("[...toolHave].sort()"), ["airfryer", "skillet"]);
+  assert.equal(run("servs.lasagna"), 12);
+  assert.equal(run('panPick["banana-bread"]'), "9×6");
+  // saveOpts and saveTools report storage-full errors through keepOn
+  run(`setTimeout=f=>f(); localStorage.setItem=()=>{ throw new Error("QuotaExceededError"); }; saveOpts(); saveTools();`);
+  assert.equal(toasts.length, 1);
+});
