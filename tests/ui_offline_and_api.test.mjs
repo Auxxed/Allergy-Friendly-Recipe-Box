@@ -200,17 +200,21 @@ test("own AI key selects custom Gemini, OpenAI, or Claude models while shared ke
     // Shared key ignores requested Pro model
     await invoke({ ...chat, provider: "gemini", model: "gemini-2.5-pro" });
     assert.match(calls[0].url, /gemini-2\.5-flash/);
-    // Personal Gemini key uses requested Pro model
-    await invoke({ ...chat, provider: "gemini", model: "gemini-2.5-pro" }, { "x-ai-key": "MY_GEM" });
-    assert.match(calls[1].url, /gemini-2\.5-pro/);
+    // Personal Gemini key uses requested Pro / Neon / Helium model
+    await invoke({ ...chat, provider: "gemini", model: "gemini-4-neon" }, { "x-ai-key": "MY_GEM" });
+    assert.match(calls[1].url, /gemini-4-neon/);
+    await invoke({ ...chat, provider: "gemini", model: "gemini-helium" }, { "x-ai-key": "MY_GEM" });
+    assert.match(calls[2].url, /gemini-helium/);
+    await invoke({ ...chat, provider: "gemini", model: "gemini-4-hydrogen" }, { "x-ai-key": "MY_GEM" });
+    assert.match(calls[3].url, /gemini-4-hydrogen/);
     // OpenAI key routes to OpenAI with requested model
     const oa = await invoke({ ...chat, provider: "openai", model: "gpt-4.1" }, { "x-ai-key": "sk-test" });
     assert.equal(oa.body.text, "openai ok");
-    assert.equal(calls[2].body.model, "gpt-4.1");
+    assert.equal(calls[4].body.model, "gpt-4.1");
     // Claude key routes to Anthropic with requested model
     const cl = await invoke({ ...chat, provider: "anthropic", model: "claude-opus-4-6" }, { "x-ai-key": "sk-ant-test" });
     assert.equal(cl.body.text, "claude ok");
-    assert.equal(calls[3].body.model, "claude-opus-4-6");
+    assert.equal(calls[5].body.model, "claude-opus-4-6");
     // OpenAI/Claude without a user key never fall back to shared Gemini key
     const noKey = await invoke({ ...chat, provider: "anthropic", model: "claude-sonnet-4-6" });
     assert.equal(noKey.code, 400);

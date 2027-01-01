@@ -4,6 +4,16 @@
    and every version stays readable from the version badge and Updates card on Home. */
 const UPDATES = [
   {
+    v: "1.15.2",
+    date: "Jan 1, 2027",
+    title: "1-tap Gemini Helium, Hydrogen & Neon setup",
+    items: [
+      "Pick Gemini Helium, Hydrogen, Neon, or Carbon with one tap inside Kitchen AI settings.",
+      "Pasting your Gemini API key now verifies it automatically and loads every live Gemini model your key can use.",
+      "Added a direct Get Gemini key button right inside AI settings."
+    ]
+  },
+  {
     v: "1.15.1",
     date: "Jan 1, 2027",
     title: "What's new popup, switchable aesthetics & smarter pantry",

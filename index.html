@@ -28,7 +28,7 @@
       <h1>Our Recipe Box</h1>
       <div class="intro-sub">
         <p class="tagline">All the flavor. None of the worry.</p>
-        <button class="ver-pill" id="home-ver" type="button" data-updates="all" aria-label="See app updates">v1.15.1</button>
+        <button class="ver-pill" id="home-ver" type="button" data-updates="all" aria-label="See app updates">v1.15.2</button>
       </div>
       <div class="top-actions">
         <button class="lookbtn" id="theme-quick" aria-label="Switch color mode"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
@@ -99,7 +99,7 @@
         <p class="footnote" id="lite-note" hidden>🪶 Lighter picks are meals of about 550 calories or less with at least 20 g of protein, breakfasts of 400 or less with at least 15 g, and sides of 150 or less. Fried food, treats, drinks and sauces never count. To compare those, sort by Fewest calories.</p>
       </div>
       <div class="list" id="list"></div>
-      <button class="cando" id="updates-card" type="button" data-updates="all"><span class="cando-ico" aria-hidden="true">✨</span><span><b id="updates-card-ttl">What's new · v1.15.1</b><span>See every update and recent change in the recipe box</span></span></button>
+      <button class="cando" id="updates-card" type="button" data-updates="all"><span class="cando-ico" aria-hidden="true">✨</span><span><b id="updates-card-ttl">What's new · v1.15.2</b><span>See every update and recent change in the recipe box</span></span></button>
       <div class="prepbox view" id="backup"><h3>💾 Keep your saves safe</h3><p class="footnote">Favorites, lists, notes, photos and your pantry are saved on this device. Back them up now and then, or restore a backup on another phone.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="act primary" id="bk-save">Back up</button><button class="act" id="bk-load">Restore</button></div><p class="footnote" id="bk-msg" role="status" hidden></p><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
     </div>
   </div>
@@ -517,7 +517,16 @@
   </div>
   <p class="footnote" id="ai-sub"></p>
   <div class="ai-key-box" id="ai-key-box" hidden>
-    <p class="ai-key-status"></p>
+    <div class="ai-key-top">
+      <p class="ai-key-status"></p>
+      <a class="ai-get-link" id="ai-get-key" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get Gemini key ↗</a>
+    </div>
+    <div class="pchips ai-quick" id="ai-quick" role="group" aria-label="Quick pick Gemini model"></div>
+    <div class="ai-key-row">
+      <input class="search" id="ai-key-in" type="password" placeholder="Paste your Gemini key (AIza…)" aria-label="API key" autocomplete="off">
+      <button class="act primary" id="ai-key-save" type="button">Save</button>
+      <button class="act" id="ai-key-clr" type="button" hidden>Clear</button>
+    </div>
     <div class="ai-cfg-grid">
       <select class="search" id="ai-prov" aria-label="AI provider">
         <option value="gemini">Gemini (Google AI)</option>
@@ -527,14 +536,9 @@
       </select>
       <select class="search" id="ai-model" aria-label="AI model"></select>
     </div>
-    <input class="search ai-cfg-in" id="ai-model-custom" type="text" placeholder="Model ID (e.g. gemini-2.5-pro, gpt-5, claude-opus-4-6)" aria-label="Custom model ID" autocomplete="off" hidden>
+    <input class="search ai-cfg-in" id="ai-model-custom" type="text" placeholder="Model ID (e.g. gemini-4-neon, gemini-helium, gpt-5)" aria-label="Custom model ID" autocomplete="off" hidden>
     <input class="search ai-cfg-in" id="ai-base-url" type="url" placeholder="Base URL (e.g. https://openrouter.ai/api/v1)" aria-label="Custom API base URL" autocomplete="off" hidden>
-    <p class="footnote" id="ai-key-hint">Get a free or paid Gemini API key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Saved only on this device (never in backups).</p>
-    <div class="ai-key-row">
-      <input class="search" id="ai-key-in" type="password" placeholder="Paste Gemini API key (AIza…)" aria-label="API key" autocomplete="off">
-      <button class="act primary" id="ai-key-save" type="button">Save</button>
-      <button class="act" id="ai-key-clr" type="button" hidden>Clear</button>
-    </div>
+    <p class="footnote" id="ai-key-hint">1. Tap <b>Get Gemini key</b> → 2. Paste it here → 3. Tap <b>Save</b>. Saved on this device only (never in backups).</p>
   </div>
   <div class="pchips ai-sugs" id="ai-sugs"></div>
   <div class="ai-log" id="ai-log" aria-live="polite"></div>

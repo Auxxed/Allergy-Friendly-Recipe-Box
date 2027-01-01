@@ -12,14 +12,25 @@ const AI_TIMEOUT_MS = 25000;
 const AI_PROVIDERS = {
   gemini: {
     name: "Gemini",
-    def: "gemini-2.5-flash",
-    models: [
-      ["gemini-2.5-flash", "Gemini 2.5 Flash (fast / free tier)"],
-      ["gemini-2.5-pro", "Gemini 2.5 Pro (paid / deeper)"],
-      ["gemini-2.0-flash", "Gemini 2.0 Flash (lightweight)"]
+    def: "gemini-helium",
+    quick: [
+      ["gemini-helium", "⚡ Helium"],
+      ["gemini-4-hydrogen", "💧 Hydrogen"],
+      ["gemini-4-neon", "✨ Neon"],
+      ["gemini-4-carbon", "💎 Carbon"]
     ],
-    placeholder: "Paste Gemini API key (AIza…)",
-    hint: 'Get a free or paid Gemini API key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Saved only on this device (never in backups).'
+    models: [
+      ["gemini-helium", "Gemini Helium (fast · everyday)"],
+      ["gemini-4-hydrogen", "Gemini 4 Hydrogen (balanced)"],
+      ["gemini-4-neon", "Gemini 4 Neon (deep reasoning)"],
+      ["gemini-4-carbon", "Gemini 4 Carbon (frontier)"],
+      ["gemini-3.8-flash", "Gemini 3.8 Flash"],
+      ["gemini-2.5-flash", "Gemini 2.5 Flash (legacy)"]
+    ],
+    placeholder: "Paste your Gemini key (AIza…)",
+    hint: '1. Tap <b>Get key</b> → 2. Paste it here → 3. Tap <b>Save &amp; verify</b>. Saved on this device only (never in backups).',
+    keyUrl: "https://aistudio.google.com/apikey",
+    keyLabel: "Get Gemini key ↗"
   },
   openai: {
     name: "OpenAI",
@@ -31,7 +42,9 @@ const AI_PROVIDERS = {
       ["o4-mini", "o4-mini (reasoning)"]
     ],
     placeholder: "Paste OpenAI API key (sk-…)",
-    hint: 'Create an OpenAI API key at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>. Saved only on this device (never in backups).'
+    hint: 'Paste your OpenAI API key from <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com</a>. Saved on this device only.',
+    keyUrl: "https://platform.openai.com/api-keys",
+    keyLabel: "Get OpenAI key ↗"
   },
   anthropic: {
     name: "Claude",
@@ -42,16 +55,21 @@ const AI_PROVIDERS = {
       ["claude-haiku-4-5", "Claude Haiku 4.5 (fast)"]
     ],
     placeholder: "Paste Anthropic API key (sk-ant-…)",
-    hint: 'Create a Claude API key at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Saved only on this device (never in backups).'
+    hint: 'Paste your Claude API key from <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Saved on this device only.',
+    keyUrl: "https://console.anthropic.com/settings/keys",
+    keyLabel: "Get Claude key ↗"
   },
   custom: {
     name: "Custom",
     def: "",
     models: [],
     placeholder: "API key (optional for local Ollama)",
-    hint: "Connect any OpenAI-compatible model (OpenRouter, xAI/Grok, Together, or local Ollama). Requests go straight from your browser; keys stay only on this device."
+    hint: "Connect any OpenAI-compatible model (OpenRouter, xAI/Grok, Together, or local Ollama). Requests go straight from your browser; keys stay only on this device.",
+    keyUrl: "",
+    keyLabel: ""
   }
 };
+let aiLiveModels = []; // live Gemini models fetched from the user's own key
 
 function buildAllergyPayload() {
   const act = typeof activeAllergens === "function" ? activeAllergens() : [];
@@ -450,13 +468,43 @@ function buildAIContext() {
   return ctx;
 }
 
+async function fetchGeminiModels(apiKey) {
+  if (!apiKey) return [];
+  const r = await fetchAITimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, { method: "GET" }, 10000);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error?.message || `Key check failed (HTTP ${r.status})`);
+  const list = Array.isArray(data.models) ? data.models : [];
+  return list
+    .filter((m) => m && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+    .map((m) => [String(m.name || "").replace(/^models\//, ""), String(m.displayName || m.name || "").replace(/^models\//, "")])
+    .filter(([id]) => /^gemini-/i.test(id) && !/embedding|imagen|veo|tts|live|aqa/i.test(id));
+}
+
+function modelLabel(prov, id) {
+  const P = AI_PROVIDERS[prov];
+  if (!P) return id;
+  const hit = [...(P.models || []), ...(prov === "gemini" ? aiLiveModels : [])].find(([m]) => m === id);
+  return hit ? hit[1].replace(/\s*\(.*\)$/, "") : id;
+}
+
 function fillModelOptions(prov, selectedModel) {
   const P = AI_PROVIDERS[prov] || AI_PROVIDERS.gemini;
   const sel = document.getElementById("ai-model"), custIn = document.getElementById("ai-model-custom"), baseIn = document.getElementById("ai-base-url");
-  const keyIn = document.getElementById("ai-key-in"), hint = document.getElementById("ai-key-hint");
+  const keyIn = document.getElementById("ai-key-in"), hint = document.getElementById("ai-key-hint"), quick = document.getElementById("ai-quick");
+  const getLink = document.getElementById("ai-get-key");
   if (baseIn) baseIn.hidden = prov !== "custom";
   if (keyIn) keyIn.placeholder = P.placeholder;
   if (hint) hint.innerHTML = P.hint;
+  if (getLink) {
+    getLink.hidden = !P.keyUrl;
+    if (P.keyUrl) { getLink.href = P.keyUrl; getLink.textContent = P.keyLabel; }
+  }
+  const active = selectedModel || P.def;
+  if (quick) {
+    const q = P.quick || [];
+    quick.hidden = !q.length;
+    quick.innerHTML = q.map(([id, lbl]) => `<button class="pchip" type="button" data-aimodel="${esc(id)}" aria-pressed="${active === id}">${esc(lbl)}</button>`).join("");
+  }
   if (!sel || !custIn) return;
   if (prov === "custom") {
     sel.hidden = true;
@@ -464,11 +512,15 @@ function fillModelOptions(prov, selectedModel) {
     if (document.activeElement !== custIn) custIn.value = selectedModel || "";
     return;
   }
+  const merged = [...P.models];
+  if (prov === "gemini" && aiLiveModels.length) {
+    for (const [id, lbl] of aiLiveModels) if (!merged.some(([x]) => x === id)) merged.push([id, lbl + " (on your key)"]);
+  }
   sel.hidden = false;
-  sel.innerHTML = P.models.map(([id, lbl]) => `<option value="${esc(id)}">${esc(lbl)}</option>`).join("") + `<option value="__custom">Custom model…</option>`;
-  const isPreset = P.models.some(([id]) => id === selectedModel);
+  sel.innerHTML = merged.map(([id, lbl]) => `<option value="${esc(id)}">${esc(lbl)}</option>`).join("") + `<option value="__custom">Custom model…</option>`;
+  const isPreset = merged.some(([id]) => id === active);
   if (!selectedModel || isPreset) {
-    sel.value = selectedModel || P.def;
+    sel.value = active;
     custIn.hidden = true;
   } else {
     sel.value = "__custom";
@@ -480,11 +532,12 @@ function fillModelOptions(prov, selectedModel) {
 function syncKeyBox(keepOpen) {
   const c = getAICfg(), P = AI_PROVIDERS[c.provider] || AI_PROVIDERS.gemini;
   const userKey = getUserKey(c.provider), ready = hasConfiguredAI();
+  const niceModel = modelLabel(c.provider, c.model || P.def);
   const statusTxt = c.provider === "custom"
     ? (ready ? `✓ Using ${c.model} via custom endpoint` : "Enter a Base URL and model name below")
     : userKey
-      ? `✓ Using your ${P.name} key (${c.model || P.def})`
-      : (c.provider === "gemini" && aiServerReady ? "✓ Built-in free Gemini AI ready (or bring your own model below)" : `Add your ${P.name} API key to enable Kitchen AI`);
+      ? `✓ Connected · ${niceModel} (saved on this device)`
+      : (c.provider === "gemini" && aiServerReady ? "✓ Built-in free Gemini ready — or tap a model & paste your own key" : `Connect your ${P.name} key to pick Helium, Hydrogen, Neon & more`);
   document.querySelectorAll(".ai-key-status").forEach((el) => { el.textContent = statusTxt; });
   const cfg = document.getElementById("ai-key-box");
   if (cfg && !keepOpen) cfg.hidden = ready;
@@ -877,6 +930,15 @@ document.addEventListener("click", (e) => {
   else if (b.id === "wstrip-close") dismissWelcome();
   else if (b.id === "ai-close") closeAIChat();
   else if (b.id === "ai-clear") { aiChat = []; renderAIChat(); }
+  else if (b.dataset.aimodel) {
+    const id = b.dataset.aimodel, prov = document.getElementById("ai-prov")?.value || "gemini";
+    const keyVal = document.getElementById("ai-key-in")?.value.trim();
+    const patch = { provider: prov, model: id };
+    if (keyVal) patch.keys = { [prov]: keyVal };
+    saveAICfg(patch);
+    syncKeyBox(true); renderAIChat();
+    toast(`Switched to ${modelLabel(prov, id)}`);
+  }
   else if (b.id === "ai-key-toggle") { const bx = document.getElementById("ai-key-box"); bx.hidden = !bx.hidden; if (!bx.hidden) { syncKeyBox(true); document.getElementById("ai-key-in").focus(); } }
   else if (b.id === "ai-key-save") {
     const prov = document.getElementById("ai-prov")?.value || "gemini";
@@ -887,9 +949,22 @@ document.addEventListener("click", (e) => {
     const val = document.getElementById("ai-key-in").value.trim();
     if (prov === "custom" && (!baseUrl || !/^https?:\/\//i.test(baseUrl))) { toast("Enter a valid http:// or https:// Base URL"); return; }
     if ((prov === "custom" || selVal === "__custom") && !model) { toast("Enter a model ID first"); return; }
-    saveAICfg({ provider: prov, model: model || AI_PROVIDERS[prov].def, baseUrl, keys: { [prov]: val } });
+    const picked = model || AI_PROVIDERS[prov].def;
+    saveAICfg({ provider: prov, model: picked, baseUrl, keys: { [prov]: val } });
+    if (prov === "gemini" && val) {
+      b.disabled = true; b.textContent = "Checking…";
+      fetchGeminiModels(val).then((live) => {
+        aiLiveModels = live;
+        syncKeyBox(); renderAIChat();
+        toast(`✓ Key verified · ${modelLabel(prov, picked)} ready (${live.length} models found)`);
+      }).catch((err) => {
+        syncKeyBox(true); renderAIChat();
+        toast(`Saved, but key check said: ${err.message || "check your key"}`, "OK", () => {});
+      }).finally(() => { b.disabled = false; b.textContent = "Save"; });
+      return;
+    }
     syncKeyBox(); renderAIChat();
-    toast(val || prov === "custom" ? `Saved ${(AI_PROVIDERS[prov] || {}).name || "AI"} (${model || AI_PROVIDERS[prov].def}) on this device` : "Saved AI settings");
+    toast(val || prov === "custom" ? `Saved ${modelLabel(prov, picked)} on this device` : "Saved AI settings");
   }
   else if (b.id === "ai-key-clr") {
     const prov = document.getElementById("ai-prov")?.value || getAICfg().provider;
