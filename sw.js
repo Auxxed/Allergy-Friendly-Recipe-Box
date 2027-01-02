@@ -1,7 +1,7 @@
 /* Offline support for Our Recipe Box: network-first so every deploy shows up right away
    when online, with a full cache fallback when signal drops (like in a grocery store),
    when it is too weak to answer, or when the server answers with an error. */
-const CACHE = "recipebox-v24";
+const CACHE = "recipebox-v25";
 const WAIT = 4000; // ms to wait for the page before opening the saved copy
 const ASSETS = [
   "./",
@@ -70,6 +70,8 @@ self.addEventListener("activate", (e) => {
 
 // pages opened from the saved copy take the rest of their files from it too, so old and new files never mix
 const saved = new Set();
+let _cacheP = null;
+const openCache = () => _cacheP || (_cacheP = caches.open(CACHE));
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -83,20 +85,23 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   const stop = new AbortController();
+  let tid;
+  const clear = () => { if (tid !== undefined && typeof clearTimeout === "function") { clearTimeout(tid); tid = undefined; } };
   const live = fetch(req, { signal: stop.signal }).then((res) => {
+    clear();
     if (res && res.ok) {
       const keep = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, keep)).catch(() => {});
+      openCache().then((c) => c.put(req, keep)).catch(() => {});
     }
     return res;
-  });
+  }, (err) => { clear(); throw err; });
   const fallBack = (res) => copy().then((hit) => {
     if (!hit) return res || live;
     stop.abort(); // or a stuck request would hold up the next visit
     if (page && e.resultingClientId) saved.add(e.resultingClientId);
     return hit;
   });
-  const slow = new Promise((done) => setTimeout(done, page ? WAIT : WAIT * 2));
+  const slow = new Promise((done) => { tid = setTimeout(() => { tid = undefined; done(); }, page ? WAIT : WAIT * 2); });
   e.respondWith(
     Promise.race([live, slow]).then((res) => (res && res.status < 400 ? res : fallBack(res)), () => fallBack()) // a redirect has status 0 and is fine
   );

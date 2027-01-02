@@ -1,9 +1,10 @@
 // the homemade parts a recipe calls for, so their store-bought ingredients get the same checks
 function partsOf(r,seen=new Set([r.id])){
-  return r.ings.flatMap(i=>partIdsOf(i[3]).flatMap(id=>{ const p=!seen.has(id)&&RECIPES.find(x=>x.id===id); if(!p) return []; seen.add(id); return [p,...partsOf(p,seen)]; }));
+  return r.ings.flatMap(i=>partIdsOf(i[3]).flatMap(id=>{ const p=!seen.has(id)&&recipeById(id); if(!p) return []; seen.add(id); return [p,...partsOf(p,seen)]; }));
 }
-const PARTS=new Map(), withParts=r=>{ if(!PARTS.has(r.id)) PARTS.set(r.id,[r,...partsOf(r)]); return PARTS.get(r.id); };
-const labelsFor=r=>LABELS.filter(([n,re])=>withParts(r).some(x=>(x.lab||[]).includes(n)||x.ings.some(i=>re.test(i[3]))));
+const PARTS=new Map(), LABELS_CACHE=new Map();
+const withParts=r=>{ let p=PARTS.get(r.id); if(!p){ p=[r,...partsOf(r)]; PARTS.set(r.id,p); } return p; };
+const labelsFor=r=>{ let L=LABELS_CACHE.get(r.id); if(!L){ const wp=withParts(r); L=LABELS.filter(([n,re])=>wp.some(x=>(x.lab||[]).includes(n)||x.ings.some(i=>re.test(i[3])))); LABELS_CACHE.set(r.id,L); } return L; };
 const checksFor=r=>CHECKS.filter(([,re,,aid])=>{
   if(aid&&me.allergy){
     const on=me.allergy.on||[];
@@ -105,14 +106,19 @@ const BASICS=["salt","black pepper","olive or canola oil","all-purpose flour","g
   "garlic","onion","garlic powder","onion powder","smoked paprika","ground cinnamon","dried oregano or Italian seasoning","dried thyme",
   "long-grain white rice","bouillon cube","cornstarch","soy sauce","honey","white vinegar","ketchup"];
 const BASICS_SET=new Set(BASICS);
-const basicFits=k=>!me.allergy||!me.allergy.hide||!allergenHitsInIngs([["0000",1,"",k==="soy sauce"?"soy sauce, sesame-free":k]]).length;
-const basicsForProfile=()=>BASICS.filter(basicFits);
+const basicFits=k=>!me.allergy||!me.allergy.hide||!allergenIdsIn(k==="soy sauce"?"soy sauce, sesame-free":k).size;
+let _basicsCache=null, _basicsVer=-1;
+function basicsForProfile(){
+  syncAllergyCaches();
+  if(_basicsVer!==_allergyVer||!_basicsCache){ _basicsCache=BASICS.filter(basicFits); _basicsVer=_allergyVer; }
+  return _basicsCache;
+}
 // "What can I make?" asks about the things you keep at home, one name each (data/pantry.js): lemons, not lemon juice,
 // and one salt whatever a recipe calls it. haveKey is what a recipe line needs; itemOf is what gets ticked when
 // someone says they have it (a "corn or flour tortillas" line has no item of its own, so its first choice is ticked).
 const haveKey=k=>SAME[k]||k;
 const itemOf=k=>{ k=haveKey(k); return EITHER[k]?EITHER[k][0]:k; };
-const NEEDS=Object.fromEntries(RECIPES.map(r=>[r.id,[...new Set(r.ings.filter(i=>!isOpt(i[3])).map(i=>ingKey(i[3])).filter(Boolean).map(haveKey))]]));
+const NEEDS={}, ALL_KEYS={};
 const nice=k=>HOMENAME[k]||PLURAL[k]||k, chipName=k=>nice(k)+(HOMEMORE[k]?" ("+HOMEMORE[k]+")":"");
 const listOf=ks=>{ const n=ks.map(nice); return n.length>2?n.slice(0,-1).join(", ")+" and "+n[n.length-1]:n.join(" and "); };
 // the other wordings each item covers, so searching "kosher" finds salt and a swap's label checks still match
@@ -121,23 +127,74 @@ const ALSO={}; for(const k in SAME) (ALSO[SAME[k]]=ALSO[SAME[k]]||[]).push(k);
 // with a tip when it isn't one for one). null when nothing does. Stand-ins don't chain.
 // A stand-in may not add an allergen the need doesn't already have (flour tortillas for corn tortillas
 // only while gluten is off; butter for shortening only while dairy is off). The item the recipe asked for is never blocked.
+let _aidCache=new Map(), _standinCache=new Map(), _aidVer=-1;
+function _syncPantryAllergy(){
+  if(typeof syncAllergyCaches==="function") syncAllergyCaches();
+  if(_aidVer!==_allergyVer){ _aidCache.clear(); _standinCache.clear(); _aidVer=_allergyVer; }
+}
 function allergenIdsIn(label){
   if(typeof allergenHitsInIngs!=="function") return new Set();
-  return new Set(allergenHitsInIngs([["0000",1,"",label]]).map(h=>h.id));
+  _syncPantryAllergy();
+  let s=_aidCache.get(label);
+  if(s===undefined){
+    const hs=allergenHitsInIngs([["0000",1,"",label]]);
+    s=new Set();
+    for(let i=0;i<hs.length;i++) s.add(hs[i].id);
+    _aidCache.set(label,s);
+  }
+  return s;
 }
 function standinOk(candidate,need){
-  const already=allergenIdsIn(need);
-  for(const id of allergenIdsIn(candidate)) if(!already.has(id)) return false;
-  return true;
+  _syncPantryAllergy();
+  const ck=candidate+"\u0000"+need;
+  let ok=_standinCache.get(ck);
+  if(ok!==undefined) return ok;
+  const cand=allergenIdsIn(candidate);
+  ok=true;
+  if(cand.size){
+    const already=allergenIdsIn(need);
+    for(const id of cand) if(!already.has(id)){ ok=false; break; }
+  }
+  _standinCache.set(ck,ok);
+  return ok;
 }
-function filledBy(k,H){
+function filledBy(k,H,cache){
   if(H.has(k)) return {by:[k]};
-  const or=EITHER[k]||[];
-  const got=or.find(o=>H.has(o)&&!allergenIdsIn(o).size)||or.find(o=>H.has(o)&&standinOk(o,k));
-  if(got) return {by:[got]};
-  for(const n of or.length?or:[k]) for(const a of STANDIN[n]||[]){ const all=[].concat(a);
-    if(all.every(x=>H.has(x)&&standinOk(x,k))){ const t=SWAPTIP[n+">"+all[0]]; return {by:all,swap:true,tip:t!==undefined?t:SWAPTIP[n]||""}; } }
-  return null;
+  if(cache){ const hit=cache.get(k); if(hit!==undefined) return hit; }
+  let res=null;
+  const or=EITHER[k];
+  if(or){
+    let got=null;
+    for(let i=0;i<or.length;i++){ const o=or[i]; if(H.has(o)&&!allergenIdsIn(o).size){ got=o; break; } }
+    if(!got) for(let i=0;i<or.length;i++){ const o=or[i]; if(H.has(o)&&standinOk(o,k)){ got=o; break; } }
+    if(got) res={by:[got]};
+  }
+  if(!res){
+    const ns=or||[k];
+    outer: for(let ni=0;ni<ns.length;ni++){
+      const n=ns[ni], subs=STANDIN[n];
+      if(!subs) continue;
+      for(let si=0;si<subs.length;si++){
+        const a=subs[si], all=Array.isArray(a)?a:[a];
+        let ok=true;
+        for(let ai=0;ai<all.length;ai++) if(!H.has(all[ai])||!standinOk(all[ai],k)){ ok=false; break; }
+        if(ok){ const t=SWAPTIP[n+">"+all[0]]; res={by:all,swap:true,tip:t!==undefined?t:SWAPTIP[n]||""}; break outer; }
+      }
+    }
+  }
+  if(cache) cache.set(k,res);
+  return res;
+}
+// fast early-exit count of missing items up to `cap` (used by recipe list rows that only distinguish 0, 1, or 2+)
+function missCountUpTo(r,H,cap,cache){
+  const ns=NEEDS[r.id]; if(!ns) return 0;
+  let miss=0;
+  for(let i=0;i<ns.length;i++){
+    const k=ns[i];
+    if(H.has(k)||filledBy(k,H,cache)) continue;
+    if(++miss>=cap) return miss;
+  }
+  return miss;
 }
 // the stand-ins a recipe is leaning on right now, one per ingredient: [{k, by, tip, opt}]
 function swapsIn(r,H=haveSet()){
@@ -229,15 +286,27 @@ function addCustomFresh(name,days){
 const haveSet=()=>haveInit?have:new Set([...have,...basicsForProfile()]);
 function startHave(){ if(!haveInit){ basicsForProfile().forEach(k=>addHave(k)); haveInit=true; } }
 const homeKey=n=>{ const k=ingKey(n); return k?haveKey(k):null; };
-const ALL_KEYS={};
+function _buildRecipePantry(r){
+  if(!r||!r.id) return;
+  const ings=r.ings||[], needsSet=new Set(), allSet=new Set();
+  for(let i=0;i<ings.length;i++){
+    const txt=ings[i][3], k=homeKey(txt);
+    if(!k) continue;
+    if(!isOpt(txt)) needsSet.add(k);
+    allSet.add(k);
+    const or=EITHER[k];
+    if(or) for(let j=0;j<or.length;j++) allSet.add(or[j]);
+  }
+  NEEDS[r.id]=[...needsSet];
+  ALL_KEYS[r.id]=allSet;
+}
 function indexRecipePantry(r){
   if(!r||!r.id) return;
   // what we worked out from the old ingredients (label checks, allergens, what counts as a pantry item) is worked out again
-  PARTS.clear(); pantryKeys=null; clearAllergenCache();
-  NEEDS[r.id]=[...new Set((r.ings||[]).filter(i=>!isOpt(i[3])).map(i=>ingKey(i[3])).filter(Boolean).map(haveKey))];
-  ALL_KEYS[r.id]=new Set((r.ings||[]).flatMap(i=>{ const k=homeKey(i[3]); return k?(EITHER[k]?[k,...EITHER[k]]:[k]):[]; }));
+  PARTS.clear(); LABELS_CACHE.clear(); pantryKeys=null; clearAllergenCache();
+  _buildRecipePantry(r);
 }
-RECIPES.forEach(indexRecipePantry);
+for(let i=0;i<RECIPES.length;i++) _buildRecipePantry(RECIPES[i]);
 const recipeUsesKey=(r,k)=>ALL_KEYS[r.id]?ALL_KEYS[r.id].has(k):r.ings.some(i=>{ const hk=homeKey(i[3]); return hk===k||(EITHER[hk]||[]).includes(k); });
 function missingIn(r){
   const H=haveSet(), need=[], opt=[];
@@ -318,9 +387,21 @@ function renderStaples(){
 const PZONE_ICO={"Produce":"🥬 Produce & fridge","Meat":"🥩 Meat & freezer","Dairy":"🧀 Dairy & cold","Bread & tortillas":"🍞 Bread","Pantry":"🥫 Pantry & spices","Drinks & bar":"🍹 Drinks & bar","Make first":"🥣 Homemade"};
 const PZONE_SHORT={"Produce":"Produce","Meat":"Meat","Dairy":"Dairy","Bread & tortillas":"Bread","Pantry":"Pantry","Drinks & bar":"Drinks","Make first":"Homemade"};
 let pZone="all", pFocus="", pMeatless=false;
+let _pAisleCache=[];
+function _rebuildPantryChipCache(){
+  const aisles=document.querySelectorAll("#p-chips .aisle");
+  _pAisleCache=[];
+  for(let i=0;i<aisles.length;i++){
+    const a=aisles[i], chipEls=a.querySelectorAll(".pchip"), chips=[];
+    for(let j=0;j<chipEls.length;j++){
+      const c=chipEls[j], k=c.dataset.have;
+      chips.push({el:c,k,hay:fold(c.textContent+" "+k+" "+(c.dataset.also||"")),cov:false,title:""});
+    }
+    _pAisleCache.push({el:a,cat:a.dataset.cat,chips});
+  }
+}
 function renderPantryZones(){
   const el=document.getElementById("p-zones"); if(!el) return;
-  const aisles=[...document.querySelectorAll("#p-chips .aisle")];
   const checkedCnt=have.size;
   const bp=basicsForProfile(), basicsCnt=bp.filter(k=>have.has(k)).length;
   const tracked=trackedPerishables(), urgCnt=tracked.filter(x=>!x.frozen&&x.left<=1).length;
@@ -328,9 +409,10 @@ function renderPantryZones(){
   chips.push(`<button class="filter" data-pzone="__basics" aria-pressed="${pZone==="__basics"}">⭐ Basics (${basicsCnt}/${bp.length})</button>`);
   chips.push(`<button class="filter${urgCnt?" urg":""}" data-pzone="__fresh" aria-pressed="${pZone==="__fresh"}">⏰ Use soon${tracked.length?` (${urgCnt?urgCnt+"!":tracked.length})`:""}</button>`);
   if(checkedCnt) chips.push(`<button class="filter" data-pzone="__have" aria-pressed="${pZone==="__have"}">✓ Have (${checkedCnt})</button>`);
-  for(const a of aisles){
-    const c=a.dataset.cat, n=[...a.querySelectorAll(".pchip")].filter(x=>have.has(x.dataset.have)).length;
-    chips.push(`<button class="filter" data-pzone="${esc(c)}" aria-pressed="${pZone===c}">${esc(PZONE_ICO[c]||c)}${n?` (${n})`:""}</button>`);
+  for(let i=0;i<_pAisleCache.length;i++){
+    const a=_pAisleCache[i], cs=a.chips; let n=0;
+    for(let j=0;j<cs.length;j++) if(have.has(cs[j].k)) n++;
+    chips.push(`<button class="filter" data-pzone="${esc(a.cat)}" aria-pressed="${pZone===a.cat}">${esc(PZONE_ICO[a.cat]||a.cat)}${n?` (${n})`:""}</button>`);
   }
   el.innerHTML=chips.join("");
 }
@@ -376,14 +458,34 @@ function renderFreshness(){
   el.innerHTML=cookCard+addForm+`<p class="footnote">Estimated fridge/counter life from when you ticked each item (or put groceries away). Tap a recipe count to cook with it, adjust days, or freeze it.</p>`+
     `<ul class="fr-list">${tracked.map(row).join("")}</ul>`;
 }
+let _pChipsSig="", _pChipKeySet=null;
 function renderPantry(){
   if(!haveInit){ startHave(); save(); }
-  document.getElementById("p-bnote").innerHTML=`${basicsForProfile().length} everyday basics (tap <button class="linkbtn" data-pzone="__basics">Basics</button> to check them off one by one, or view <button class="linkbtn" data-v="staples">pantry staples</button>) · <b>≈</b> means a close stand-in works.`;
-  // one button per thing at home: a "this or that" line shows as its choices, never as a button of its own
-  const keys=[...new Set([...basicsForProfile(),...Object.values(NEEDS).flat().flatMap(k=>EITHER[k]||[k]),...have])];
-  document.getElementById("p-chips").innerHTML=CAT.map(([c])=>[c,keys.filter(k=>catOf(k)===c).sort((a,b)=>nice(a).localeCompare(nice(b)))]).filter(g=>g[1].length)
-    .map(([c,ks])=>`<div class="aisle" data-cat="${esc(c)}"><h3>${esc(PZONE_ICO[c]||c)}</h3><div class="pchips">${ks.map(k=>`<button class="pchip" data-have="${esc(k)}" data-also="${esc((ALSO[k]||[]).join(" "))}" aria-pressed="${have.has(k)}">${esc(chipName(k))}</button>`).join("")}</div></div>`).join("");
-  sizeGuess(document.getElementById("p-chips"));
+  const bp=basicsForProfile();
+  document.getElementById("p-bnote").innerHTML=`${bp.length} everyday basics (tap <button class="linkbtn" data-pzone="__basics">Basics</button> to check them off one by one, or view <button class="linkbtn" data-v="staples">pantry staples</button>) · <b>≈</b> means a close stand-in works.`;
+  const baseSig=_allergyVer+"|"+RECIPES.length;
+  let needBuild=_pChipsSig!==baseSig||!_pAisleCache.length;
+  if(!needBuild&&_pChipKeySet){ for(const k of have) if(!_pChipKeySet.has(k)){ needBuild=true; break; } }
+  if(needBuild){
+    // one button per thing at home: a "this or that" line shows as its choices, never as a button of its own
+    const keySet=new Set(bp);
+    for(const id in NEEDS){ const ns=NEEDS[id]; for(let i=0;i<ns.length;i++){ const k=ns[i], or=EITHER[k]; if(or) for(let j=0;j<or.length;j++) keySet.add(or[j]); else keySet.add(k); } }
+    for(const k of have) keySet.add(k);
+    _pChipKeySet=keySet; _pChipsSig=baseSig;
+    const byCat=new Map();
+    for(const k of keySet){ const c=catOf(k); let a=byCat.get(c); if(!a){ a=[]; byCat.set(c,a); } a.push(k); }
+    document.getElementById("p-chips").innerHTML=CAT.map(([c])=>{
+      const ks=byCat.get(c); if(!ks||!ks.length) return "";
+      ks.sort((a,b)=>nice(a).localeCompare(nice(b)));
+      return `<div class="aisle" data-cat="${esc(c)}" style="contain-intrinsic-size:auto ${Math.max(120,25*ks.length+60)}px"><h3>${esc(PZONE_ICO[c]||c)}</h3><div class="pchips">${ks.map(k=>`<button class="pchip" data-have="${esc(k)}" data-also="${esc((ALSO[k]||[]).join(" "))}" aria-pressed="${have.has(k)}">${esc(chipName(k))}</button>`).join("")}</div></div>`;
+    }).join("");
+    _rebuildPantryChipCache();
+  } else {
+    for(let i=0;i<_pAisleCache.length;i++){
+      const cs=_pAisleCache[i].chips;
+      for(let j=0;j<cs.length;j++){ const c=cs[j]; c.el.setAttribute("aria-pressed",String(have.has(c.k))); }
+    }
+  }
   renderPantryZones();
   renderUrgentBanner();
   renderPantryResults(); filterChips();
@@ -392,11 +494,18 @@ function renderPantry(){
 // CHOICE: items no recipe asks for by name, only as one choice of a "this or that" line (taco shells). They're covered
 // once every such line is.
 const CHOICE={}; { const direct=new Set(Object.values(NEEDS).flat()); for(const e in EITHER) for(const o of EITHER[e]) if(!direct.has(o)) (CHOICE[o]=CHOICE[o]||[]).push(e); }
-function markCovered(){
-  document.querySelectorAll("#p-chips .pchip").forEach(c=>{ const k=c.dataset.have, lines=CHOICE[k];
-    const f=!have.has(k)&&(filledBy(k,have)||(lines&&lines.every(e=>filledBy(e,have))&&filledBy(lines[0],have)));
-    c.classList.toggle("cov",!!f);
-    if(f) c.title=cap(listOf(f.by))+" can stand in for this"; else c.removeAttribute("title"); });
+function markCovered(fillCache){
+  for(let i=0;i<_pAisleCache.length;i++){
+    const cs=_pAisleCache[i].chips;
+    for(let j=0;j<cs.length;j++){
+      const item=cs[j], k=item.k, lines=CHOICE[k];
+      const f=!have.has(k)&&(filledBy(k,have,fillCache)||(lines&&lines.every(e=>filledBy(e,have,fillCache))&&filledBy(lines[0],have,fillCache)));
+      const on=!!f;
+      if(item.cov!==on){ item.cov=on; item.el.classList.toggle("cov",on); }
+      const ttl=f?cap(listOf(f.by))+" can stand in for this":"";
+      if(item.title!==ttl){ item.title=ttl; if(ttl) item.el.title=ttl; else item.el.removeAttribute("title"); }
+    }
+  }
 }
 // the ingredient search + zone filter in My pantry & fridge: hides chips that don't match without redrawing them
 function filterChips(){
@@ -412,24 +521,32 @@ function filterChips(){
   }
   if(chipsWrap) chipsWrap.hidden=false;
   if(freshWrap) freshWrap.hidden=true;
-  const bpSet=new Set(basicsForProfile());
-  document.querySelectorAll("#p-chips .aisle").forEach(a=>{
-    const zoneOk=activeZone==="all"||activeZone==="__have"||activeZone==="__basics"||a.dataset.cat===activeZone;
+  const bpSet=activeZone==="__basics"?new Set(basicsForProfile()):null;
+  for(let i=0;i<_pAisleCache.length;i++){
+    const a=_pAisleCache[i];
+    const zoneOk=activeZone==="all"||activeZone==="__have"||activeZone==="__basics"||a.cat===activeZone;
     let n=0;
-    a.querySelectorAll(".pchip").forEach(c=>{
-      const haveOk=(activeZone!=="__have"||have.has(c.dataset.have))&&(activeZone!=="__basics"||bpSet.has(c.dataset.have));
-      const textOk=!words.length||words.every(w=>hit(fold(c.textContent+" "+c.dataset.have+" "+(c.dataset.also||"")),w));
-      const on=zoneOk&&haveOk&&textOk;
-      c.hidden=!on; if(on) n++;
-    });
-    a.hidden=!n; if(n) any=true;
-  });
+    if(zoneOk){
+      const cs=a.chips;
+      for(let j=0;j<cs.length;j++){
+        const item=cs[j];
+        let on=(activeZone!=="__have"||have.has(item.k))&&(!bpSet||bpSet.has(item.k));
+        if(on&&words.length){
+          for(let wi=0;wi<words.length;wi++) if(!hit(item.hay,words[wi])){ on=false; break; }
+        }
+        if(item.el.hidden===on) item.el.hidden=!on;
+        if(on) n++;
+      }
+    }
+    if(a.el.hidden===(n>0)) a.el.hidden=!n;
+    if(n) any=true;
+  }
   document.getElementById("p-qnone").hidden=any||(!words.length&&activeZone!=="__have");
 }
 // what a recipe still needs from the store, and the stand-ins it would lean on, given what's ticked
-function shortOf(r,H){
-  const miss=[], swaps=[];
-  for(const k of (NEEDS[r.id]||[])){ const f=filledBy(k,H); if(!f) miss.push(k); else if(f.swap) swaps.push({k,...f}); }
+function shortOf(r,H,cache){
+  const miss=[], swaps=[], ns=NEEDS[r.id];
+  if(ns) for(let i=0;i<ns.length;i++){ const k=ns[i], f=filledBy(k,H,cache); if(!f) miss.push(k); else if(f.swap) swaps.push({k,...f}); }
   return {r,miss,swaps};
 }
 // Smart restock: missing ingredients that unlock the most new allergy-safe recipes right now (1-away weighted first, then 2-away)
@@ -449,9 +566,14 @@ function pantryUnlocks(scored){
     .sort((a,b)=>b.one-a.one||b.two-a.two||nice(a.k).localeCompare(nice(b.k)))
     .slice(0,5);
 }
+const _KIND_MEAL_IDX=Object.create(null);
+for(let mi=0;mi<MEALS.length;mi++) for(const kd of MEALS[mi][2]) if(_KIND_MEAL_IDX[kd]===undefined) _KIND_MEAL_IDX[kd]=mi;
 function renderPantryResults(){
-  markCovered(); // ticking one thing can cover others, so the ≈ marks are redrawn along with the results
-  const active=activePerishables().filter(x=>!x.custom), urg=urgentPerishables().filter(x=>!x.custom&&stillGood(x));
+  const fillCache=new Map();
+  markCovered(fillCache); // ticking one thing can cover others, so the ≈ marks are redrawn along with the results
+  const tracked=(haveInit||(customFresh&&customFresh.length))?trackedPerishables():[];
+  const active=tracked.filter(x=>!x.frozen&&!x.custom&&stillGood(x));
+  const urg=tracked.filter(x=>!x.frozen&&!x.custom&&x.left<=1&&stillGood(x));
   if(pFocus==="__urgent"&&!urg.length) pFocus="";
   else if(pFocus==="__fresh"&&!active.length) pFocus="";
   else if(pFocus&&pFocus!=="__urgent"&&pFocus!=="__fresh"&&!have.has(pFocus)) pFocus="";
@@ -463,10 +585,11 @@ function renderPantryResults(){
   // fewest missing first; within each tier, recipes that rescue the most / soonest-expiring items float to the top
   const trackForTags=pFocus==="__fresh"?active:urg;
   const m=pool.map(r=>{
-    const s=shortOf(r,have), hits=perishableHits(r,trackForTags), rscore=rescueScore(hits);
-    return {...s,urg:hits.map(x=>x.k),rscore};
+    const s=shortOf(r,have,fillCache), hits=trackForTags.length?perishableHits(r,trackForTags):[], rscore=hits.length?rescueScore(hits):0;
+    return {...s,urg:hits.length?hits.map(x=>x.k):_EMPTY_HITS,rscore};
   }).sort((a,b)=>a.miss.length-b.miss.length||b.rscore-a.rscore||b.urg.length-a.urg.length||a.swaps.length-b.swaps.length||a.r.title.localeCompare(b.r.title));
-  const ready=m.filter(x=>!x.miss.length), close=m.filter(x=>x.miss.length>0&&x.miss.length<=3), far=m.length-ready.length-close.length;
+  const ready=[], close=[]; let far=0;
+  for(let i=0;i<m.length;i++){ const l=m[i].miss.length; if(l===0) ready.push(m[i]); else if(l<=3) close.push(m[i]); else far++; }
   document.getElementById("p-sum").innerHTML=`<span><b>${ready.length}</b> ready to make · <b>${close.length}</b> missing 1–3 items</span>`+
     `<span class="pjumps">${ready.length?`<button class="act" data-pjump="p-ready">Ready ↓</button>`:""}${close.length?`<button class="act" data-pjump="p-close">Missing 1–3 ↓</button>`:""}${!ready.length&&!close.length?`<button class="act" data-pjump="p-results-sec">See recipes ↓</button>`:""}</span>`;
   const focusLabel=pFocus==="__fresh"?"your use-soon items (best combos first)":pFocus==="__urgent"?"your expiring items":nice(pFocus);
@@ -479,10 +602,19 @@ function renderPantryResults(){
   }).join("")}</ul></section>`:"";
   const swapLine=sw=>`With a swap: ${esc(swapTxt(sw[0]))}${sw.length>1?` and ${sw.length-1} more`:""}`;
   const urgTag=ks=>ks.length?`<span class="urg-use">⏰ Uses ${esc(ks.slice(0,3).map(nice).join(", "))}${ks.length>3?` +${ks.length-3}`:""}</span>`:"";
-  const row=({r,miss,swaps,urg:uk})=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b>${miss.length?`<span class="miss">Missing: ${esc(miss.slice(0,4).map(nice).join(", "))}${miss.length>4?` and ${miss.length-4} more`:""}</span>`:`<span class="ready">${swaps.length?swapLine(swaps):"You have everything"}</span>`}${urgTag(uk)}</span></button>${cartBtn(r)}</div>`;
+  const planSet=new Set(plan.map(p=>p.id));
+  const row=({r,miss,swaps,urg:uk})=>`<div class="item"><button class="row" data-id="${r.id}"><span class="badge ${r.kind}" aria-hidden="true">${ICONS[r.id]||"🍽️"}</span><span><b>${esc(r.title)}</b>${miss.length?`<span class="miss">Missing: ${esc(miss.slice(0,4).map(nice).join(", "))}${miss.length>4?` and ${miss.length-4} more`:""}</span>`:`<span class="ready">${swaps.length?swapLine(swaps):"You have everything"}</span>`}${urgTag(uk)}</span></button>${cartBtn(r,planSet)}</div>`;
   // each recipe sits under its own section (Breakfast, Dinner, Desserts...), in the same order as the recipe list
-  const byCat=xs=>MEALS.map(([,label,kinds,ico])=>[label,ico,xs.filter(x=>kinds.includes(x.r.kind))]).filter(g=>g[2].length)
-    .map(([label,ico,g])=>`<p class="p-cat"><span aria-hidden="true">${ico}</span> ${esc(label)} <span>${g.length}</span></p>${g.map(row).join("")}`).join("");
+  const byCat=xs=>{
+    const buckets=MEALS.map(()=>[]);
+    for(let i=0;i<xs.length;i++){ const mi=_KIND_MEAL_IDX[xs[i].r.kind]; if(mi!==undefined) buckets[mi].push(xs[i]); }
+    let out="";
+    for(let mi=0;mi<MEALS.length;mi++){
+      const g=buckets[mi]; if(!g.length) continue;
+      out+=`<p class="p-cat"><span aria-hidden="true">${MEALS[mi][3]}</span> ${esc(MEALS[mi][1])} <span>${g.length}</span></p>`+g.map(row).join("");
+    }
+    return out;
+  };
   const renderTier=xs=>(pFocus==="__fresh"||pFocus==="__urgent")?xs.map(row).join(""):byCat(xs);
   document.getElementById("p-results").innerHTML=focusBar+unlockCard+
     (ready.length?`<h4 class="sub" id="p-ready">Ready to make · ${ready.length}</h4>${renderTier(ready)}`:"")+
@@ -555,18 +687,27 @@ function applyUsedUp(){
 let tonightOff=0;
 function tonightList(){
   const h=new Date().getHours(), slot=h<11?"breakfast":h<15?"lunch":"dinner";
-  const H=haveSet(), day=dkey(new Date()), planned=week[day]||[], now=Date.now();
+  const H=haveSet(), fillCache=new Map(), day=dkey(new Date()), planned=new Set(week[day]||[]), favSet=new Set(fav), now=Date.now();
   const urgKeys=urgentPerishables().filter(stillGood).map(x=>x.k);
   const rnd=id=>{ let x=7; for(const c of day+id) x=(x*31+c.charCodeAt(0))>>>0; return (x%997)/997; };
-  const score=(r,urg)=>{ let s=rnd(r.id); if(fav.includes(r.id)) s+=2; if(slot==="lunch"&&r.kind==="lunch") s+=1.5;
+  const score=(r,urg)=>{ let s=rnd(r.id); if(favSet.has(r.id)) s+=2; if(slot==="lunch"&&r.kind==="lunch") s+=1.5;
     if(urg.length) s+=2.5;
     const m=made[r.id], l=m&&m.length?m[m.length-1]:0, d=l?(now-l)/864e5:1e9;
     if(d<7) s-=3; else if(d<14) s-=1; else if(!l) s+=.5;
     if(ratings[r.id]==="love") s+=1.5; else if(ratings[r.id]==="no") s-=3;
     if(me.goal&&isLight(r)) s+=1; return s; };
   const kinds=slot==="breakfast"?["breakfast"]:slot==="lunch"?["lunch","dinner","world","takeout"]:["dinner","world","takeout"];
-  const pool=RECIPES.filter(r=>shown(r)&&kinds.includes(r.kind)&&!planned.includes(r.id)).map(r=>{ const urg=urgKeys.filter(k=>recipeUsesKey(r,k)); return {...shortOf(r,H),urg,s:score(r,urg)}; });
-  const by=(a,b)=>b.s-a.s, ready=pool.filter(x=>!x.miss.length).sort(by), near=pool.filter(x=>x.miss.length===1).sort(by);
+  const ready=[], near=[];
+  for(let i=0;i<RECIPES.length;i++){
+    const r=RECIPES[i];
+    if(!kinds.includes(r.kind)||planned.has(r.id)||!shown(r)) continue;
+    const mc=missCountUpTo(r,H,2,fillCache);
+    if(mc>1) continue;
+    const s=shortOf(r,H,fillCache), urg=urgKeys.length?urgKeys.filter(k=>recipeUsesKey(r,k)):_EMPTY_HITS;
+    const item={...s,urg,s:score(r,urg)};
+    if(mc===0) ready.push(item); else near.push(item);
+  }
+  const by=(a,b)=>b.s-a.s; ready.sort(by); near.sort(by);
   // late in the day, something that can't be on the table by about 8 goes to the back of the line
   const left=slot==="dinner"?Math.max(45,(20-h)*60):Infinity, fits=x=>minutes(x.r)<=left;
   return {slot,list:[...ready.filter(fits),...near.filter(fits),...ready.filter(x=>!fits(x)),...near.filter(x=>!fits(x))]};

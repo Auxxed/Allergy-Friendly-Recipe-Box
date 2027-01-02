@@ -88,7 +88,7 @@ let optPick={};
 function loadOpts(){
   optPick={};
   try{ const o=JSON.parse(localStorage.getItem(OSTORE)||"{}"); if(o&&typeof o==="object"&&!Array.isArray(o)) optPick=o; }catch(e){}
-  RECIPES.forEach(r=>{ if(optGroupsOf(r).length) syncOpt(r); });
+  for(const r of RECIPES) if((r._base||optPick[r.id])&&optGroupsOf(r).length) syncOpt(r);
 }
 function saveOpts(){ keepOn(()=>localStorage.setItem(OSTORE,JSON.stringify(optPick))); }
 function optGroupsOf(r){
@@ -143,6 +143,7 @@ function syncOpt(r){
   r.ings=ings; r.steps=steps; r.desc=desc; r.time=time; r.yield=yld;
   if(nutri) NUTRI[r.id]=nutri;
   delete toolCache[r.id];
+  if(typeof _PAIR_CACHE!=="undefined") _PAIR_CACHE.delete(r.id);
   if(typeof indexRecipePantry==="function") indexRecipePantry(r);
   if(typeof clearAllergenCache==="function") clearAllergenCache();
 }
@@ -328,22 +329,24 @@ function renderDetail(){
     document.getElementById("d-facts").innerHTML=facts.join(`<span class="fdot" aria-hidden="true"> · </span>`); }
   document.getElementById("d-desc").textContent=r.desc;
   document.getElementById("d-tools").innerHTML=toolsLine(r);
-  renderPairs(r);
+  const ta=document.getElementById("d-mynote");
+  const fresh=ta.dataset.shown!==r.id; ta.dataset.shown=r.id; // a change from another phone redraws these, but must not fold or unfold anything
+  const optSig=r.id+"|"+activeOpts(r).map(o=>o&&o.id||"").join(","), prepSig=r.id+"|"+me.unit, daySig=r.id+"|"+dkey(new Date());
+  const pairSig=optSig+"|"+hidden.join(",")+"|"+plan.map(p=>p.id).join(",");
+  if(ta.dataset.pairSig!==pairSig){ ta.dataset.pairSig=pairSig; renderPairs(r); }
   renderNutri();
   const f=fav.includes(r.id), c=inPlan(r.id), ba=document.getElementById("d-awake"), am=document.getElementById("d-awake-msg");
   setTool(document.getElementById("d-fav"),f?SVG_STAR_ON:SVG_STAR_OFF,"Favorite",f);
   setTool(document.getElementById("d-plan"),SVG_CART,c?"On the list":"Add to list",c);
   ba.textContent=stayAwake?"✓ Screen stays on":"🔆 Keep screen on"; ba.className="chipbtn"+(stayAwake?" on":""); ba.setAttribute("aria-pressed",String(stayAwake));
   am.hidden=!awakeMsg; am.textContent=awakeMsg;
-  const ta=document.getElementById("d-mynote");
-  const fresh=ta.dataset.shown!==r.id; ta.dataset.shown=r.id; // a change from another phone redraws these, but must not fold or unfold anything
-  const optSig=r.id+"|"+activeOpts(r).map(o=>o&&o.id||"").join(","), prepSig=r.id+"|"+me.unit, daySig=r.id+"|"+dkey(new Date());
   if(ta.dataset.rid!==r.id){
     ta.value=notes[r.id]||""; ta.dataset.rid=r.id;
     document.getElementById("d-notes").hidden=!r.notes.length;
     const NR=document.getElementById("d-noterow");
     NR.hidden=!r.notes.length; if(fresh) NR.open=false; NR.innerHTML=r.notes.length?noteRowHTML(r):"";
     document.getElementById("d-notes-box").hidden=!r.notes.length;
+    document.getElementById("d-notes").innerHTML=r.notes.map(n=>`<li>${esc(n)}</li>`).join("");
   }
   if(ta.dataset.optSig!==optSig){
     ta.dataset.optSig=optSig;
@@ -393,7 +396,6 @@ function renderDetail(){
       const note=T.running?(sec>=900?"Long timer: set your phone's timer too":(wake?"The screen is staying on while this runs":"Keep the screen on to hear the alarm")):"";
       tm=`<div class="timer${T.ringing?" ringing":""}" id="t-${key}"><span class="clock">${clock(T.left)}</span><button class="tstart" data-t="${key}">${T.ringing?"Stop alarm":T.running?"Pause":T.left!==T.total?"Resume":"Start timer"}</button>${T.running||T.ringing?`<button class="treset tplus" data-tplus="${key}" aria-label="Add one minute">+1 min</button>`:""}${!T.running&&!T.ringing&&T.left!==T.total?`<button class="treset" data-r="${key}">Reset</button>`:""}${note?`<span class="tnote">${note}</span>`:""}</div>`; }
     return `<li class="step${checked[key]?" done":""}"><span class="t">${esc(t)}</span><span class="c">${text}</span>${tm}<button class="stepdone" data-d="${key}">${checked[key]?"Mark not done":"Mark done"}</button></li>`;}).join("");
-  document.getElementById("d-notes").innerHTML=r.notes.map(n=>`<li>${esc(n)}</li>`).join("");
   renderProgress();
 }
 // under the steps: how far along you are, with a visual progress bar and quick restart
@@ -406,7 +408,8 @@ function renderProgress(){
 
 function renderNutri(){
   const el=document.getElementById("d-nutri"), r=cur; if(!el||!r) return;
-  const n=nut(r), lr=LITE_OF[r.id]&&RECIPES.find(x=>x.id===LITE_OF[r.id]&&shown(x)), orig=r.lite&&RECIPES.find(x=>x.id===r.lite), parts=[];
+  const n=nut(r), lr=LITE_OF[r.id]&&recipeById(LITE_OF[r.id]), orig=r.lite&&recipeById(r.lite), parts=[];
+  const lrShown=lr&&shown(lr)?lr:null;
   if(n&&me.show){
     parts.push(`<div class="n-row"><span class="n-big"><b>${kcal(n[0])}</b> cal</span><span class="n-big"><b>${n[1]} g</b> protein</span>${isLight(r)?`<span class="n-tag">🪶 Lighter pick</span>`:""}</div>`);
     parts.push(`<p class="n-sub">Per serving${SERV[r.id]?": "+esc(servText(r)):""}</p>`);
@@ -415,14 +418,14 @@ function renderNutri(){
     if(m!==1) parts.push(`<p class="n-mine">My portion: ${kcal(n[0]*m)} cal · ${Math.round(n[1]*m)} g protein</p>`);
     if(me.goal) parts.push(`<p class="n-goal">About ${Math.round(n[0]*m/me.goal*100)}% of your ${kcal(me.goal)}-calorie day</p>`);
   } else if(isLight(r)) parts.push(`<div class="n-row"><span class="n-tag">🪶 Lighter pick</span></div>`);
-  if(lr){ const ln=nut(lr); parts.push(`<button class="n-link" data-id="${lr.id}">🪶 Try the lighter version<span>${me.show&&ln?kcal(ln[0])+" cal ":""}→</span></button>`); }
+  if(lrShown){ const ln=nut(lrShown); parts.push(`<button class="n-link" data-id="${lrShown.id}">🪶 Try the lighter version<span>${me.show&&ln?kcal(ln[0])+" cal ":""}→</span></button>`); }
   if(orig){ const on=nut(orig); parts.push(`<button class="n-link" data-id="${orig.id}">A lighter take on ${esc(orig.title)}<span>${me.show&&on?kcal(on[0])+" cal ":""}→</span></button>`); }
   if(n&&me.show) parts.push(`<p class="n-note">Estimated from standard nutrition data. <button class="linkbtn" data-v="swaps" data-open="how">How we count</button></p>`);
   el.hidden=!parts.length; el.innerHTML=parts.join("");
 }
 function renderSwaps(){
   const L=RECIPES.filter(r=>r.lite&&shown(r));
-  document.getElementById("s-lite").innerHTML=L.length?`<section><h3>Lighter versions of our favorites</h3><div class="list">${L.map(r=>{ const n=nut(r), o=nut(RECIPES.find(x=>x.id===r.lite));
+  document.getElementById("s-lite").innerHTML=L.length?`<section><h3>Lighter versions of our favorites</h3><div class="list">${L.map(r=>{ const n=nut(r), o=nut(recipeById(r.lite));
     return `<button class="row" data-id="${r.id}">${badgeHTML(r)}<span><b>${esc(r.title)}</b><span>${me.show&&n?`${kcal(n[0])} cal · ${n[1]} g protein${o?` · ${kcal(o[0]-n[0])} fewer than the original`:""}`:esc(r.time)}</span></span></button>`; }).join("")}</div></section>`:"";
 }
 function fToC(f){ const fv=+f, cv=(fv-32)*5/9; return fv>=250?Math.round(cv/5)*5:Math.round(cv); }
@@ -493,8 +496,8 @@ function isBuyingOne(kItem){
   return extras.some(x=>stNorm(x.txt)===target||extraKey(x)===kItem);
 }
 function ingsHTML(r,A,pre){
-  const H=haveSet();
-  return r.ings.map(([id,,,n])=>{ const key=r.id+id, hk=homeKey(n), f=hk&&filledBy(hk,H), miss=hk&&!f, o=miss&&isOpt(n);
+  const H=haveSet(), fillCache=new Map();
+  return r.ings.map(([id,,,n])=>{ const key=r.id+id, hk=homeKey(n), f=hk&&filledBy(hk,H,fillCache), miss=hk&&!f, o=miss&&isOpt(n);
     let pill="";
     if(miss){
       const kItem=itemOf(hk), gotBtn=`<button class="needpill${o?" opt":""}" data-gotit="${esc(kItem)}" aria-label="Missing: ${esc(nice(hk))}${o?" (optional)":""}. Tap to mark it as at home">Missing</button>`;
@@ -648,6 +651,8 @@ function pairStyle(r){
 const starchOf=r=>{ const n=r.ings.map(i=>i[3].toLowerCase()).join(" | ").replace(/rice vinegar|rice wine|sweet potato\w*|cornstarch|potato starch|breadcrumbs?|bread crumbs?/g,"");
   return {rice:/\brice\b/.test(n), potato:/potato|fries/.test(n), pasta:/pasta|spaghetti|noodle|macaroni|penne|orzo|ziti|fettuccine|linguine/.test(n), bread:/\bbuns?\b|tortilla|pita|\bbread\b|rolls?\b|naan|biscuit|puff pastry/.test(n)}; };
 let PAIR_IDX=null;
+const _PAIR_CACHE=new Map();
+let _PAIR_CACHE_HID="";
 function pairIndex(){
   if(PAIR_IDX) return PAIR_IDX;
   PAIR_IDX=[];
@@ -659,6 +664,10 @@ function pairIndex(){
 const PAIR_PLAIN=/\b(garlic|roasted|butter|buttermilk|creamy|baked|grilled|honey|cumin|parm|parmesan|coins|glazed|brown|sugar|classic|salad|fresh|egg-free|and|with|the|mash|mashed)\b/g;
 function pairsFor(r){
   if((COURSE_ID[r.id]||KIND_COURSE[r.kind])!=="main") return [];
+  const hk=hidden.join(",");
+  if(hk!==_PAIR_CACHE_HID){ _PAIR_CACHE.clear(); _PAIR_CACHE_HID=hk; }
+  const cached=_PAIR_CACHE.get(r.id);
+  if(cached) return cached;
   const txt=[...r.steps.map(s=>s[1]),...(r.notes||[])].join(" "), ingTxt=r.ings.map(i=>i[3]).join(" | ");
   const usesAsIng=id=>r.ings.some(i=>MAKE_ID[ingKey?ingKey(i[3]):i[3]]===id);
   // only sentences that are about serving count: "Use our Homemade Taco Seasoning" names a part of the dish, not a side
@@ -667,7 +676,7 @@ function pairsFor(r){
   const st=starchOf(r), t=r.title.replace(/\s*\(.*\)\s*$/,"").toLowerCase(), seen=new Set([r.id]), out=[];
   for(const id of [...named,...PAIR_SETS[pairStyle(r)]]){
     if(out.length>=4||seen.has(id)||hidden.includes(id)) continue; seen.add(id);
-    const x=RECIPES.find(y=>y.id===id); if(!x) continue;
+    const x=recipeById(id); if(!x) continue;
     if(!named.includes(id)){
       const s2=starchOf(x); if(Object.keys(s2).some(k=>s2[k]&&st[k])) continue;
       const key=x.title.replace(/\s*\(.*\)\s*$/,"").toLowerCase().replace(PAIR_PLAIN,"").split(/[\s&-]+/).filter(w=>w.length>3);
@@ -676,6 +685,7 @@ function pairsFor(r){
     out.push(x);
   }
   out.named=named;
+  _PAIR_CACHE.set(r.id,out);
   return out;
 }
 /* the other way round, for a side or a sauce: the mains that list it, the ones that name it in their own steps first */

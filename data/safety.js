@@ -245,10 +245,25 @@ const FREE_CLEARS={
 };
 const FREE_STOP=/^(?:and|or|with|plus|in|on|over|for|of|from|topped|served|without|w\/)$/i;
 const FREE_WORD="(?:[a-z]+(?:-[a-z]+)?-free|vegan|plant-based|eggless)";
+const FREE_WORD_TEST=new RegExp("\\b"+FREE_WORD+"(?![a-z-])","i");
+const FREE_WORD_G=new RegExp("\\b"+FREE_WORD+"(?![a-z-])","gi");
+const FREE_CHAIN_RE=new RegExp("^(?:(?:\\s*,\\s*|\\s+(?:and|&)\\s+|\\s+)"+FREE_WORD+"(?![a-z-]))*","i");
+const FREE_NEG_RE=/\b(?:not|isn['’]?t|aren['’]?t|never)\s+(?:[a-z]+\s+)?$|\bnon[- ]?$/i;
+const FREE_LEAD_RE=/^\s*[a-z0-9][a-z0-9'’:-]*(?:\s+[a-z0-9][a-z0-9'’:-]*){0,3}/i;
+const FREE_AFTER_RE=/^(?:\s+(?:recipe|version|kind|brand))?\s*(?:$|[,;()\]])/i;
+const FREE_NO_TEST=/\b(?:no|without|free of|free from)\s/i;
+const FREE_NO_G=/\b(?:no|without|free of|free from)\s+(?:any\s+|added\s+)?(?=[a-z])/gi;
+const FREE_NO_NEG_RE=/\b(?:or|not|isn['’]?t|never)\s+$/i;
+const FREE_GLUTEN_GRAIN_RE=/\b(?:wheat|barley|rye|spelt|malt)\b/i;
+const FREE_PEANUT_RE=/\bpeanuts?\b(?!-free)|groundnut/i;
+const TIDY_NEED_RE=/free|plant based/i;
+const SOY_NO_SES_RE=/\b(no|without) sesame\b/i;
+const _UPPER_RE=/[A-Z]/;
 function escAllergenRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
 // People type "gluten free flour", "tree nut-free" and "egg- and dairy-free". Write them all the "gluten-free" way first.
 // "free-range" and "free range" are about hens, not allergens. "milk free from eggs" is about the eggs, not the milk.
 function tidyFree(s){
+  if(!TIDY_NEED_RE.test(s)) return s;
   return s.replace(/\bplant based\b/gi,"plant-based")
     .replace(/\btree nuts?(?=[- ]free\b)/gi,"tree-nut").replace(/\bpine nuts?(?=[- ]free\b)/gi,"pine-nut")
     .replace(/\b([a-z]+(?:-nut)?) free\b(?!-| (?:range|run|roam|from|of)\b)/gi,(m,w)=>FREE_CLEARS[w.toLowerCase()]?w+"-free":m)
@@ -258,11 +273,15 @@ function tidyFree(s){
 // "mayo and buns (egg-free)" clears only the buns. "soy sauce (low sodium, sesame-free)" clears the soy sauce.
 const FREE_TAIL=new RegExp("(?:[\\s,(\\[:&–—-]|\\b(?:and|our|certified|check(?: the)? labels?)\\b|\\b"+FREE_WORD+")*$","i");
 const PLAIN_NOTE=/^\s*(?:low|reduced|less|lite|light|full|no added|plain|unseasoned|organic|large|small|softened|melted|chopped|sliced|divided|optional|store-bought|homemade)\b/i;
+const FREE_SEPS=",;()[]–—";
 function clearBefore(text,re){
   const at=text.match(FREE_TAIL).index;
   let head=text.slice(0,at), tail=text.slice(at);
   for(let k=0;k<3;k++){
-    const from=Math.max(...[...",;()[]–—"].map(c=>head.lastIndexOf(c)))+1, seg=head.slice(from), w=seg.split(/(\s+)/);
+    let from=-1;
+    for(let s=0;s<FREE_SEPS.length;s++){ const idx=head.lastIndexOf(FREE_SEPS[s]); if(idx>from) from=idx; }
+    from+=1;
+    const seg=head.slice(from), w=seg.split(/(\s+)/);
     let i=w.length;
     while(i>0&&!FREE_STOP.test(w[i-1])&&w[i-1]!=="&") i--;
     const food=w.slice(i).join("");
@@ -273,65 +292,184 @@ function clearBefore(text,re){
   }
   return text;
 }
-function clearedText(name,allergen){
-  const src=tidyFree(String(name||""));
-  let out="", last=0;
-  for(const m of src.matchAll(new RegExp("\\b"+FREE_WORD+"(?![a-z-])","gi"))){
-    if(m.index<last) continue;
-    out+=src.slice(last,m.index);
-    const word=m[0].toLowerCase().replace(/-free$/,""), named=/^nuts?$/.test(word)&&allergen&&allergen.id==="peanuts"&&/\bpeanuts?\b(?!-free)|groundnut/i.test(src);
-    const ids=named?[]:FREE_CLEARS[word]||[];
-    if(!allergen||!ids.includes(allergen.id)){ out+=m[0]; last=m.index+m[0].length; continue; }
-    // "not gluten-free" and "non-vegan" promise nothing
-    if(/\b(?:not|isn['’]?t|aren['’]?t|never)\s+(?:[a-z]+\s+)?$|\bnon[- ]?$/i.test(src.slice(0,m.index))){ out+=m[0]; last=m.index+m[0].length; continue; }
-    const rest=src.slice(m.index+m[0].length);
-    // Sibling qualifiers right after this one ("gluten-free, dairy-free bread") still modify the same product.
-    const chain=rest.match(new RegExp("^(?:(?:\\s*,\\s*|\\s+(?:and|&)\\s+|\\s+)"+FREE_WORD+"(?![a-z-]))*","i"));
-    const chainLen=chain?chain[0].length:0, after=rest.slice(chainLen);
-    const lead=after.match(/^\s*[a-z0-9][a-z0-9'’:-]*(?:\s+[a-z0-9][a-z0-9'’:-]*){0,3}/i);
-    let skip=0;
-    if(lead){
-      const raw=lead[0].trim().split(/\s+/), words=[];
-      for(const w of raw){ if(FREE_STOP.test(w)) break; words.push(w); }
-      let end=0;
-      for(let n=1;n<=words.length;n++) if(allergen.re.test(words.slice(end,n).join(" "))) end=n;
-      // "gluten-free wheat starch" is still wheat, which a wheat allergy can't have
-      if(allergen.id==="gluten"&&/\b(?:wheat|barley|rye|spelt|malt)\b/i.test(words.slice(0,end).join(" "))) end=0;
-      if(end){
-        const eaten=after.match(new RegExp("^\\s*"+words.slice(0,end).map(escAllergenRe).join("\\s+"),"i"));
-        if(eaten) skip=chainLen+eaten[0].length;
+function clearedText(name,allergen,_tidy){
+  const src=_tidy!==undefined?_tidy:tidyFree(String(name||""));
+  let out=src;
+  if(FREE_WORD_TEST.test(src)){
+    out=""; let last=0;
+    for(const m of src.matchAll(FREE_WORD_G)){
+      if(m.index<last) continue;
+      out+=src.slice(last,m.index);
+      const word=m[0].toLowerCase().replace(/-free$/,""), named=(word==="nut"||word==="nuts")&&allergen&&allergen.id==="peanuts"&&FREE_PEANUT_RE.test(src);
+      const ids=named?[]:FREE_CLEARS[word]||[];
+      if(!allergen||!ids.includes(allergen.id)){ out+=m[0]; last=m.index+m[0].length; continue; }
+      // "not gluten-free" and "non-vegan" promise nothing
+      if(FREE_NEG_RE.test(src.slice(0,m.index))){ out+=m[0]; last=m.index+m[0].length; continue; }
+      const rest=src.slice(m.index+m[0].length);
+      // Sibling qualifiers right after this one ("gluten-free, dairy-free bread") still modify the same product.
+      const chain=rest.match(FREE_CHAIN_RE);
+      const chainLen=chain?chain[0].length:0, after=rest.slice(chainLen);
+      const lead=after.match(FREE_LEAD_RE);
+      let skip=0;
+      if(lead){
+        const raw=lead[0].trim().split(/\s+/), words=[];
+        for(const w of raw){ if(FREE_STOP.test(w)) break; words.push(w); }
+        let end=0;
+        for(let n=1;n<=words.length;n++) if(allergen.re.test(words.slice(end,n).join(" "))) end=n;
+        // "gluten-free wheat starch" is still wheat, which a wheat allergy can't have
+        if(allergen.id==="gluten"&&FREE_GLUTEN_GRAIN_RE.test(words.slice(0,end).join(" "))) end=0;
+        if(end){
+          // advance past `end` whitespace-separated tokens in `after` without compiling a RegExp
+          let pos=0, alen=after.length;
+          for(let w=0;w<end;w++){
+            while(pos<alen&&after.charCodeAt(pos)<=32) pos++;
+            pos+=words[w].length;
+          }
+          skip=chainLen+pos;
+        }
       }
+      // Written after the food: "mayo (egg-free)" or "soy sauce, sesame-free". Nothing else may follow it.
+      if(!skip&&FREE_AFTER_RE.test(after)) out=clearBefore(out,allergen.re);
+      last=m.index+m[0].length+skip;
     }
-    // Written after the food: "mayo (egg-free)" or "soy sauce, sesame-free". Nothing else may follow it.
-    if(!skip&&/^(?:\s+(?:recipe|version|kind|brand))?\s*(?:$|[,;()\]])/i.test(after)) out=clearBefore(out,allergen.re);
-    last=m.index+m[0].length+skip;
+    out+=src.slice(last);
   }
-  out+=src.slice(last);
-  if(allergen){
+  if(allergen&&FREE_NO_TEST.test(out)){
     // "buns, no sesame seeds" and "made without egg" name the food to say it isn't there.
     // Only the very next word counts: "no-stir peanut butter" and "no salt peanuts" are still peanuts.
-    const re=new RegExp("(?:"+allergen.re.source+")","i");
-    out=out.replace(/\b(?:no|without|free of|free from)\s+(?:any\s+|added\s+)?(?=[a-z])/gi,(m,at,all)=>{ if(/\b(?:or|not|isn['’]?t|never)\s+$/i.test(all.slice(0,at))) return m; // "with or without nuts", "not free from nuts"
+    const re=allergen._srcRe||(allergen._srcRe=new RegExp("(?:"+allergen.re.source+")","i"));
+    out=out.replace(FREE_NO_G,(m,at,all)=>{ if(FREE_NO_NEG_RE.test(all.slice(0,at))) return m; // "with or without nuts", "not free from nuts"
       const hit=all.slice(at+m.length).match(re); return hit&&hit.index===0?"\u0000":m; });
     if(out.includes("\u0000")) out=out.split("\u0000").map((part,i)=>i?part.replace(re," "):part).join(" ");
   }
   if(allergen&&allergen.okRe){
-    const re=allergen.okRe.global?allergen.okRe:new RegExp(allergen.okRe.source,allergen.okRe.flags+"g");
+    const re=allergen._okReG||(allergen._okReG=allergen.okRe.global?allergen.okRe:new RegExp(allergen.okRe.source,allergen.okRe.flags+"g"));
     out=out.replace(re," ");
   }
   return out;
 }
 // Some soy-based sauces are made with sesame, so the line has to say sesame-free about that sauce, not about the noodles next to it.
-const SOY_SAUCE={id:"sesame",re:/\b(soya?|teriyaki) sauce\b|\bshoyu\b|\btamari\b|\bponzu\b/i};
+const SOY_SAUCE={id:"sesame",re:/\b(soya?|teriyaki) sauce\b|\bshoyu\b|\btamari\b|\bponzu\b/i,_csRe:/\b(soya?|teriyaki) sauce\b|\bshoyu\b|\btamari\b|\bponzu\b/};
+function _splitTopRe(src){
+  const out=[]; let depth=0, inClass=false, start=0;
+  for(let i=0;i<src.length;i++){
+    const ch=src[i];
+    if(ch==="\\"){ i++; continue; }
+    if(inClass){ if(ch==="]") inClass=false; continue; }
+    if(ch==="["){ inClass=true; continue; }
+    if(ch==="(") depth++;
+    else if(ch===")") depth--;
+    else if(ch==="|"&&depth===0){ out.push(src.slice(start,i)); start=i+1; }
+  }
+  out.push(src.slice(start));
+  return out;
+}
+function _expandLeadGroup(b){
+  const wb=b.startsWith("\\b"), s=wb?b.slice(2):b;
+  if(s[0]!=="(") return [b];
+  let depth=0, inClass=false, close=-1;
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(ch==="\\"){ i++; continue; }
+    if(inClass){ if(ch==="]") inClass=false; continue; }
+    if(ch==="["){ inClass=true; continue; }
+    if(ch==="(") depth++;
+    else if(ch===")"){ depth--; if(depth===0){ close=i; break; } }
+  }
+  if(close<0) return [b];
+  const next=s[close+1];
+  if(next==="?"||next==="*"||next==="+") return [b];
+  let inner=s.slice(1,close);
+  if(inner.startsWith("?:")) inner=inner.slice(2);
+  else if(inner.startsWith("?")) return [b];
+  const tail=s.slice(close+1), alts=_splitTopRe(inner);
+  if(alts.length>150) return [b];
+  const pre=wb?"\\b":"", res=[];
+  for(let i=0;i<alts.length;i++) for(const x of _expandLeadGroup(pre+alts[i]+tail)) res.push(x);
+  return res;
+}
+function _trieGroupRe(arr,depth){
+  if(arr.length<=2||depth>=4) return arr.join("|");
+  const byC=new Map(), rest=[];
+  for(let i=0;i<arr.length;i++){
+    const s=arr[i], ch=s[0], n=s[1];
+    if(ch&&ch>="a"&&ch<="z"&&n!=="?"&&n!=="*"&&n!=="+"){
+      let g=byC.get(ch); if(!g){ g=[]; byC.set(ch,g); }
+      g.push(s.slice(1));
+    } else rest.push(s);
+  }
+  const out=[];
+  for(const [c,ts] of byC) out.push(ts.length===1?c+ts[0]:c+"(?:"+_trieGroupRe(ts,depth+1)+")");
+  for(let i=0;i<rest.length;i++) out.push(rest[i]);
+  return out.join("|");
+}
+const _COMBO_CACHE=new Map();
+function _allergenCsRe(a){
+  if(a._csRe===undefined) a._csRe=_UPPER_RE.test(a.re.source.replace(/\\./g,""))?a.re:new RegExp(a.re.source);
+  return a._csRe;
+}
+function comboForAllergens(list){
+  if(list._combo) return list._combo;
+  let key="";
+  for(let i=0;i<list.length;i++){ const a=list[i]; if(a&&a.re) key+=(i?",":"")+(a.id||a.re.source); }
+  let entry=_COMBO_CACHE.get(key);
+  if(!entry){
+    const wb=[], any=[], rest=[]; let ses=null, hasUpper=false;
+    const sources=[];
+    for(let i=0;i<list.length;i++){
+      const a=list[i]; if(!a||!a.re) continue;
+      if(a.id==="sesame") ses=a;
+      if(_UPPER_RE.test(a.re.source.replace(/\\./g,""))) hasUpper=true;
+      sources.push(a.re.source);
+    }
+    if(ses) sources.push(SOY_SAUCE.re.source);
+    if(hasUpper){
+      entry={re:sources.length?new RegExp(sources.map(s=>"(?:"+s+")").join("|"),"i"):null,cs:false,ses};
+    } else {
+      for(let i=0;i<sources.length;i++){
+        for(const raw of _splitTopRe(sources[i])){
+          for(const b of _expandLeadGroup(raw)){
+            if(b.startsWith("\\b")) wb.push(b.slice(2));
+            else if(b[0]>="a"&&b[0]<="z") any.push(b);
+            else rest.push(b);
+          }
+        }
+      }
+      const parts=[];
+      if(wb.length) parts.push("\\b(?:"+_trieGroupRe(wb,0)+")");
+      if(any.length) parts.push("(?:"+_trieGroupRe(any,0)+")");
+      for(let i=0;i<rest.length;i++) parts.push("(?:"+rest[i]+")");
+      entry={re:parts.length?new RegExp(parts.join("|")):null,cs:true,ses};
+    }
+    _COMBO_CACHE.set(key,entry);
+  }
+  list._combo=entry;
+  return entry;
+}
 function ingredientAllergenHits(name,allergens){
   const list=Array.isArray(allergens)?allergens:[];
-  const label=String(name||""), tidy=tidyFree(label), hits=[];
-  if(SOY_SAUCE.re.test(tidy)&&list.some(a=>a.id==="sesame")&&SOY_SAUCE.re.test(clearedText(label,SOY_SAUCE))&&!/\b(no|without) sesame\b/i.test(label)){
-    const ses=list.find(a=>a.id==="sesame");
+  if(!list.length) return [];
+  const label=String(name||""), tidy=tidyFree(label), low=tidy.toLowerCase();
+  let ses=null;
+  if(list.length>1){
+    const combo=comboForAllergens(list);
+    if(!combo.re||!combo.re.test(combo.cs?low:tidy)) return [];
+    ses=combo.ses;
+  } else {
+    const a=list[0];
+    if(!a||!a.re) return [];
+    if(a.id==="sesame") ses=a;
+    if(!_allergenCsRe(a).test(low)&&!(ses&&SOY_SAUCE._csRe.test(low))) return [];
+  }
+  const hits=[];
+  if(ses&&SOY_SAUCE._csRe.test(low)&&SOY_SAUCE.re.test(clearedText(label,SOY_SAUCE,tidy))&&!SOY_NO_SES_RE.test(label)){
     hits.push({id:"sesame",name:ses.name||"Sesame",ing:label,reason:"must specify sesame-free soy sauce"});
   }
   // clearing only ever takes words away, so most names can stop at the first test
-  for(const a of list) if(a&&a.re&&a.re.test(tidy)&&a.re.test(clearedText(label,a))) hits.push({id:a.id,name:a.name,ing:label,reason:a.name});
+  for(let i=0;i<list.length;i++){
+    const a=list[i];
+    if(a&&a.re&&_allergenCsRe(a).test(low)&&a.re.test(clearedText(label,a,tidy))) hits.push({id:a.id,name:a.name,ing:label,reason:a.name});
+  }
   return hits;
 }
 

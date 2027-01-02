@@ -69,9 +69,14 @@ let tapEl=null, restoreGen=0;
 ["touchstart","wheel","keydown","pointerdown"].forEach(t=>window.addEventListener(t,()=>{ restoreGen++; },{passive:true,capture:true}));
 function anchorIn(v,pref){
   const root=document.getElementById(VIEWS[v]); if(!root||root.hidden) return null;
+  if(!pref&&window.scrollY<40) return null;
+  if(v==="recipes"&&!pref&&plainHome()) return null;
   const H=window.innerHeight, W=window.innerWidth, inView=x=>{ const r=x.getBoundingClientRect(); return r.bottom>0&&r.top<H; };
   let el=pref&&pref.isConnected&&root.contains(pref)&&pref.dataset.id&&inView(pref)?pref:null;
-  if(!el) for(const y of [90,150,220,320,H*.5]){ for(const x of [W*.4,W*.25]){ const h=document.elementFromPoint(x,y), c=h&&h.closest&&h.closest("[data-id]"); if(c&&root.contains(c)){ el=c; break; } } if(el) break; }
+  if(!el){
+    if(!root.querySelector("[data-id]")) return null;
+    for(const y of [90,150,220,320,H*.5]){ for(const x of [W*.4,W*.25]){ const h=document.elementFromPoint(x,y), c=h&&h.closest&&h.closest("[data-id]"); if(c&&root.contains(c)){ el=c; break; } } if(el) break; }
+  }
   if(!el) return null;
   const id=el.dataset.id, all=sameRows(root,id);
   return {id, i:Math.max(0,all.indexOf(el)), top:el.getBoundingClientRect().top, tapped:el===pref};
@@ -125,7 +130,7 @@ window.addEventListener("popstate",e=>{
 });
 // put a remembered screen back: for Back and Forward, and after a reload
 function goTo(st){
-  const r=st.id&&RECIPES.find(x=>x.id===st.id);
+  const r=st.id&&recipeById(st.id);
   if(st.v==="cook"&&r){ if(!cur||cur.id!==r.id) open(r.id); startCook(); }
   else if(st.v==="detail"&&r){
     if(view==="cook"&&cur&&cur.id===r.id) exitCook();
@@ -200,24 +205,30 @@ function toast(msg,label,fn){
 })();
 /* the jump links at the top of a long list light up the part you're in. The one you tapped stays lit until you
    next touch the page, because the last parts of a list can be too short to reach the top of the screen. */
-let jumpPin=null, jumpPinGen=0, spyJumps=()=>{};
+let jumpPin=null, jumpPinGen=0, spyJumps=()=>{}, refreshJumpSpy=()=>{};
 (()=>{
-  let ticking=false, last=null;
+  let ticking=false, last=null, jumpBar=null, jumpPairs=null;
+  refreshJumpSpy=()=>{
+    last=null;
+    jumpBar=document.querySelector("#list .jumps");
+    jumpPairs=null;
+  };
   spyJumps=()=>{
     ticking=false;
-    const bar=view==="recipes"&&document.querySelector("#list .jumps"); if(!bar) return;
+    if(view!=="recipes"||!jumpBar||!jumpBar.isConnected) return;
+    if(!jumpPairs) jumpPairs=[...jumpBar.querySelectorAll("[data-jump]")].map(b=>[b,document.getElementById(b.dataset.jump)]).filter(p=>p[1]);
     let now=null;
     if(jumpPin&&jumpPin.isConnected&&jumpPinGen===restoreGen) now=jumpPin;
     else {
-      jumpPin=null; const edge=bar.getBoundingClientRect().bottom+12;
-      for(const b of bar.querySelectorAll("[data-jump]")){ const h=document.getElementById(b.dataset.jump); if(h&&h.getBoundingClientRect().top<=edge) now=b; }
+      jumpPin=null; const edge=jumpBar.getBoundingClientRect().bottom+12;
+      for(let i=0;i<jumpPairs.length;i++) if(jumpPairs[i][1].getBoundingClientRect().top<=edge) now=jumpPairs[i][0];
     }
     if(now===last) return;
+    if(last) last.removeAttribute("aria-current");
     last=now;
-    bar.querySelectorAll("[aria-current]").forEach(x=>x.removeAttribute("aria-current"));
-    if(now){ now.setAttribute("aria-current","true"); bar.scrollTo({left:now.offsetLeft-(bar.clientWidth-now.offsetWidth)/2}); }
+    if(now){ now.setAttribute("aria-current","true"); jumpBar.scrollTo({left:now.offsetLeft-(jumpBar.clientWidth-now.offsetWidth)/2}); }
   };
-  window.addEventListener("scroll",()=>{ if(!ticking){ ticking=true; requestAnimationFrame(spyJumps); } },{passive:true});
+  window.addEventListener("scroll",()=>{ if(!ticking&&view==="recipes"&&jumpBar){ ticking=true; requestAnimationFrame(spyJumps); } },{passive:true});
 })();
 function setDTab(t,scroll){
   dTab=t==="about"?"about":"cook";
@@ -231,7 +242,7 @@ function open(id,el){
   if(view==="pantry") pantryBack="recipes";
   if(view!=="detail"&&view!=="cook"){ from=view; scrollMem[view]=window.scrollY; }
   if(view==="cook"){ stayAwake=prevAwake; awakeMsg=""; }
-  const next=RECIPES.find(r=>r.id===id); if(!next) return;
+  const next=recipeById(id); if(!next) return;
   cur=next; serv=servs[id]?Math.min(maxServ(cur),servs[id]):cur.base; noteRecent(id);
   document.getElementById("d-share-msg").hidden=true; document.getElementById("d-share-fb").hidden=true; document.getElementById("d-photo-msg").hidden=true;
   document.getElementById("d-menu").hidden=true; document.getElementById("d-more").setAttribute("aria-expanded","false");
@@ -244,7 +255,7 @@ function open(id,el){
 function setServ(n,pan){ serv=n; if(pan) panPick[cur.id]=pan.n; else delete panPick[cur.id]; if(n===cur.base) delete servs[cur.id]; else servs[cur.id]=n; saveLocal(); renderDetail(); }
 
 /* timers, alarm and screen wake */
-let actx=null, wake=null, tbarSig=null;
+let actx=null, wake=null, tbarSig=null, _lastTbarH=-1, _lastTbarPad=null;
 function beep(){
   try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume();
     [0,.35,.7].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.2,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d+.3);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+.3);});
@@ -275,17 +286,18 @@ function renderTbar(){
       if(T.custom){
         return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">⏱ ${esc(T.label||"Kitchen timer")}<small>Custom timer</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${btns}<span class="tprog" aria-hidden="true"><i data-tp="${k}" style="width:${pct}%"></i></span></div>`;
       }
-      const r=RECIPES.find(x=>x.id===T.rid); if(!r) return "";
+      const r=recipeById(T.rid); if(!r) return "";
       const st=r.steps[T.step];
       return `<div class="ti${T.ringing?" ringing":""}"><button class="tl" data-tjump="${k}">${ICONS[r.id]||""} ${esc(st?st[0]:"Timer")}<small>${esc(r.title)}</small></button><span class="clock" data-tk="${k}">${T.ringing?"Done":clock(T.left)}</span>${btns}<span class="tprog" aria-hidden="true"><i data-tp="${k}" style="width:${pct}%"></i></span></div>`;
     }).join("");
-  } else {
+  } else if(list.length) {
     bar.querySelectorAll(".clock").forEach(c=>{ const T=timers[c.dataset.tk]; if(T&&!T.ringing) c.textContent=clock(T.left); });
     bar.querySelectorAll("[data-tp]").forEach(el=>{ const T=timers[el.dataset.tp]; if(T) el.style.width=pctOf(T)+"%"; });
   }
   const h=bar.hidden?0:bar.offsetHeight;
-  document.documentElement.style.setProperty("--tbar-h",h+"px");
-  document.body.style.paddingTop=(view==="cook"&&h)?(h+12)+"px":"";
+  if(h!==_lastTbarH){ _lastTbarH=h; document.documentElement.style.setProperty("--tbar-h",h+"px"); }
+  const pad=(view==="cook"&&h)?(h+12)+"px":"";
+  if(pad!==_lastTbarPad){ _lastTbarPad=pad; document.body.style.paddingTop=pad; }
 }
 function refreshTimers(full){
   if(full){ if(view==="detail"&&cur) renderDetail(); else if(view==="cook"&&cur) renderCook(); }
@@ -307,7 +319,7 @@ function tick(){
 }
 function announceDone(){
   const el=document.getElementById("sr-alert"); if(!el) return;
-  const names=Object.values(timers).filter(T=>T.ringing).map(T=>{ if(T.custom) return T.label||"Kitchen timer"; const r=RECIPES.find(x=>x.id===T.rid), st=r&&typeof T.step==="number"&&r.steps[T.step]; return st?st[0]:(typeof T.step==="string"?T.step:"a step"); });
+  const names=Object.values(timers).filter(T=>T.ringing).map(T=>{ if(T.custom) return T.label||"Kitchen timer"; const r=recipeById(T.rid), st=r&&typeof T.step==="number"&&r.steps[T.step]; return st?st[0]:(typeof T.step==="string"?T.step:"a step"); });
   el.textContent=""; setTimeout(()=>{ el.textContent="Timer done: "+(names.join(", ")||"a step"); },50);
 }
 document.addEventListener("change",e=>{
@@ -540,7 +552,7 @@ document.addEventListener("click",e=>{
   else if(b.dataset.fav){ const id=b.dataset.fav; toggleFav(id); const on=fav.includes(id);
     // with ★ Favorites on, an unstarred recipe leaves the list; otherwise the star just flips where it is
     if(favOnly&&view==="recipes") keepPlace(renderList);
-    else document.querySelectorAll(".mini.star[data-fav]").forEach(x=>{ if(x.dataset.fav!==id) return; x.classList.toggle("on",on); x.setAttribute("aria-pressed",String(on)); x.innerHTML=on?SVG_STAR_ON:SVG_STAR_OFF; x.setAttribute("aria-label",(on?"Remove from favorites":"Add to favorites")+": "+titleOf(id)); });
+    else document.querySelectorAll(".mini.star[data-fav]").forEach(x=>{ if(x.dataset.fav!==id) return; x.classList.toggle("on",on); x.setAttribute("aria-pressed",String(on)); x.setAttribute("aria-label",(on?"Remove from favorites":"Add to favorites")+": "+titleOf(id)); });
     toast(on?"Saved to favorites":"Removed from favorites"); }
   else if(b.dataset.cart){ const id=b.dataset.cart, was=plan.find(p=>p.id===id), ticks=clone(got); toggleCart(id,+b.dataset.serv||0); syncCarts();
     if(was) toast("Taken off the shopping list","Undo",()=>{ if(!inPlan(id)){ plan.push(was); got={...ticks,...got}; save(); syncCarts(); } });
@@ -554,7 +566,7 @@ document.addEventListener("click",e=>{
     else { stayAwake=true; awakeMsg=""; renderDetail();
       keepAwake().then(ok=>{ if(!ok){ stayAwake=false; awakeMsg="Your phone didn't allow this here. Turning off Auto-Lock in your phone's settings while you cook does the same thing."; } if(view==="detail") renderDetail(); }); }
   }
-  else if(b.dataset.ps){ const p=plan.find(x=>x.id===b.dataset.ps); if(p){ p.serv=Math.min(planMax(RECIPES.find(r=>r.id===p.id)),Math.max(1,p.serv+Number(b.dataset.delta))); save(); renderShop(); } }
+  else if(b.dataset.ps){ const p=plan.find(x=>x.id===b.dataset.ps); if(p){ p.serv=Math.min(planMax(recipeById(p.id)),Math.max(1,p.serv+Number(b.dataset.delta))); save(); renderShop(); } }
   else if(b.id==="l-hide"){ hideTicked=!hideTicked; updPutAway(); }
   else if(b.id==="l-awake"){
     if(stayAwake){ stayAwake=false; awakeMsg=""; if(!activeTimers()) releaseWake(); updPutAway(); }
@@ -586,7 +598,10 @@ document.addEventListener("click",e=>{
   else if(b.id==="ap-clear"){ setAllergyProfile({on:[],custom:[]}); renderGuide(); toast("Cleared all allergens — tap any to add your own"); }
   else if(b.id==="ap-reset"){ setAllergyProfile(defaultAllergy()); renderGuide(); toast("Restored default allergy profile"); }
   else if(b.dataset.acdel){ const term=b.dataset.acdel; setAllergyProfile({custom:customAllergens().filter(x=>x!==term)}); renderGuide(); }
-  else if(b.dataset.d){ checked[b.dataset.d]=!checked[b.dataset.d]; cooked(); renderDetail(); }
+  else if(b.dataset.d){ const k=b.dataset.d, on=!checked[k]; checked[k]=on; cooked();
+    const li=b.closest&&b.closest(".step");
+    if(li){ li.classList.toggle("done",on); b.textContent=on?"Mark not done":"Mark done"; renderProgress(); }
+    else renderDetail(); }
 });
 document.addEventListener("change",e=>{
   if(e.target.id==="ap-hide"){ setAllergyProfile({hide:e.target.checked}); renderGuide(); }

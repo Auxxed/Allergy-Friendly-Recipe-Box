@@ -3,15 +3,54 @@ const VOL={pinch:1/16,tsp:1,tbsp:3,cup:48,"fl oz":6}, WT={oz:1,lb:16}, EACH_OZ={
 const catOf=key=>AISLE[key]?AISLE[key]:MAKE[key]?"Make first":BAR_RE.test(key)?"Drinks & bar":/^(shallots?|rosemary|sage leaves|thyme leaves|sprigs thyme)$/.test(key)?"Produce":/\bduck\b|^pepperoni$/.test(key)?"Meat":/powder|canned|broth|\bstock\b|paste|sauce|ketchup|pineapple|cider|\bflour$|bouillon|cookies|crackers/i.test(key)?"Pantry":/tortilla|breadcrumb|bread|bun|\brolls?\b|biscuit/i.test(key)?"Bread & tortillas":CAT.find(([,re])=>re.test(key))[0];
 const isOpt=n=>/optional|mustard option|mustard-free option/i.test(n);
 const KEY_MEMO=new Map();
+// Trie-factored fast-reject regex + chunked matcher for ALIAS (exact first-match priority, ~3x faster on boot)
+const ALIAS_ANY_RE=(()=>{
+  if(typeof _splitTopRe==="function"&&typeof _trieGroupRe==="function"){
+    const wb=[], any=[], rest=[];
+    for(const [re] of ALIAS){
+      for(const b of _splitTopRe(re.source)){
+        if(b.startsWith("\\b")) wb.push(b.slice(2));
+        else if(b[0]>="a"&&b[0]<="z"&&b[1]!=="?"&&b[1]!=="*"&&b[1]!=="+") any.push(b);
+        else rest.push(b);
+      }
+    }
+    const parts=[];
+    if(wb.length) parts.push("\\b(?:"+_trieGroupRe(wb,0)+")");
+    if(any.length) parts.push("(?:"+_trieGroupRe(any,0)+")");
+    for(const r of rest) parts.push("(?:"+r+")");
+    return new RegExp(parts.join("|"));
+  }
+  return new RegExp(ALIAS.map(([re])=>"(?:"+re.source+")").join("|"));
+})();
+const ALIAS_CHUNKS=[];
+for(let i=0;i<ALIAS.length;i+=10){
+  const slice=ALIAS.slice(i,i+10);
+  ALIAS_CHUNKS.push([new RegExp(slice.map(([re])=>"(?:"+re.source+")").join("|")),slice]);
+}
+const _RK_PAREN=/\([^)]*\)/g, _RK_BONELESS=/boneless,?\s*skinless/, _RK_BONEIN=/bone-in,?\s*skin-on/, _RK_RIPE=/\bvery ripe\b/;
+const _RK_ADJ=/\b(cold|unsalted|packed|fresh|large|small|medium|light|raw|scrubbed|thinly|sliced(?! cheddar)|diced|minced)\b/g, _RK_WS=/\s+/g;
+const _RK_WATER=/\bwater\b/, _RK_WATER_OK=/water chestnut|\b(coconut|rose|blossom|flower|sparkling|tonic|soda|seltzer|mineral) water|\bin water\b/;
+const _RK_SLICE=/^slices (.*\b(?:american|cheddar|provolone|swiss)\b.*) cheese$/;
 function ingKey(name){ let k=KEY_MEMO.get(name); if(k===undefined){ k=rawKey(name); KEY_MEMO.set(name,k); } return k; }
 function rawKey(name){
   // cut words before a comma ("bone-in, skin-on chicken thighs") would otherwise become the whole key
-  let n=name.toLowerCase().replace(/\([^)]*\)/g,"").replace(/boneless,?\s*skinless/,"").replace(/bone-in,?\s*skin-on/,"bone-in").replace(/\bvery ripe\b/,"").split(",")[0];
-  n=n.replace(/\b(cold|unsalted|packed|fresh|large|small|medium|light|raw|scrubbed|thinly|sliced(?! cheddar)|diced|minced)\b/g,"").replace(/\s+/g," ").trim();
-  if((/\bwater\b/.test(n)&&!/water chestnut|\b(coconut|rose|blossom|flower|sparkling|tonic|soda|seltzer|mineral) water|\bin water\b/.test(n))||n==="ice") return null;
+  let n=name.toLowerCase();
+  if(n.includes("(")) n=n.replace(_RK_PAREN,"");
+  if(n.includes("boneless")) n=n.replace(_RK_BONELESS,"");
+  if(n.includes("bone-in")) n=n.replace(_RK_BONEIN,"bone-in");
+  if(n.includes("very ripe")) n=n.replace(_RK_RIPE,"");
+  const ci=n.indexOf(","); if(ci>=0) n=n.slice(0,ci);
+  n=n.replace(_RK_ADJ,"").replace(_RK_WS," ").trim();
+  if((_RK_WATER.test(n)&&!_RK_WATER_OK.test(n))||n==="ice") return null;
   if(n==="flour") return "all-purpose flour"; // how people write it in their own recipes
-  n=n.replace(/^slices (.*\b(?:american|cheddar|provolone|swiss)\b.*) cheese$/,"$1 cheese slices"); // counted in slices, so not a bag of shredded
-  for(const [re,key] of ALIAS) if(re.test(n)) return key;
+  if(n.startsWith("slices ")) n=n.replace(_RK_SLICE,"$1 cheese slices"); // counted in slices, so not a bag of shredded
+  if(!ALIAS_ANY_RE.test(n)) return n;
+  for(let c=0;c<ALIAS_CHUNKS.length;c++){
+    const ch=ALIAS_CHUNKS[c];
+    if(!ch[0].test(n)) continue;
+    const sl=ch[1];
+    for(let j=0;j<sl.length;j++) if(sl[j][0].test(n)) return sl[j][1];
+  }
   return n;
 }
 // the label checks that go with an ingredient, and the allergen word the list must not lose ("soy sauce, sesame-free")
@@ -34,7 +73,8 @@ function ownUnit(u,a,n){
 function buildShop(){
   const m={};
   for(const p of plan){
-    const r=RECIPES.find(x=>x.id===p.id), k=p.serv/r.base, pan=typeof panFor==="function"?panFor(r,p.serv):null;
+    const r=recipeById(p.id); if(!r) continue;
+    const k=p.serv/r.base, pan=typeof panFor==="function"?panFor(r,p.serv):null;
     for(const g of r.ings){
       let [id,,u,n]=g, fixed=pan&&pan.fixed&&pan.fixed[id]!=null;
       let a=fixed?pan.fixed[id]:qtyFor(g,k);
@@ -110,7 +150,26 @@ function plainLine(it){
 }
 // a line ticked at one amount and now asking for more to buy isn't done any more
 const moreNeeded=l=>typeof got[l.id]==="number"&&l.qty>got[l.id]*1.001&&l.buys(got[l.id])!==l.buys(l.qty), moreNow=new Set();
+let _shopCacheKey="", _shopCacheVal=null;
+function _shopSig(){
+  if(typeof syncAllergyCaches==="function") syncAllergyCaches();
+  let k=haveInit?"1|":"0|";
+  k+=_allergyVer+"|"+RECIPES.length+"|";
+  for(let i=0;i<plan.length;i++){
+    const p=plan[i], r=recipeById(p.id);
+    k+=p.id+":"+p.serv+":"+(panPick[p.id]||"")+":"+(r?r.ings.length:0)+",";
+  }
+  if(typeof optPick==="object"&&optPick){
+    for(let i=0;i<plan.length;i++){ const op=optPick[plan[i].id]; if(op) k+="|o:"+plan[i].id+":"+JSON.stringify(op); }
+  }
+  k+="|h:"+have.size+":";
+  for(const x of have) k+=x+",";
+  return k;
+}
 function shopGroups(){
+  if(!plan.length) return [];
+  const sig=_shopSig();
+  if(sig===_shopCacheKey&&_shopCacheVal) return _shopCacheVal;
   const lines=[], byRule=new Map();
   for(const it of buildShop()){
     const rule=BUYBY[it.key];
@@ -121,18 +180,50 @@ function shopGroups(){
   // at home: the thing itself is ticked (under any of its names). A stand-in doesn't take a line off the list,
   // since this is what to buy, but the line says what at home would do instead (l.sub)
   // (until the pantry has been opened the basics count as at home, so the number on the tab matches the list)
-  const H=haveSet();
-  for(const l of lines){ const fs=l.keys.map(k=>filledBy(k,H)); l.home=fs.every(f=>f&&!f.swap);
+  const H=haveSet(), fillCache=new Map();
+  for(const l of lines){ const fs=l.keys.map(k=>filledBy(k,H,fillCache)); l.home=fs.every(f=>f&&!f.swap);
     l.sub=!l.home&&fs.every(Boolean)?[...new Set(fs.filter(f=>f.swap).flatMap(f=>f.by))]:null; }
-  return AISLES.map(c=>[c,lines.filter(l=>l.cat===c).sort((a,b)=>a.name.localeCompare(b.name))]).filter(g=>g[1].length);
+  const out=AISLES.map(c=>[c,lines.filter(l=>l.cat===c).sort((a,b)=>a.name.localeCompare(b.name))]).filter(g=>g[1].length);
+  _shopCacheKey=sig; _shopCacheVal=out;
+  return out;
 }
 // homemade things on the list: the recipe that makes each one
 const MAKE_ID={"Haitian epis":"haitian-epis","homemade taco seasoning":"taco-seasoning","biscuits":"southern-biscuits","burger sauce":"burger-sauce","simple syrup":"simple-syrup","ranch-style dressing":"ranch-dressing","egg-free mayo":"milk-mayo","caesar dressing":"caesar-dressing","nut-free basil pesto":"nut-free-pesto","pikliz":"pikliz","Sòs Ti Malice":"ti-malice"};
 // the recipes for the homemade things one ingredient line names
-const PART_IDS=new Map();
+const PART_IDS=new Map(), _NO_PARTS=[];
+let _makeKeys=null, _makeLower=null, _makeCount=0, _makeFastRe=null;
+function syncMakeFast(){
+  const ks=Object.keys(MAKE_ID);
+  if(ks.length===_makeCount) return;
+  _makeCount=ks.length; _makeKeys=ks; _makeLower=ks.map(m=>m.toLowerCase());
+  // any word that could match a MAKE_ID key directly or via ALIAS (e.g. "ti malice", "mayo", "pesto", "biscuit")
+  const tokens=new Set(["ti malice"]);
+  for(const m of _makeLower){
+    tokens.add(m);
+    const parts=m.split(/\s+/);
+    const last=parts[parts.length-1];
+    if(last&&last.length>=4) tokens.add(last.replace(/s$/,""));
+  }
+  _makeFastRe=new RegExp([...tokens].map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),"i");
+  PART_IDS.clear();
+}
 function partIdsOf(name){
-  if(!PART_IDS.has(name)){ const k=ingKey(name), n=name.toLowerCase(); PART_IDS.set(name,[...new Set(Object.keys(MAKE_ID).filter(m=>m===k||n.includes(m.toLowerCase())).map(m=>MAKE_ID[m]))]); }
-  return PART_IDS.get(name);
+  syncMakeFast();
+  let res=PART_IDS.get(name);
+  if(res!==undefined) return res;
+  if(!_makeFastRe.test(name)){ PART_IDS.set(name,_NO_PARTS); return _NO_PARTS; }
+  const k=ingKey(name), n=name.toLowerCase();
+  let out=null;
+  for(let i=0;i<_makeKeys.length;i++){
+    const m=_makeKeys[i];
+    if(m===k||n.includes(_makeLower[i])){
+      const id=MAKE_ID[m];
+      if(!out) out=[id]; else if(!out.includes(id)) out.push(id);
+    }
+  }
+  res=out||_NO_PARTS;
+  PART_IDS.set(name,res);
+  return res;
 }
 // what to know in the aisle: the brand we've checked, or what to read on the label
 function storeNote(it){
@@ -142,7 +233,7 @@ function storeNote(it){
 }
 function shopRow(it){
   const id="g-"+it.id.replace(/[^a-zA-Z0-9]+/g,"-"), info=[moreNow.has(it.id)&&"more needed since you ticked it",it.note,it.needs&&"needs "+it.needs].filter(Boolean).join(" · "), mk=it.key&&MAKE_ID[it.key]&&okId(MAKE_ID[it.key])?MAKE_ID[it.key]:"", tk=got[it.id]?" ticked":"";
-  const on=!!mk&&inPlan(mk), mr=mk&&RECIPES.find(x=>x.id===mk), batch=mr?Math.min(planMax(mr),mr.base*Math.max(1,MAKE[it.key]?Math.ceil(it.qty/MAKE[it.key][0]-.05):1)):0, btn=mk?`<button class="stbtn" data-cart="${mk}" data-serv="${batch}" aria-pressed="${on}" aria-label="${esc((on?"Take the ingredients for "+titleOf(mk)+" off":"Add the ingredients for "+titleOf(mk)+" to")+" the shopping list")}">${on?"✓ On list":"+ Ingredients"}</button>`:"";
+  const on=!!mk&&inPlan(mk), mr=mk&&recipeById(mk), batch=mr?Math.min(planMax(mr),mr.base*Math.max(1,MAKE[it.key]?Math.ceil(it.qty/MAKE[it.key][0]-.05):1)):0, btn=mk?`<button class="stbtn" data-cart="${mk}" data-serv="${batch}" aria-pressed="${on}" aria-label="${esc((on?"Take the ingredients for "+titleOf(mk)+" off":"Add the ingredients for "+titleOf(mk)+" to")+" the shopping list")}">${on?"✓ On list":"+ Ingredients"}</button>`:"";
   return `<li class="${(mk?"xi":"")+tk}"><label><input type="checkbox" id="${id}" data-g="${esc(it.id)}" data-q="${it.qty}" ${got[it.id]?"checked":""}><span>${it.need?`${esc(it.name)} <span class="needq">· need ${esc(it.need)}</span>`:`<b class="qty">${esc(it.amt)}</b> ${esc(it.name)}`}${it.optional?' <em class="opt">optional</em>':""}${info?`<small class="buyinfo">${esc(info)}</small>`:""}${it.sub?`<small class="buyinfo">Or use what's at home: ${esc(listOf(it.sub))}</small>`:""}${storeNote(it)}<small>${esc([...it.recipes].join(", "))}</small></span></label>${btn}</li>`;
 }
 function renderShop(){
@@ -167,7 +258,7 @@ function renderShop(){
   }
   sub.textContent=plan.length+(plan.length===1?" recipe":" recipes")+" · what to buy, or what the recipes need";
   const plans=plan.map(p=>{
-    const r=RECIPES.find(x=>x.id===p.id);
+    const r=recipeById(p.id);
     return `<div class="pl"><button class="plname" data-id="${r.id}">${ICONS[r.id]||""} ${esc(r.title)}</button><div class="stepper"><button data-ps="${r.id}" data-delta="-1" aria-label="Fewer servings of ${esc(r.title)}"${p.serv<=1?" disabled":""}>−</button><output class="num" aria-label="${p.serv} servings">${p.serv}</output><button data-ps="${r.id}" data-delta="1" aria-label="More servings of ${esc(r.title)}"${p.serv>=planMax(r)?" disabled":""}>+</button></div><button class="mini" data-cart="${r.id}" aria-label="Remove ${esc(r.title)} from the list">✕</button></div>`;
   }).join("");
   const home=[], groups=shopGroups();

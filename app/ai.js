@@ -106,7 +106,7 @@ let addEditId = null; // null = new recipe, string = editing existing custom rec
 
 /* ---------- Custom recipes persistence & registration (runs before main.js boot()) ---------- */
 // "Goes well with" is worked out once and kept, so it has to be worked out again when my own recipes change
-function forgetPairs() { if (typeof PAIR_IDX !== "undefined") { PAIR_IDX = null; PAIR_REV = null; } }
+function forgetPairs() { if (typeof PAIR_IDX !== "undefined") { PAIR_IDX = null; PAIR_REV = null; } if (typeof _PAIR_CACHE !== "undefined") _PAIR_CACHE.clear(); }
 function registerCustom(c) {
   if (!c || typeof c.id !== "string" || !c.title || !Array.isArray(c.ings) || !Array.isArray(c.steps)) return;
   const idx = RECIPES.findIndex((r) => r.id === c.id);
@@ -124,6 +124,7 @@ function registerCustom(c) {
     custom: true
   };
   if (idx >= 0) RECIPES[idx] = rec; else RECIPES.unshift(rec);
+  if (typeof rebuildRecipeIndex === "function") rebuildRecipeIndex();
   ICONS[c.id] = esc(c.icon || "🍽️"); // goes into the page as is, so it can never carry markup
   if (c.calories > 0) NUTRI[c.id] = [Math.round(c.calories), Math.max(0, Math.round(c.protein || 0))]; else delete NUTRI[c.id];
   if (c.servNote) SERV[c.id] = c.servNote;
@@ -158,6 +159,7 @@ function deleteCustomRecipe(id) {
   saveCustomRecipes();
   const idx = RECIPES.findIndex((r) => r.id === id);
   if (idx >= 0) RECIPES.splice(idx, 1);
+  if (typeof rebuildRecipeIndex === "function") rebuildRecipeIndex();
   if (typeof NEEDS !== "undefined") delete NEEDS[id];
   if (typeof ALL_KEYS !== "undefined") delete ALL_KEYS[id];
   delete ICONS[id]; delete NUTRI[id]; delete SERV[id]; forgetPairs();

@@ -3,7 +3,7 @@ const STORE="recipebox.v1", RSTORE="recipebox.ratings", PSTORE="recipebox.photos
 let fav=[], plan=[], got={}, cookAt=0, notes={}, made={}, ratings={}, have=new Set(), haveInit=false, haveAt={}, customFresh=[], week={}, brands=[], hidden=[], sortBy="", photos={}, lastPick=null, extras=[], servs={}, panPick={};
 let badgeT=null;
 
-const okId=id=>RECIPES.some(r=>r.id===id);
+const okId=id=>!!recipeById(id);
 const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const clone=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 
@@ -25,7 +25,7 @@ function applySaved(s){
   notes={}; made={}; ratings={}; week={};
   extras=Array.isArray(s.extras)?s.extras.filter(x=>x&&typeof x.id==="string"&&/^[a-z0-9]{1,24}$/.test(x.id)&&typeof x.txt==="string"):[];
   if(Array.isArray(s.fav)) fav=s.fav.filter(ok);
-  if(Array.isArray(s.plan)) plan=s.plan.filter(p=>p&&ok(p.id)&&p.serv>=1).map(p=>({...p,serv:Math.min(p.serv,planMax(RECIPES.find(r=>r.id===p.id)))}));
+  if(Array.isArray(s.plan)) plan=s.plan.filter(p=>p&&ok(p.id)&&p.serv>=1).map(p=>({...p,serv:Math.min(p.serv,planMax(recipeById(p.id)))}));
   if(s.got&&typeof s.got==="object") got=Object.fromEntries(Object.entries(s.got).map(([k,v])=>[MOVED[k]||k,v]));
   if(s.notes&&typeof s.notes==="object") for(const k in s.notes) if(ok(k)&&typeof s.notes[k]==="string") notes[k]=s.notes[k];
   if(s.made&&typeof s.made==="object") for(const k in s.made) if(ok(k)&&Array.isArray(s.made[k])) made[k]=s.made[k].filter(n=>typeof n==="number").slice(-20);
@@ -75,7 +75,7 @@ function load(){
 // a photo is only ever a base64 image made by this page, so nothing else can reach the markup
 const okPhoto=v=>typeof v==="string"&&/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v);
 function loadPhotos(){
-  try{ const p=JSON.parse(localStorage.getItem(PSTORE)||"{}"); for(const k in p) if(RECIPES.some(r=>r.id===k)&&okPhoto(p[k])) photos[k]=p[k]; }catch(e){}
+  try{ const p=JSON.parse(localStorage.getItem(PSTORE)||"{}"); for(const k in p) if(recipeById(k)&&okPhoto(p[k])) photos[k]=p[k]; }catch(e){}
 }
 function savePhotos(){ try{ localStorage.setItem(PSTORE,JSON.stringify(photos)); return true; }catch(e){ return false; } }
 const photoURLs={}; // id -> {d: data URL, u: blob URL}
@@ -113,7 +113,8 @@ function takeOther(){
     if(ks.has("recipebox.custom")){ // before the lists, which can name these recipes
       loadCustomRecipes();
       for(const r of RECIPES.filter(r=>r.custom&&!customRecipes.some(c=>c.id===r.id))){ RECIPES.splice(RECIPES.indexOf(r),1); delete NEEDS[r.id]; delete ALL_KEYS[r.id]; }
-      if(cur&&cur.custom){ cur=RECIPES.find(r=>r.id===cur.id)||null; if(!cur&&(view==="detail"||view==="cook")) show("recipes"); }
+      rebuildRecipeIndex();
+      if(cur&&cur.custom){ cur=recipeById(cur.id); if(!cur&&(view==="detail"||view==="cook")) show("recipes"); }
     }
     if(ks.has(STORE)||ks.has(RSTORE)){
       const s=JSON.parse(localStorage.getItem(STORE)||"{}");
@@ -193,9 +194,13 @@ const normDoc=d=>{
 const VALID_ALLERGY_IDS=new Set(ALLERGEN_CATALOG.map(a=>a.id));
 const defaultAllergy=()=>({on:[...DEFAULT_ALLERGY_IDS],custom:[],hide:true});
 let me={goal:0,pgoal:0,show:true,look:"editorial",theme:"auto",unit:"us",por:{},allergy:defaultAllergy()}, goalEdit=false, goalMsg="";
-let _allergyCache=new Map(), _allergySig="";
+let _allergyCache=new Map(), _ingHitsCache=new Map(), _actAllergensCache=null, _allergySig="", _allergyVer=0;
 function allergySig(){ const a=me.allergy||defaultAllergy(); return a.on.join(",")+"|"+a.custom.join(",")+"|"+(a.hide?1:0); }
-function clearAllergenCache(){ _allergyCache.clear(); _allergySig=""; }
+function syncAllergyCaches(){
+  const sig=allergySig();
+  if(sig!==_allergySig){ _allergyCache.clear(); _ingHitsCache.clear(); _actAllergensCache=null; _allergySig=sig; _allergyVer++; }
+}
+function clearAllergenCache(){ _allergyCache.clear(); _ingHitsCache.clear(); _actAllergensCache=null; _allergySig=""; _allergyVer++; }
 // typed under "Add your own", these mean a whole built-in allergen: no recipe line says "dairy", it says butter or cheese
 const WHOLE_ALLERGEN={lactose:["dairy"],"tree nut":["treenuts"],"tree nuts":["treenuts"],berries:["berries"],nightshades:["nightshade"],...Object.fromEntries(
   "egg eggs dairy milk gluten wheat peanut peanuts nut nuts soy fish shellfish sesame pea peas coconut sunflower berry mustard corn nightshade citrus pork beef cilantro".split(" ").map(w=>[w,FREE_CLEARS[w]]))};
@@ -209,14 +214,22 @@ function normAllergy(raw){
   }
   return {on:[...on],custom:[...custom].slice(0,200),hide:raw.hide!==false}; // the cap only stops a damaged save: a dropped word would be a food nobody warns about
 }
-function activeAllergens(){ const on=new Set((me.allergy&&me.allergy.on)||[]); return ALLERGEN_CATALOG.filter(a=>on.has(a.id)); }
+function activeAllergens(){
+  syncAllergyCaches();
+  if(!_actAllergensCache){
+    const on=new Set((me.allergy&&me.allergy.on)||[]);
+    _actAllergensCache=ALLERGEN_CATALOG.filter(a=>on.has(a.id));
+  }
+  return _actAllergensCache;
+}
 function customAllergens(){ return (me.allergy&&me.allergy.custom)||[]; }
 function isDefaultAllergyProfile(){
   const a=me.allergy||defaultAllergy();
   return !a.custom.length&&a.on.length===DEFAULT_ALLERGY_IDS.length&&DEFAULT_ALLERGY_IDS.every(id=>a.on.includes(id));
 }
 function escapeRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
-const plain=s=>String(s==null?"":s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[\s-]+/g," ").trim();
+const _PLAIN_NON_ASCII=/[^\x00-\x7f]/, _PLAIN_FREE_RE=/\b[a-z]+(?:-[a-z]+)?-free\b/gi;
+const plain=s=>{ const t=String(s==null?"":s); return (_PLAIN_NON_ASCII.test(t)?t.normalize("NFD").replace(/[\u0300-\u036f]/g,""):t).toLowerCase().replace(/[\s-]+/g," ").trim(); };
 // a food someone avoids, as a test for ingredient names already run through plain(). Accents, hyphens and one or many
 // don't matter: "jalapeno" finds jalapeño, "tomatoes" finds tomato paste, "cherry" finds cherries
 const AVOID_RE=new Map();
@@ -230,34 +243,56 @@ function avoidRe(term){
   }
   return AVOID_RE.get(term);
 }
+const _EMPTY_HITS=[];
 // seen: homemade parts already being looked through, so two that use each other can't loop
 function allergenHitsInIngs(ings,seen=[]){
   const act=activeAllergens(), cust=customAllergens();
   if(!act.length&&!cust.length) return [];
-  const hits=[];
-  for(const g of ings||[]){
-    const name=String(g[3]||"");
+  const hasPartFn=typeof partIdsOf==="function", hasScanFn=typeof ingredientAllergenHits==="function";
+  let hits=null;
+  for(let i=0,len=(ings||[]).length;i<len;i++){
+    const name=String(ings[i][3]||"");
+    const pids=hasPartFn?partIdsOf(name):_EMPTY_HITS;
+    if(!pids.length){
+      let ih=_ingHitsCache.get(name);
+      if(ih===undefined){
+        ih=hasScanFn?ingredientAllergenHits(name,act):[];
+        if(cust.length){
+          const bare=plain(name.replace(_PLAIN_FREE_RE," "));
+          for(let c=0;c<cust.length;c++){
+            const term=cust[c];
+            if(avoidRe(term).test(bare)) ih.push({id:"custom:"+term.toLowerCase(),name:term,ing:name,reason:term});
+          }
+        }
+        _ingHitsCache.set(name,ih.length?ih:_EMPTY_HITS);
+      }
+      if(ih.length){ if(!hits) hits=[]; for(let j=0;j<ih.length;j++) hits.push(ih[j]); }
+      continue;
+    }
+    if(!hits) hits=[];
     // One scanner for the catalog (data/safety.js). A "-free" word must not hide a second allergen.
-    if(typeof ingredientAllergenHits==="function") for(const h of ingredientAllergenHits(name,act)) hits.push(h);
+    if(hasScanFn) for(const h of ingredientAllergenHits(name,act)) hits.push(h);
     // Custom avoids: drop only the "___-free" token, never the food written after it.
-    const bare=plain(name.replace(/\b[a-z]+(?:-[a-z]+)?-free\b/gi," "));
-    for(const term of cust) if(avoidRe(term).test(bare)) hits.push({id:"custom:"+term.toLowerCase(),name:term,ing:name,reason:term});
+    if(cust.length){
+      const bare=plain(name.replace(_PLAIN_FREE_RE," "));
+      for(const term of cust) if(avoidRe(term).test(bare)) hits.push({id:"custom:"+term.toLowerCase(),name:term,ing:name,reason:term});
+    }
     // One of our homemade parts brings its own ingredients along: our egg-free mayo is made with milk, and its name doesn't say so.
     // "dairy-free egg-free mayo" does say which food was left out, so that one is believed.
-    if(typeof partIdsOf==="function") for(const pid of partIdsOf(name)){
-      const p=!seen.includes(pid)&&RECIPES.find(x=>x.id===pid); if(!p) continue;
+    for(const pid of pids){
+      const p=!seen.includes(pid)&&recipeById(pid); if(!p) continue;
       const without=[...name.matchAll(/\b([a-z]+(?:-[a-z]+)?)-free\b/gi)].flatMap(m=>[...(FREE_CLEARS[m[1].toLowerCase()]||[]),"custom:"+m[1].toLowerCase()]);
       for(const h of allergenHitsInIngs(p.ings,[...seen,pid])) if(!without.includes(h.id)&&!hits.some(x=>x.id===h.id&&x.ing===name)) hits.push({...h,ing:name,reason:h.name+" in our "+p.title});
     }
   }
-  return hits;
+  return hits||[];
 }
 function allergenHits(r){
   if(!r) return [];
-  const sig=allergySig();
-  if(sig!==_allergySig){ _allergyCache.clear(); _allergySig=sig; }
-  if(_allergyCache.has(r.id)) return _allergyCache.get(r.id);
-  const hits=allergenHitsInIngs(r.ings,[r.id]);
+  syncAllergyCaches();
+  let hits=_allergyCache.get(r.id);
+  if(hits!==undefined) return hits;
+  hits=allergenHitsInIngs(r.ings,[r.id]);
   _allergyCache.set(r.id,hits);
   return hits;
 }
@@ -276,6 +311,7 @@ function smartSwapFor(ingName,aid){
 }
 function ingAllergenHits(ingName){
   const hits=allergenHitsInIngs([["0000",1,"",ingName]]);
+  if(!hits.length) return [];
   const seen=new Set(), out=[];
   for(const h of hits){
     if(seen.has(h.id)) continue;
@@ -284,7 +320,7 @@ function ingAllergenHits(ingName){
   }
   return out;
 }
-const shown=r=>!hidden.includes(r.id)&&(!me.allergy||!me.allergy.hide||!allergenHits(r).length);
+const shown=r=>(!hidden.length||!hidden.includes(r.id))&&(!me.allergy||!me.allergy.hide||!allergenHits(r).length);
 function setAllergyProfile(patch){
   me={...me,allergy:normAllergy({...(me.allergy||defaultAllergy()),...patch})};
   clearAllergenCache();

@@ -18,29 +18,42 @@ function prepHTML(r){
 function dkey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function weekDays(){ const out=[], d=new Date(); d.setHours(12,0,0,0); for(let i=0;i<7;i++){ out.push(new Date(d)); d.setDate(d.getDate()+1); } return out; }
 function dayLabel(d,i){ const wd=d.toLocaleDateString(undefined,{weekday:"long"}); return i===0?"Today · "+wd:i===1?"Tomorrow · "+wd:wd+" · "+d.toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
-const titleOf=id=>{ const r=RECIPES.find(x=>x.id===id); return r?r.title:""; };
+const titleOf=id=>{ const r=recipeById(id); return r?r.title:""; };
 /* the meal picker for a day of the week: search, then quick picks (favorites, recently made, ready from what's at home), then every section */
 let mp=null; // the open picker: {k: the day}
 // focus goes back to the day's "add" button, found fresh because adding a meal redraws the day
 const pickBtn=k=>[...document.querySelectorAll("[data-pick]")].find(x=>x.dataset.pick===k);
-const mpPool=()=>RECIPES.filter(r=>r.kind!==undefined&&shown(r)&&MEALS.some(([k])=>SEC[k].includes(r.kind)));
-function mpRow(r){
-  const n=nut(r), on=(week[mp.k]||[]).includes(r.id);
+const _MP_VALID_KIND=new Set(MEALS.flatMap(([, , ks])=>ks));
+const mpPool=()=>RECIPES.filter(r=>r.kind!==undefined&&_MP_VALID_KIND.has(r.kind)&&shown(r));
+function mpRow(r,onSet){
+  const n=nut(r), on=onSet?onSet.has(r.id):(week[mp.k]||[]).includes(r.id);
   return `<div class="item"><button class="row" data-mp="${r.id}"${on?' aria-disabled="true"':""}>${badgeHTML(r)}<span><b>${esc(r.title)}</b>${loved(r)}<span class="meta">${on?"Already on this day · ":""}${me.show&&n?kcal(n[0])+" cal · ":""}${esc(r.time)}</span></span></button></div>`;
 }
 function renderPick(){
   if(!mp) return;
-  const body=document.getElementById("mp-body"), n=document.getElementById("mp-n"), typed=document.getElementById("mp-q").value, S=searchWords(typed), words=S.words, pool=mpPool();
+  const body=document.getElementById("mp-body"), n=document.getElementById("mp-n"), typed=document.getElementById("mp-q").value, S=searchWords(typed), words=S.words, pool=mpPool(), onSet=new Set(week[mp.k]||[]);
   // recipes whose name matches come before ones that only match an ingredient
   if(words.length){ const rs=pool.map(r=>({r,t:matchTier(r,words)})).filter(x=>x.t>=0).sort((a,b)=>a.t-b.t).map(x=>x.r), c=rs.length?rs.length+(rs.length>1?" recipes":" recipe"):"No recipes match";
-    n.textContent=c; body.innerHTML=`<h3 class="sub">${c}</h3>`+(rs.length?fixedNote(S,typed)+rs.map(mpRow).join(""):`<p class="footnote">Try an ingredient, like chicken or potato.</p>`); return; }
+    n.textContent=c; body.innerHTML=`<h3 class="sub">${c}</h3>`+(rs.length?fixedNote(S,typed)+rs.map(r=>mpRow(r,onSet)).join(""):`<p class="footnote">Try an ingredient, like chicken or potato.</p>`); return; }
   n.textContent="";
   // a recipe shows in the first quick group it fits, so the three never repeat each other
-  const last=r=>{ const m=made[r.id]; return m&&m.length?m[m.length-1]:0; }, seen=new Set(), take=(rs,max)=>rs.filter(r=>!seen.has(r.id)).slice(0,max).filter(r=>seen.add(r.id));
-  const quick=[["★ Favorites",take(pool.filter(r=>fav.includes(r.id)),12)],["Recently made",take(pool.filter(last).sort((a,b)=>last(b)-last(a)),5)],
-    ["Ready from what's at home",haveInit?take(pool.filter(r=>!missingIn(r).need.length),5):[]]];
-  body.innerHTML=quick.filter(([,rs])=>rs.length).map(([h,rs])=>`<h3 class="sub">${h}</h3>${rs.map(mpRow).join("")}`).join("")+
-    `<h3 class="sub">Every recipe</h3>`+MEALS.map(([k,label,,ico])=>{ const rs=pool.filter(r=>SEC[k].includes(r.kind)); return rs.length?`<details class="gd"><summary><span><span aria-hidden="true">${ico}</span> ${esc(label)} <span class="footnote">${rs.length}</span></span></summary><div class="gdb">${rs.map(mpRow).join("")}</div></details>`:""; }).join("");
+  const last=r=>{ const m=made[r.id]; return m&&m.length?m[m.length-1]:0; }, seen=new Set(), favSet=new Set(fav);
+  const take=(rs,max)=>{ const out=[]; for(let i=0;i<rs.length&&out.length<max;i++){ const r=rs[i]; if(!seen.has(r.id)){ seen.add(r.id); out.push(r); } } return out; };
+  const qFav=take(pool.filter(r=>favSet.has(r.id)),12);
+  const qRec=take(pool.filter(last).sort((a,b)=>last(b)-last(a)),5);
+  const qHome=[];
+  if(haveInit){
+    const H=haveSet(), fillCache=new Map();
+    for(let i=0;i<pool.length&&qHome.length<5;i++){
+      const r=pool[i];
+      if(!seen.has(r.id)&&missCountUpTo(r,H,1,fillCache)===0){ seen.add(r.id); qHome.push(r); }
+    }
+  }
+  const quick=[["★ Favorites",qFav],["Recently made",qRec],["Ready from what's at home",qHome]];
+  const buckets=MEALS.map(()=>[]);
+  for(let i=0;i<pool.length;i++){ const mi=_KIND_MEAL_IDX[pool[i].kind]; if(mi!==undefined) buckets[mi].push(pool[i]); }
+  body.innerHTML=quick.filter(([,rs])=>rs.length).map(([h,rs])=>`<h3 class="sub">${h}</h3>${rs.map(r=>mpRow(r,onSet)).join("")}`).join("")+
+    `<h3 class="sub">Every recipe</h3>`+MEALS.map(([k,label,,ico],mi)=>{ const rs=buckets[mi]; return rs.length?`<details class="gd"><summary><span><span aria-hidden="true">${ico}</span> ${esc(label)} <span class="footnote">${rs.length}</span></span></summary><div class="gdb">${rs.map(r=>mpRow(r,onSet)).join("")}</div></details>`:""; }).join("");
 }
 function openPick(k){
   const i=weekDays().findIndex(d=>dkey(d)===k); if(i<0) return;
@@ -74,9 +87,9 @@ function trapTab(e,box){
   else if(!e.shiftKey&&at===z){ e.preventDefault(); a.focus(); }
 }
 // planned before the allergy profile changed: which of the foods we avoid it has
-const avoidsIn=id=>listNames([...new Set(allergenHits(RECIPES.find(x=>x.id===id)).map(h=>h.name))]);
+const avoidsIn=id=>listNames([...new Set(allergenHits(recipeById(id)).map(h=>h.name))]);
 const listNames=n=>n.length>2?n.slice(0,2).join(", ")+" and more":n.join(" and ");
-function dayTotals(ids){ let k=0, p=0, known=0; for(const id of ids){ const n=nut(RECIPES.find(x=>x.id===id)); if(n){ const m=por(id); k+=n[0]*m; p+=Math.round(n[1]*m); known++; } } return {k,p,known}; }
+function dayTotals(ids){ let k=0, p=0, known=0; for(const id of ids){ const n=nut(recipeById(id)); if(n){ const m=por(id); k+=n[0]*m; p+=Math.round(n[1]*m); known++; } } return {k,p,known}; }
 function renderGoal(){
   const el=document.getElementById("w-goal"); if(!el) return;
   const where="🔒 Saved on this device only.";
@@ -98,12 +111,20 @@ function renderGoal(){
 /* Fill the week: one dinner for each empty day. Favorites and recipes we loved come first and ones made in the last
    10 days wait their turn; weeknights get an hour or less with no marinating; the main ingredient changes
    from one day to the next; holiday roasts, deep-frying and "Not again" recipes are left out. Undo puts it all back. */
-const proteinOf=r=>{ const n=r.ings.map(i=>i[3]).filter(ingHasMeat).join(" ").toLowerCase().replace(/\([^)]*\)/g,"").replace(/(chicken|beef)( or [a-z]+)? (broth|stock|bouillon)/g,"");
-  return /chicken|wings/.test(n)?"chicken":/turkey/.test(n)?"turkey":/beef|steak|chuck|brisket/.test(n)?"beef":/pork|\bham\b|chorizo|sausage|bacon|pancetta|prosciutto|pepperoni|salami/.test(n)?"pork":/lamb/.test(n)?"lamb":/duck/.test(n)?"duck":/hot dog/.test(n)?"dogs":n.trim()?"other":"veg"; };
+const _PROT_WM=new WeakMap();
+function proteinOf(r){
+  if(!r||!r.ings) return "veg";
+  let p=_PROT_WM.get(r.ings);
+  if(p!==undefined) return p;
+  const n=r.ings.map(i=>i[3]).filter(ingHasMeat).join(" ").toLowerCase().replace(/\([^)]*\)/g,"").replace(/(chicken|beef)( or [a-z]+)? (broth|stock|bouillon)/g,"");
+  p=/chicken|wings/.test(n)?"chicken":/turkey/.test(n)?"turkey":/beef|steak|chuck|brisket/.test(n)?"beef":/pork|\bham\b|chorizo|sausage|bacon|pancetta|prosciutto|pepperoni|salami/.test(n)?"pork":/lamb/.test(n)?"lamb":/duck/.test(n)?"duck":/hot dog/.test(n)?"dogs":n.trim()?"other":"veg";
+  _PROT_WM.set(r.ings,p);
+  return p;
+}
 const totalMins=t=>{ t=t.replace(/½/g,".5"); let m=0; const h=t.match(/(\d+(?:\.\d+)?)\s*hr/), mm=t.match(/(\d+)\s*min/); if(h) m+=h[1]*60; if(mm) m+=+mm[1]; return m||60; };
-function fillScore(r){
+function fillScore(r,favSet){
   let s=Math.random()*3;
-  if(fav.includes(r.id)) s+=3;
+  if(favSet?favSet.has(r.id):fav.includes(r.id)) s+=3;
   if(ratings[r.id]==="love") s+=3; else if(ratings[r.id]==="good") s+=1;
   const last=(made[r.id]||[]).slice(-1)[0]; if(last&&Date.now()-last<10*864e5) s-=4;
   if(isLight(r)) s+=.4; if((r.also||[]).includes("veggie")) s+=.3; if(r.kind==="lunch") s-=1;
@@ -115,12 +136,12 @@ let lastFill=null; // the last fill, in memory: what it picked and what it has o
 // one dinner for each empty day, put straight into the week: what it picked, and the food at home those dinners use up
 function pickDinners(avoid){
   const days=weekDays(), empty=days.filter(d=>!(week[dkey(d)]||[]).length), bigDay=d=>{ const h=holidayOn(d); return h&&h.id!=="halloween"; };
-  const used=new Set(Object.values(week).flat()), base=r=>r.lite||r.id;
-  for(const id of [...used]){ const r=RECIPES.find(x=>x.id===id); if(r) used.add(base(r)); }
+  const used=new Set(Object.values(week).flat()), base=r=>r.lite||r.id, favSet=new Set(fav);
+  for(const id of [...used]){ const r=recipeById(id); if(r) used.add(base(r)); }
   let pool=RECIPES.filter(r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="main"&&shown(r)&&ratings[r.id]!=="no"&&!["holiday","seasonal"].includes(r.kind)&&!isFried(r)&&!/day|overnight/.test(r.time)&&!used.has(r.id)&&!used.has(base(r))&&!(avoid&&avoid.has(r.id)))
-    .map(r=>({r,s:fillScore(r),p:proteinOf(r),m:totalMins(r.time),wait:/\+/.test(r.time)})).sort((a,b)=>b.s-a.s);
-  const protOn=d=>{ const ids=week[dkey(d)]||[]; return ids.map(id=>proteinOf(RECIPES.find(x=>x.id===id)||{ings:[]})); }, count={};
-  Object.values(week).flat().forEach(id=>{ const r=RECIPES.find(x=>x.id===id); if(r){ const p=proteinOf(r); count[p]=(count[p]||0)+1; } });
+    .map(r=>({r,s:fillScore(r,favSet),p:proteinOf(r),m:totalMins(r.time),wait:/\+/.test(r.time)})).sort((a,b)=>b.s-a.s);
+  const protOn=d=>{ const ids=week[dkey(d)]||[]; return ids.map(id=>proteinOf(recipeById(id))); }, count={};
+  Object.values(week).flat().forEach(id=>{ const r=recipeById(id); if(r){ const p=proteinOf(r); count[p]=(count[p]||0)+1; } });
   // prioritize recipes that use up soon-to-spoil pantry items on the earliest days of the week
   let leftPer=typeof activePerishables==="function"?activePerishables().filter(x=>!x.custom&&x.left<=5):[];
   const rescued=new Set();
@@ -187,13 +208,13 @@ function shuffleDay(k){
   const d=days[idx], prev=clone(week), curIds=week[k]||[];
   const used=new Set(Object.values(week).flat());
   const wk=d.getDay()>=1&&d.getDay()<=5;
-  const near=[-1,1].flatMap(o=>{ const x=new Date(d); x.setDate(x.getDate()+o); return (week[dkey(x)]||[]).map(id=>proteinOf(RECIPES.find(r=>r.id===id)||{ings:[]})); });
+  const near=[-1,1].flatMap(o=>{ const x=new Date(d); x.setDate(x.getDate()+o); return (week[dkey(x)]||[]).map(id=>proteinOf(recipeById(id))); });
   const pool=RECIPES.filter(r=>(COURSE_ID[r.id]||KIND_COURSE[r.kind])==="main"&&shown(r)&&ratings[r.id]!=="no"&&!["holiday","seasonal"].includes(r.kind)&&!isFried(r)&&!/day|overnight/.test(r.time)&&!used.has(r.id))
     .map(r=>({r,s:fillScore(r)+Math.random()*4,p:proteinOf(r),m:totalMins(r.time),wait:/\+/.test(r.time)})).sort((a,b)=>b.s-a.s);
   const ok=c=>(!wk||(c.m<=60&&!c.wait))&&c.m<=150;
   const pick=pool.find(c=>ok(c)&&!near.includes(c.p))||pool.find(ok)||pool[0];
   if(!pick){ toast("No other dinners available to swap in"); return; }
-  const main=id=>{ const r=RECIPES.find(x=>x.id===id); return r&&(COURSE_ID[id]||KIND_COURSE[r.kind])==="main"?(r.kind==="lunch"&&curIds.length>1?0:1):0; }, at=curIds.map(main).lastIndexOf(1);
+  const main=id=>{ const r=recipeById(id); return r&&(COURSE_ID[id]||KIND_COURSE[r.kind])==="main"?(r.kind==="lunch"&&curIds.length>1?0:1):0; }, at=curIds.map(main).lastIndexOf(1);
   week[k]=at<0?[...curIds,pick.r.id]:curIds.map((id,j)=>j===at?pick.r.id:id); save(); renderWeek();
   toast(`${at<0?"Rolled":"Swapped"} ${dayWord(d,idx)} → ${pick.r.title}`,"Undo",()=>{ week=prev; save(); if(view==="plan") renderWeek(); });
 }
@@ -207,7 +228,7 @@ function renderWeek(){
   const allPlanned=days.flatMap(d=>week[dkey(d)]||[]), plannedDays=days.filter(d=>(week[dkey(d)]||[]).length).length;
   let wkSummary="";
   if(allPlanned.length){
-    const prots={}; for(const id of allPlanned){ const r=RECIPES.find(x=>x.id===id); if(r){ const p=proteinOf(r); prots[p]=(prots[p]||0)+1; } }
+    const prots={}; for(const id of allPlanned){ const r=recipeById(id); if(r){ const p=proteinOf(r); prots[p]=(prots[p]||0)+1; } }
     const pNames={chicken:"🍗 Chicken",beef:"🥩 Beef",pork:"🐖 Pork",turkey:"🦃 Turkey",lamb:"🍖 Lamb",duck:"🦆 Duck",dogs:"🌭 Hot dogs",other:"🍽️ Other meat or fish",veg:"🌱 Meatless"};
     const tags=Object.entries(prots).map(([p,c])=>`<span class="wk-pill">${pNames[p]||p} ×${c}</span>`).join("");
     const dayCals=days.map(d=>dayTotals(week[dkey(d)]||[])).filter(t=>t.known);
@@ -218,7 +239,7 @@ function renderWeek(){
   document.getElementById("w-body").innerHTML=wkSummary+(nf&&!free?`<button class="cando" id="w-refill"><span class="cando-ico" aria-hidden="true">🔀</span><span><b>Different dinners</b><span>Swap ${nf===1?"the new pick":"all "+nf+" new picks"} for ones it hasn't suggested yet</span></span></button>`:"")+(free?`<button class="cando" id="w-fill"><span class="cando-ico" aria-hidden="true">✨</span><span><b>Fill ${free===7?"the week":free+" empty "+(free>1?"days":"day")} with dinners</b><span>${soonPer.length?"Uses up your soonest pantry items first, then your favorites, ":"Your favorites first, "}quick ones on weeknights, a different main every day${bigs.length?`. ${esc(bigs.join(" and "))} ${bigs.length>1?"stay":"stays"} with ${bigs.length>1?"their planners":"its planner"}`:""}</span></span></button>`:"")+`<div class="wk-grid">`+days.map((d,i)=>{
     const k=dkey(d), ids=week[k]||[], label=dayLabel(d,i), t=dayTotals(ids), H=holidayOn(d);
     const hday=H?`<button class="hpday" data-v="holiday" data-hp="${H.id}"><span aria-hidden="true">${H.ico}</span> ${esc(hpName(H,d))} · open the planner</button>`:"";
-    const meals=ids.map((id,j)=>{ const n=nut(RECIPES.find(x=>x.id===id)), bad=avoidsIn(id), to=days.map((d2,i2)=>[dkey(d2),dayLabel(d2,i2)]).filter(([k2])=>k2!==k&&!(week[k2]||[]).includes(id)); return `<div class="dmeal"><button class="plname" data-id="${id}">${ICONS[id]||""} ${esc(titleOf(id))}${bad?` <small class="ap-flag">⚠️ Has ${esc(bad)}</small>`:""}</button>${me.show&&n?`<span class="mcal">${por(id)!==1?"×"+fmt(por(id))+" · ":""}${kcal(n[0]*por(id))} cal</span>`:"<span></span>"}<label class="mini movebtn"><span aria-hidden="true">⇄</span><select data-move="${k}|${id}" aria-label="Move ${esc(titleOf(id))} to another day"><option value="">Move to…</option>${to.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("")}</select></label><button class="mini" data-unplan="${k}|${j}" aria-label="Remove ${esc(titleOf(id))} from ${esc(label)}">✕</button></div>`; }).join("");
+    const meals=ids.map((id,j)=>{ const n=nut(recipeById(id)), bad=avoidsIn(id), to=days.map((d2,i2)=>[dkey(d2),dayLabel(d2,i2)]).filter(([k2])=>k2!==k&&!(week[k2]||[]).includes(id)); return `<div class="dmeal"><button class="plname" data-id="${id}">${ICONS[id]||""} ${esc(titleOf(id))}${bad?` <small class="ap-flag">⚠️ Has ${esc(bad)}</small>`:""}</button>${me.show&&n?`<span class="mcal">${por(id)!==1?"×"+fmt(por(id))+" · ":""}${kcal(n[0]*por(id))} cal</span>`:"<span></span>"}<label class="mini movebtn"><span aria-hidden="true">⇄</span><select data-move="${k}|${id}" aria-label="Move ${esc(titleOf(id))} to another day"><option value="">Move to…</option>${to.map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join("")}</select></label><button class="mini" data-unplan="${k}|${j}" aria-label="Remove ${esc(titleOf(id))} from ${esc(label)}">✕</button></div>`; }).join("");
     let tot="", meter="";
     if(me.show&&t.known){
       tot=`<span class="daytot"><b>${kcal(t.k)}</b> cal</span>`;
@@ -238,7 +259,7 @@ function weekToList(){
   for(const d of weekDays()) for(const id of (week[dkey(d)]||[])) count[id]=(count[id]||0)+1;
   let n=0;
   for(const id in count){
-    const r=RECIPES.find(x=>x.id===id), target=Math.min(planMax(r),r.base*count[id]), p=plan.find(x=>x.id===id);
+    const r=recipeById(id), target=Math.min(planMax(r),r.base*count[id]), p=plan.find(x=>x.id===id);
     if(p){ if(p.serv<target) p.serv=target; } else plan.push({id,serv:target,at:Date.now()+n});
     n++;
   }
@@ -255,24 +276,32 @@ document.addEventListener("visibilitychange",dayCheck);
 (function again(){ setTimeout(()=>{ dayCheck(); again(); },60e3); })();
 const CHEF_RANKS=[[0,"🥚","Prep Cook"],[1,"🔪","Line Cook"],[5,"🍳","Station Chef"],[12,"🔥","Sous Chef"],[25,"⭐","Chef de Cuisine"],[50,"👨‍🍳","Master Chef"]];
 function chefRankOf(n){ let r=CHEF_RANKS[0]; for(const x of CHEF_RANKS) if(n>=x[0]) r=x; return r; }
-function renderToday(){
+function renderToday(preShown){
   const el=document.getElementById("today"), ids=week[dkey(new Date())]||[];
-  el.hidden=!ids.length||!plainHome();
-  if(ids.length){ const t=dayTotals(ids), one=ids.length===1, bad=listNames([...new Set(ids.flatMap(id=>allergenHits(RECIPES.find(x=>x.id===id)).map(h=>h.name)))]);
+  const onHome=plainHome();
+  el.hidden=!ids.length||!onHome;
+  if(ids.length&&onHome){ const t=dayTotals(ids), one=ids.length===1, bad=listNames([...new Set(ids.flatMap(id=>allergenHits(recipeById(id)).map(h=>h.name)))]);
     if(one){ el.dataset.id=ids[0]; delete el.dataset.v; } else { el.dataset.v="plan"; delete el.dataset.id; }
     el.innerHTML=`<span class="cando-ico" aria-hidden="true">🗓️</span><span><b>Today: ${esc(ids.map(titleOf).join(" + "))}</b><span>${me.show&&t.known?`${kcal(t.k)} cal planned${me.goal?` of ${kcal(me.goal)}`:""} · ${one?"tap to open it":"tap to see the week"}`:one?"Tap to open it.":"Tap to see the rest of the week."}${bad?` <span class="ap-flag">⚠️ Has ${esc(bad)}</span>`:""}</span></span>`; }
-  const cs=document.getElementById("ck-sub"); if(cs){ const rs=RECIPES.filter(shown), n=rs.filter(madeIt).length, rk=chefRankOf(n); cs.textContent=n?`${rk[1]} ${rk[2]} · ${n} of ${rs.length} cooked`:"Track your Chef Rank & tick off recipes as you try them"; }
+  const cs=onHome?document.getElementById("ck-sub"):null;
+  if(cs){ const rs=preShown||RECIPES.filter(shown), n=rs.filter(madeIt).length, rk=chefRankOf(n); cs.textContent=n?`${rk[1]} ${rk[2]} · ${n} of ${rs.length} cooked`:"Track your Chef Rank & tick off recipes as you try them"; }
   renderTonight(); renderSeason(); renderRecent();
 }
 /* coming up: the next holiday with a planner (data/holidays.js), from 4 weeks out (3 for cookouts) through the day itself.
    Tapping the card opens that holiday's planner. */
+let _seasonCacheKey="", _seasonCacheVal=null;
 function nextHoliday(){
   // (and on the day after, if there's still something to cook)
   const up=HOLIDAY_PLANS.map(P=>({P,days:hpDays(P)})).filter(h=>h.days<0?(hpToday(h.P)||{}).left:h.days<=(h.P.lead||28)).sort((a,b)=>a.days-b.days);
   return up[0]||null;
 }
 function renderSeason(){
-  const el=document.getElementById("season"), h=plainHome()?nextHoliday():null; // like Make tonight: only on the plain home list
+  const el=document.getElementById("season");
+  if(!plainHome()){ el.hidden=true; return; }
+  const sk=dayMark()+"|"+_allergyVer+"|"+(typeof hpState==="object"?JSON.stringify(hpState):"");
+  let h;
+  if(sk===_seasonCacheKey) h=_seasonCacheVal;
+  else { h=nextHoliday(); _seasonCacheKey=sk; _seasonCacheVal=h; }
   el.hidden=!h; if(!h) return;
   const d=hpNow(h.P), when=h.days<=0?"Today":h.days===1?"Tomorrow":`In ${h.days} days · ${d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}`;
   el.dataset.season=h.P.id;

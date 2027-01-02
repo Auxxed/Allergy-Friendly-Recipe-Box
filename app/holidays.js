@@ -15,7 +15,7 @@ try{ if(!localStorage.getItem("recipebox.tg615")){ const t=hpState.plans.thanksg
 function hpSave(){ keepOn(()=>localStorage.setItem(HPSTORE,JSON.stringify(hpState))); }
 const hpPlan=id=>HOLIDAY_PLANS.find(p=>p.id===id);
 const hpDish=(P,id)=>P.dishes.find(d=>d[0]===id);
-const hpShown=id=>!!id&&RECIPES.some(r=>r.id===id&&shown(r));
+const hpShown=id=>{ const r=recipeById(id); return !!r&&shown(r); };
 const hpOn=(P,st,id)=>st.menu.includes(id)&&hpShown(id);
 const dayStart=d=>{ const x=new Date(d); x.setHours(0,0,0,0); return x; };
 // the next date this holiday falls on, today included
@@ -204,7 +204,7 @@ document.addEventListener("click",e=>{
   else if(b.id==="hp-shop"){
     const before=plan.map(p=>({...p})); let n=0;
     const ids=[(hpMain(P,st)||{}).id,...st.menu].filter(id=>id&&hpShown(id)&&!(hpDish(P,id)||[])[3]?.noshop);
-    for(const id of new Set(ids)){ const r=RECIPES.find(x=>x.id===id), sv=hpServ(P,st,r), p=plan.find(x=>x.id===id); if(p) p.serv=sv; else { plan.push({id,serv:sv,at:Date.now()}); n++; } }
+    for(const id of new Set(ids)){ const r=recipeById(id), sv=hpServ(P,st,r), p=plan.find(x=>x.id===id); if(p) p.serv=sv; else { plan.push({id,serv:sv,at:Date.now()}); n++; } }
     save(); badge();
     toast(n?`Added ${n} dish${n>1?"es":""} to the shopping list`:"The menu is already on the shopping list","Undo",()=>{ plan=before; save(); badge(); if(view==="list") renderShop(); });
   }
