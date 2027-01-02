@@ -185,7 +185,7 @@ test("update popup shows once per new version, lists missed releases, and full h
     const missedHtml = document.getElementById("up-body").innerHTML;
     openUpdates(false);
     const allHtml = document.getElementById("up-body").innerHTML;
-    return JSON.stringify({ missedHasLatest: missedHtml.includes("v1.6.0"), missedHas14: missedHtml.includes("v1.4.0"), missedHas11: missedHtml.includes("v1.1.0"), allHas11: allHtml.includes("v1.1.0") });
+    return JSON.stringify({ missedHasLatest: missedHtml.includes("v" + APP_VERSION), missedHas14: missedHtml.includes("v1.4.0"), missedHas11: missedHtml.includes("v1.1.0"), allHas11: allHtml.includes("v1.1.0") });
   })()`));
   assert.deepEqual(hist, { missedHasLatest: true, missedHas14: true, missedHas11: false, allHas11: true });
 });

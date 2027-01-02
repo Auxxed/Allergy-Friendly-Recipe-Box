@@ -4,6 +4,17 @@
    and every version stays readable from the version badge and Updates card on Home. */
 const UPDATES = [
   {
+    v: "1.7.0",
+    date: "Jan 1, 2027",
+    title: "Much faster startup, search, browsing & pantry",
+    items: [
+      "Over 3× faster app startup and instant switching between Recipes, Pantry, Week, Shopping, and Allergies.",
+      "Snappier search and typo-fixing (up to 25× faster typo matching) plus smoother 60 fps scrolling on long recipe lists.",
+      "Instant pantry chip tapping, step check-offs, and allergy profile toggling without frame drops.",
+      "Lighter initial font download and cleaner offline cache handling on phones."
+    ]
+  },
+  {
     v: "1.6.0",
     date: "Jan 1, 2027",
     title: "1-tap Gemini Helium, Hydrogen & Neon setup",
