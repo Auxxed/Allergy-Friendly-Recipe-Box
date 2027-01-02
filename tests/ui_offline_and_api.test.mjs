@@ -224,3 +224,66 @@ test("own AI key selects custom Gemini, OpenAI, or Claude models while shared ke
     if (was.key === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = was.key;
   }
 });
+
+test("Grok provider, Gemini low-thinking config, 400 thinking retry, and vercel.json maxDuration", async () => {
+  const vcfg = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
+  assert.equal(vcfg.functions["api/gemini.js"].maxDuration, 60);
+
+  delete require.cache[file];
+  const handler = require(file);
+  const was = { fetch: globalThis.fetch, key: process.env.GEMINI_API_KEY };
+  process.env.GEMINI_API_KEY = "SHARED";
+  const calls = [];
+  let rejectThinkingOnce = true;
+  globalThis.fetch = async (url, opts) => {
+    const body = opts.body ? JSON.parse(opts.body) : null;
+    calls.push({ url: String(url), method: opts.method, headers: opts.headers, body });
+    if (/api\.x\.ai\/v1\/models/.test(url)) {
+      return { ok: true, status: 200, json: async () => ({ data: [{ id: "grok-4.7" }, { id: "grok-4.3" }, { id: "grok-imagine-video-1.5" }] }) };
+    }
+    if (/api\.x\.ai\/v1\/chat\/completions/.test(url)) {
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "grok ok" } }] }) };
+    }
+    if (/gemini-helium/.test(url) && rejectThinkingOnce && body?.generationConfig?.thinkingConfig) {
+      rejectThinkingOnce = false;
+      return { ok: false, status: 400, json: async () => ({ error: { message: "thinkingConfig not supported" } }) };
+    }
+    return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: "gemini ok" }] } }] }) };
+  };
+  const invoke = async (body, headers = {}) => {
+    const out = { code: 0, body: null };
+    const res = { setHeader() {}, status(c) { out.code = c; return this; }, json(b) { out.body = b; return this; } };
+    await handler({ method: "POST", headers: { host: "box.test", "x-forwarded-for": "8.8.8.8", ...headers }, body }, res);
+    return out;
+  };
+  try {
+    // Grok requires its own key
+    const grokNoKey = await invoke({ ...chat, provider: "grok", model: "grok-4.7" });
+    assert.equal(grokNoKey.code, 400);
+    assert.equal(grokNoKey.body.needsKey, true);
+
+    // Grok chat routes to api.x.ai with user key
+    const grokOk = await invoke({ ...chat, provider: "grok", model: "grok-4.7" }, { "x-ai-key": "xai-test" });
+    assert.equal(grokOk.code, 200);
+    assert.equal(grokOk.body.text, "grok ok");
+    assert.equal(calls[0].body.model, "grok-4.7");
+
+    // Grok model discovery filters out non-chat media models
+    const grokModels = await invoke({ action: "models", provider: "grok" }, { "x-ai-key": "xai-test" });
+    assert.equal(grokModels.code, 200);
+    assert.deepEqual(grokModels.body.models, [["grok-4.7", "grok-4.7"], ["grok-4.3", "grok-4.3"]]);
+
+    // Gemini 2.5 Flash sends thinkingBudget: 0
+    await invoke({ ...chat, provider: "gemini", model: "gemini-2.5-flash" }, { "x-ai-key": "MY_GEM" });
+    assert.deepEqual(calls[2].body.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+
+    // Gemini Helium sends thinkingLevel: LOW, and retries cleanly without thinkingConfig if 400 rejects it
+    const hel = await invoke({ ...chat, provider: "gemini", model: "gemini-helium" }, { "x-ai-key": "MY_GEM" });
+    assert.equal(hel.code, 200);
+    assert.deepEqual(calls[3].body.generationConfig.thinkingConfig, { thinkingLevel: "LOW" });
+    assert.equal(calls[4].body.generationConfig.thinkingConfig, undefined);
+  } finally {
+    globalThis.fetch = was.fetch;
+    if (was.key === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = was.key;
+  }
+});

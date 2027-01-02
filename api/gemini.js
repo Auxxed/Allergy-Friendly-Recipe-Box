@@ -272,17 +272,34 @@ async function fetchWithTimeout(url, opts, ms = AI_TIMEOUT_MS) {
   }
 }
 
-async function callGemini(apiKey, payload, model = DEFAULT_MODEL, allowFallback = true) {
+function geminiThinkingConfig(model, json) {
+  const m = String(model || "");
+  if (/^gemini-(?:4|3|helium|hydrogen|neon|carbon)/i.test(m) || /-(?:helium|hydrogen|neon|carbon)\b/i.test(m)) {
+    return { thinkingLevel: "LOW" };
+  }
+  if (/^gemini-2\.5-/i.test(m)) {
+    return { thinkingBudget: /pro/i.test(m) ? 128 : 0 };
+  }
+  return null;
+}
+
+async function callGemini(apiKey, payload, model = DEFAULT_MODEL, allowFallback = true, stripThinking = false) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const reqPayload = stripThinking && payload.generationConfig && payload.generationConfig.thinkingConfig
+    ? { ...payload, generationConfig: Object.fromEntries(Object.entries(payload.generationConfig).filter(([k]) => k !== "thinkingConfig")) }
+    : payload;
   const r = await fetchWithTimeout(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(reqPayload)
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
+    if (!stripThinking && r.status === 400 && reqPayload.generationConfig?.thinkingConfig && /thinking/i.test(data.error?.message || "")) {
+      return callGemini(apiKey, payload, model, allowFallback, true);
+    }
     if (allowFallback && model === DEFAULT_MODEL && (r.status === 404 || /not found|not supported/i.test(data.error?.message || ""))) {
-      return callGemini(apiKey, payload, FALLBACK_MODEL, false);
+      return callGemini(apiKey, payload, FALLBACK_MODEL, false, stripThinking);
     }
     const msg = data.error?.message || `Gemini request failed (HTTP ${r.status})`;
     const err = new Error(msg);
@@ -293,6 +310,77 @@ async function callGemini(apiKey, payload, model = DEFAULT_MODEL, allowFallback 
   const text = parts.filter((p) => p && !p.thought).map((p) => p.text || "").join("") || parts.map((p) => p?.text || "").join("");
   if (!text) throw new Error("Gemini returned an empty response. Please try again.");
   return text;
+}
+
+async function callGrok(apiKey, { sys, messages, json, model }) {
+  const body = {
+    model: model || "grok-4.3",
+    messages: [
+      ...(sys ? [{ role: "system", content: sys }] : []),
+      ...messages.map((m) => ({ role: m.role === "assistant" || m.role === "model" ? "assistant" : "user", content: String(m.text || "").slice(0, 14000) }))
+    ],
+    max_tokens: json ? 2500 : 1200
+  };
+  if (json) body.response_format = { type: "json_object" };
+  const r = await fetchWithTimeout("https://api.x.ai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
+    body: JSON.stringify(body)
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = new Error(data.error?.message || data.error || `Grok request failed (HTTP ${r.status})`);
+    err.status = r.status;
+    throw err;
+  }
+  const text = data.choices?.[0]?.message?.content || "";
+  if (!text) throw new Error("Grok returned an empty response. Please try again.");
+  return text;
+}
+
+async function fetchProviderModelsServer(provider, apiKey) {
+  if (provider === "grok") {
+    const r = await fetchWithTimeout("https://api.x.ai/v1/models", {
+      method: "GET",
+      headers: { "Authorization": "Bearer " + apiKey }
+    }, 12000);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { const err = new Error(data.error?.message || data.error || `Grok key check failed (HTTP ${r.status})`); err.status = r.status; throw err; }
+    return (Array.isArray(data.data) ? data.data : [])
+      .map((m) => String(m && m.id || ""))
+      .filter((id) => /^grok/i.test(id) && !/image|video|imagine|voice|embed/i.test(id))
+      .map((id) => [id, id]);
+  }
+  if (provider === "openai") {
+    const r = await fetchWithTimeout("https://api.openai.com/v1/models", {
+      method: "GET",
+      headers: { "Authorization": "Bearer " + apiKey }
+    }, 12000);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { const err = new Error(data.error?.message || `OpenAI key check failed (HTTP ${r.status})`); err.status = r.status; throw err; }
+    return (Array.isArray(data.data) ? data.data : [])
+      .map((m) => String(m && m.id || ""))
+      .filter((id) => /^(?:gpt-|o[134]-|chatgpt-)/i.test(id) && !/audio|realtime|transcribe|tts|whisper|embed|image|dall|moderation|search/i.test(id))
+      .map((id) => [id, id]);
+  }
+  if (provider === "anthropic") {
+    const r = await fetchWithTimeout("https://api.anthropic.com/v1/models", {
+      method: "GET",
+      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" }
+    }, 12000);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { const err = new Error(data.error?.message || `Claude key check failed (HTTP ${r.status})`); err.status = r.status; throw err; }
+    return (Array.isArray(data.data) ? data.data : [])
+      .map((m) => [String(m && m.id || ""), String(m && (m.display_name || m.id) || "")])
+      .filter(([id]) => /^claude-/i.test(id));
+  }
+  const r = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, { method: "GET" }, 12000);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const err = new Error(data.error?.message || `Gemini key check failed (HTTP ${r.status})`); err.status = r.status; throw err; }
+  return (Array.isArray(data.models) ? data.models : [])
+    .filter((m) => m && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+    .map((m) => [String(m.name || "").replace(/^models\//, ""), String(m.displayName || m.name || "").replace(/^models\//, "")])
+    .filter(([id]) => /^gemini-/i.test(id) && !/embedding|imagen|veo|tts|live|aqa/i.test(id));
 }
 
 async function callOpenAI(apiKey, { sys, messages, json, model }) {
@@ -349,18 +437,23 @@ async function callAnthropic(apiKey, { sys, messages, json, model }) {
 }
 
 async function callProvider(provider, apiKey, model, opts) {
+  if (provider === "grok") return callGrok(apiKey, { ...opts, model });
   if (provider === "openai") return callOpenAI(apiKey, { ...opts, model });
   if (provider === "anthropic") return callAnthropic(apiKey, { ...opts, model });
   const contents = opts.messages.map((m) => ({
     role: m.role === "assistant" || m.role === "model" ? "model" : "user",
     parts: [{ text: String(m.text || "").slice(0, opts.json ? 16000 : 4000) }]
   }));
+  const thinking = geminiThinkingConfig(model, opts.json);
   const payload = {
     ...(opts.sys ? { systemInstruction: { parts: [{ text: opts.sys }] } } : {}),
     contents,
-    generationConfig: opts.json
-      ? { temperature: 0.25, maxOutputTokens: 4096, responseMimeType: "application/json" }
-      : { temperature: 0.4, maxOutputTokens: 2048 }
+    generationConfig: {
+      ...(opts.json
+        ? { temperature: 0.25, maxOutputTokens: 4096, responseMimeType: "application/json" }
+        : { temperature: 0.4, maxOutputTokens: 2048 }),
+      ...(thinking ? { thinkingConfig: thinking } : {})
+    }
   };
   return callGemini(apiKey, payload, model, model === DEFAULT_MODEL);
 }
@@ -386,7 +479,7 @@ module.exports = async function handler(req, res) {
   try { body = await readBody(req); } catch (e) { return res.status(400).json({ error: "Invalid JSON body" }); }
   if (!body || typeof body !== "object") return res.status(400).json({ error: "Invalid JSON body" });
 
-  const provider = ["gemini", "openai", "anthropic"].includes(body.provider) ? body.provider : "gemini";
+  const provider = ["gemini", "grok", "openai", "anthropic"].includes(body.provider) ? body.provider : "gemini";
   const serverKey = (process.env.GEMINI_API_KEY || "").trim();
   const userKey = String(req.headers["x-ai-key"] || req.headers["x-gemini-key"] || "").trim();
   const apiKey = userKey || (provider === "gemini" ? serverKey : ""); // your own key first; the limit below covers every use of the shared one
@@ -396,7 +489,7 @@ module.exports = async function handler(req, res) {
 
   // Only allow choosing a custom/paid model when bringing your own key; the shared server key stays on DEFAULT_MODEL.
   const reqModel = typeof body.model === "string" ? body.model.trim() : "";
-  const defaultFor = provider === "openai" ? "gpt-4.1-mini" : provider === "anthropic" ? "claude-sonnet-4-6" : DEFAULT_MODEL;
+  const defaultFor = provider === "grok" ? "grok-4.3" : provider === "openai" ? "gpt-6-luna" : provider === "anthropic" ? "claude-haiku-5-5" : DEFAULT_MODEL;
   const model = userKey && MODEL_RE.test(reqModel) ? reqModel : defaultFor;
 
   if (provider === "gemini" && serverKey && !userKey) {
@@ -410,6 +503,11 @@ module.exports = async function handler(req, res) {
   const safetyPrompt = buildSafetyPrompt(body.allergies);
 
   try {
+    if (action === "models") {
+      if (!userKey) return res.status(400).json({ error: "Add your API key first to list available models.", needsKey: true });
+      const models = await fetchProviderModelsServer(provider, userKey);
+      return res.status(200).json({ models });
+    }
     if (action === "chat") {
       const messages = Array.isArray(body.messages) ? body.messages.slice(-10) : [];
       if (!messages.length) return res.status(400).json({ error: "Message required" });

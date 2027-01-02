@@ -20,7 +20,7 @@ const element = () => new Proxy({ hidden: true, value: "", textContent: "", inne
 function bootApp({ hash = "", state = null, stored = {} } = {}) {
   const els = {}, store = { ...stored };
   const ctx = vm.createContext({
-    console, Math, Date, Number, String, Array, Object, Set, Map, RegExp, JSON, Intl, URL, Proxy,
+    console, Math, Date, Number, String, Array, Object, Set, Map, RegExp, JSON, Intl, URL, Proxy, TextDecoder, TextEncoder,
     document: new Proxy({ getElementById: id => (els[id] ??= element()), addEventListener() {}, querySelectorAll: () => [], activeElement: null }, { get: (o, k) => (k in o ? o[k] : stub) }),
     location: { hash, pathname: "/", search: "", href: "https://box.test/" + hash }, navigator: { onLine: true },
     history: { state, replaceState(s) { this.state = s; }, pushState(s) { this.state = s; }, back() {}, go() {} },
@@ -217,4 +217,67 @@ test("pancake no-baking-powder toggle updates ingredients, notes, and shopping l
     assert.doesNotMatch(res.notesHtml, /baking powder and milk/i, `${id} notes stayed stale`);
     assert.equal(res.restoredBp, true, `${id} did not restore baking powder on toggle back`);
   }
+});
+
+test("Kitchen AI supports Gemini/Grok/Claude/OpenAI provider pills, fast SSE streaming, and inline retry", async () => {
+  const app = bootApp();
+  const provs = JSON.parse(app.run(`(()=>{
+    syncKeyBox(true);
+    return JSON.stringify({
+      provsHtml: document.getElementById("ai-provs").innerHTML,
+      geminiQuick: document.getElementById("ai-quick").innerHTML,
+      hasGrok: !!AI_PROVIDERS.grok && AI_PROVIDERS.grok.quick.length > 0,
+      hasClaude: !!AI_PROVIDERS.anthropic && AI_PROVIDERS.anthropic.quick.length > 0,
+      hasOpenAI: !!AI_PROVIDERS.openai && AI_PROVIDERS.openai.quick.length > 0
+    });
+  })()`));
+  assert.ok(provs.provsHtml.includes("Gemini") && provs.provsHtml.includes("Grok") && provs.provsHtml.includes("Claude") && provs.provsHtml.includes("OpenAI"));
+  assert.equal(provs.hasGrok, true);
+  assert.equal(provs.hasClaude, true);
+  assert.equal(provs.hasOpenAI, true);
+
+  // Test direct Gemini SSE streaming + thinkingLevel LOW + Grok routing through /api/gemini
+  const streamRes = await app.run(`(async ()=>{
+    saveAICfg({ provider: "gemini", model: "gemini-helium", keys: { gemini: "AIza-test", grok: "xai-test" } });
+    const seen = [];
+    const chunks = [
+      'data: {"candidates":[{"content":{"parts":[{"text":"Use 1 "}]}}]}\\n\\n',
+      'data: {"candidates":[{"content":{"parts":[{"text":"large lemon."}]}}]}\\n\\n'
+    ];
+    let i = 0;
+    fetch = async (url, opts) => {
+      seen.push({ url: String(url), body: opts.body ? JSON.parse(opts.body) : null, headers: opts.headers });
+      if (/streamGenerateContent/.test(url)) {
+        return {
+          ok: true, status: 200,
+          headers: { get: (k) => /content-type/i.test(k) ? "text/event-stream" : null },
+          body: { getReader: () => ({ read: async () => i < chunks.length ? { done: false, value: new TextEncoder().encode(chunks[i++]) } : { done: true }, releaseLock() {} }) }
+        };
+      }
+      return { ok: true, status: 200, headers: { get: () => "application/json" }, json: async () => ({ text: "grok server ok" }) };
+    };
+    const deltas = [];
+    const gem = await callAI({ action: "chat", messages: [{ role: "user", text: "How many lemons?" }] }, (d) => deltas.push(d));
+    saveAICfg({ provider: "grok", model: "grok-4.3", keys: { grok: "xai-test" } });
+    const grok = await callAI({ action: "chat", messages: [{ role: "user", text: "Swap butter?" }] });
+    aiChat = [{ role: "user", text: "Hi" }, { role: "assistant", text: "⚠️ Timed out", err: true, retryQ: "Hi", isTimeout: true }];
+    renderAIChat();
+    return JSON.stringify({
+      gemText: gem.text,
+      deltas,
+      gemThinking: seen[0].body.generationConfig.thinkingConfig,
+      grokUrl: seen[1].url,
+      grokKey: seen[1].headers["x-ai-key"],
+      grokText: grok.text,
+      retryHtml: document.getElementById("ai-log").innerHTML
+    });
+  })()`);
+  const parsed = JSON.parse(streamRes);
+  assert.equal(parsed.gemText, "Use 1 large lemon.");
+  assert.deepEqual(parsed.deltas, ["Use 1 ", "large lemon."]);
+  assert.deepEqual(parsed.gemThinking, { thinkingLevel: "LOW" });
+  assert.equal(parsed.grokUrl, "/api/gemini");
+  assert.equal(parsed.grokKey, "xai-test");
+  assert.equal(parsed.grokText, "grok server ok");
+  assert.ok(parsed.retryHtml.includes("Try again") && parsed.retryHtml.includes("Switch model"));
 });

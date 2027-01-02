@@ -4,6 +4,16 @@
    and every version stays readable from the version badge and Updates card on Home. */
 const UPDATES = [
   {
+    v: "1.7.3",
+    date: "Jan 2, 2027",
+    title: "Live-streaming Kitchen AI + Grok, Claude, OpenAI & Gemini",
+    items: [
+      "Kitchen AI now streams replies word by word and uses fast low-thinking mode on Gemini Helium, Hydrogen, Neon, Carbon & 2.5 Flash so everyday questions answer in seconds instead of timing out.",
+      "Added 1-tap provider switching for Gemini, Grok (xAI), Claude (Anthropic), OpenAI, and Custom endpoints, with quick-pick model pills and live key verification for every provider.",
+      "Added a Stop button while answering, live elapsed timer, inline Try again & Switch model buttons on errors, and a 60-second server timeout for Grok and recipe link imports."
+    ]
+  },
+  {
     v: "1.7.2",
     date: "Jan 2, 2027",
     title: "No-baking-powder toggle on pancakes",
