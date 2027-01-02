@@ -110,10 +110,10 @@ function activeOpt(r){ const a=activeOpts(r); return a.length?a[0]:null; }
 function syncOpt(r){
   const gs=optGroupsOf(r);
   if(!gs.length) return;
-  if(!r._base) r._base={ings:r.ings,steps:r.steps,desc:r.desc,time:r.time,yield:r.yield,nutri:NUTRI[r.id]?NUTRI[r.id].slice():null};
+  if(!r._base) r._base={ings:r.ings,steps:r.steps,desc:r.desc,time:r.time,yield:r.yield,notes:(r.notes||[]).slice(),nutri:NUTRI[r.id]?NUTRI[r.id].slice():null};
   let ings=r._base.ings.map(g=>g.slice());
   let steps=r._base.steps.map(s=>s.slice());
-  let desc=r._base.desc, time=r._base.time, yld=r._base.yield;
+  let desc=r._base.desc, time=r._base.time, yld=r._base.yield, rnotes=(r._base.notes||[]).slice();
   let nutri=r._base.nutri?r._base.nutri.slice():null;
   for(const o of activeOpts(r)){
     if(!o) continue;
@@ -139,10 +139,11 @@ function syncOpt(r){
     if(o.desc) desc=o.desc;
     if(o.time) time=o.time;
     if(o.yield) yld=o.yield;
+    if(Array.isArray(o.notes)) rnotes=o.notes.slice();
     if(o.nutri) nutri=o.nutri.slice();
     else if(o.nutriDelta&&nutri) nutri=[Math.max(0,nutri[0]+o.nutriDelta[0]),Math.max(0,nutri[1]+o.nutriDelta[1])];
   }
-  r.ings=ings; r.steps=steps; r.desc=desc; r.time=time; r.yield=yld;
+  r.ings=ings; r.steps=steps; r.desc=desc; r.time=time; r.yield=yld; r.notes=rnotes;
   if(nutri) NUTRI[r.id]=nutri;
   delete toolCache[r.id];
   if(typeof _PAIR_CACHE!=="undefined") _PAIR_CACHE.delete(r.id);
@@ -344,14 +345,14 @@ function renderDetail(){
   am.hidden=!awakeMsg; am.textContent=awakeMsg;
   if(ta.dataset.rid!==r.id){
     ta.value=notes[r.id]||""; ta.dataset.rid=r.id;
+  }
+  if(ta.dataset.optSig!==optSig){
+    ta.dataset.optSig=optSig;
     document.getElementById("d-notes").hidden=!r.notes.length;
     const NR=document.getElementById("d-noterow");
     NR.hidden=!r.notes.length; if(fresh) NR.open=false; NR.innerHTML=r.notes.length?noteRowHTML(r):"";
     document.getElementById("d-notes-box").hidden=!r.notes.length;
     document.getElementById("d-notes").innerHTML=r.notes.map(n=>`<li>${esc(n)}</li>`).join("");
-  }
-  if(ta.dataset.optSig!==optSig){
-    ta.dataset.optSig=optSig;
     const tips=tipsFor(r), ts=document.getElementById("d-tips-sec");
     ts.hidden=!tips.length; document.getElementById("d-tips").innerHTML=tips.map(tipHTML).join("");
   }

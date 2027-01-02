@@ -91,3 +91,15 @@ test("the time on a recipe covers its timers", () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test("every pancake recipe has a working no-baking-powder toggle", () => {
+  const pancakes = RECIPES.filter(r => /-pancakes$/.test(r.id));
+  assert.ok(pancakes.length >= 4);
+  for (const r of pancakes) {
+    const noBp = versions(r).find(v => v.name.includes("[no-bp]"));
+    assert.ok(noBp, `${r.id} should have a no-bp option`);
+    assert.ok(!noBp.ings.some(g => /baking powder/i.test(g[3])), `${r.id} [no-bp] still lists baking powder`);
+    assert.ok(noBp.ings.some(g => /baking soda/i.test(g[3])), `${r.id} [no-bp] should use baking soda for lift`);
+    assert.ok(noBp.ings.some(g => /lemon juice|vinegar/i.test(g[3])), `${r.id} [no-bp] should pair baking soda with an acid`);
+  }
+});

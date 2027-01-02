@@ -4,6 +4,15 @@
    and every version stays readable from the version badge and Updates card on Home. */
 const UPDATES = [
   {
+    v: "1.7.2",
+    date: "Jan 2, 2027",
+    title: "No-baking-powder toggle on pancakes",
+    items: [
+      "All four pancake recipes (Lemon Vanilla, Brown Sugar Cinnamon, Chocolate Chip, and Cinnamon Apple) now have a Baking powder toggle: switch between With baking powder and No baking powder.",
+      "The No baking powder option swaps in baking soda with soured milk (lemon juice or white vinegar) and updates the ingredients, steps, timers, shopping list, and recipe notes automatically."
+    ]
+  },
+  {
     v: "1.7.1",
     date: "Jan 2, 2027",
     title: "Faster Kitchen AI without timeouts",

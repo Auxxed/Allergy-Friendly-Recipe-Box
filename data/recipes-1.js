@@ -202,6 +202,19 @@ const RECIPES = [
   notes:["Honey burns quickly, so lower the heat before adding the glaze and don't walk away from it.","No soy sauce? Use 2 tablespoons of water and an extra ½ teaspoon of salt.","If the glaze gets too thick, add a splash of water."]},
 
 { id:"lemon-vanilla-pancakes", kind:"breakfast", title:"Fluffy Lemon Vanilla Pancakes", base:3,
+  optsLabel:"Baking powder",
+  opts:[
+    { id:"with-bp", n:"With baking powder" },
+    { id:"no-bp", n:"No baking powder",
+      drop:["0003"],
+      ings:[["0004",.75,"tsp","baking soda"]],
+      steps:{
+        1:["Mix the dry ingredients","Whisk {0001}, {0002}, {0004}, and {0005} together in a large bowl.",0],
+        3:["Combine and rest","Pour the wet mixture into the dry and stir just until combined. A few lumps are fine; overmixing makes tough pancakes. Let the batter rest for 3 minutes while the pan heats so the bubbles stay lively.",180]
+      },
+      notes:["These are egg-free and baking-powder-free: soured lemon milk and baking soda give all the lift, so start cooking right after the short rest.","Medium heat matters: too hot and the outside browns before the middle cooks.","Skip berry toppings and syrups.","Leftover pancakes freeze well. Reheat them in a toaster."]
+    }
+  ],
   yield:"About 8 pancakes (¼ cup batter each)", time:"30 min",
   desc:"Tender, fluffy pancakes made with soured milk, bright lemon zest and vanilla. Great with butter and maple syrup.",
   ings:[["0001",1.5,"cup","all-purpose flour"],["0002",2,"tbsp","granulated sugar"],["0003",1.5,"tsp","baking powder"],["0004",.5,"tsp","baking soda"],["0005",.5,"tsp","salt"],["0006",1.25,"cup","milk"],["0007",2,"tbsp","fresh lemon juice"],["0008",2,"tsp","lemon zest"],["0009",3,"tbsp","butter, melted and slightly cooled"],["0010",1,"tsp","vanilla extract"],["0011",1,"tbsp","butter (for the pan)"]],
@@ -217,6 +230,18 @@ const RECIPES = [
   notes:["These are egg-free: soured milk and baking soda make them rise.","Medium heat matters: too hot and the outside browns before the middle cooks.","Skip berry toppings and syrups.","Leftover pancakes freeze well. Reheat them in a toaster."]},
 
 { id:"brown-sugar-pancakes", kind:"breakfast", title:"Brown Sugar Cinnamon Pancakes", base:3,
+  optsLabel:"Baking powder",
+  opts:[
+    { id:"with-bp", n:"With baking powder" },
+    { id:"no-bp", n:"No baking powder", time:"30 min",
+      ings:[["0003",.75,"tsp","baking soda"],["0010",1.5,"tbsp","white vinegar"]],
+      steps:{
+        1:["Sour the milk and mix wet","Stir {0010} into {0006} and let it sit for 5 minutes until lightly curdled. Whisk in {0007} and {0008}.",300],
+        2:["Combine and rest","Pour the wet mixture into the dry and stir just until combined. A few lumps are fine. Let the batter rest for 2–3 minutes while the pan heats so the bubbles stay lively.",180]
+      },
+      notes:["These are egg-free and baking-powder-free: soured milk and baking soda make them fluffy (you won't taste the vinegar once cooked).","Brown sugar can brown faster than white sugar, so keep the heat at medium and watch the first pancake."]
+    }
+  ],
   yield:"About 8 pancakes (¼ cup batter each)", time:"25 min",
   desc:"Fluffy pancakes with light brown sugar, cinnamon and vanilla, best with a pat of butter and warm maple syrup.",
   ings:[["0001",1.5,"cup","all-purpose flour"],["0002",3,"tbsp","packed light brown sugar"],["0003",2.5,"tsp","baking powder"],["0004",1,"tsp","ground cinnamon"],["0005",.5,"tsp","salt"],["0006",1.25,"cup","milk"],["0007",3,"tbsp","butter, melted and slightly cooled"],["0008",1,"tsp","vanilla extract"],["0009",1,"tbsp","butter (for the pan)"]],
@@ -231,6 +256,18 @@ const RECIPES = [
   notes:["These are egg-free: baking powder and milk make them fluffy.","Brown sugar can brown faster than white sugar, so keep the heat at medium and watch the first pancake."]},
 
 { id:"chocolate-chip-pancakes", kind:"breakfast", title:"Chocolate Chip Pancakes", base:3,
+  optsLabel:"Baking powder",
+  opts:[
+    { id:"with-bp", n:"With baking powder" },
+    { id:"no-bp", n:"No baking powder", time:"30 min",
+      ings:[["0003",.75,"tsp","baking soda"],["0010",1.5,"tbsp","white vinegar"]],
+      steps:{
+        1:["Sour the milk and mix wet","Stir {0010} into {0005} and let it sit for 5 minutes until lightly curdled. Whisk in {0006} and {0007}.",300],
+        2:["Combine and rest","Pour the wet mixture into the dry and stir just until combined. A few lumps are fine. Let the batter rest for 2–3 minutes while the pan heats so the bubbles stay lively.",180]
+      },
+      notes:["These are egg-free and baking-powder-free: soured milk and baking soda make them fluffy (you won't taste the vinegar once cooked).","Sprinkling the chips on the pancake instead of mixing them into the batter keeps them from burning on the pan."]
+    }
+  ],
   yield:"About 8 pancakes (¼ cup batter each)", time:"25 min",
   desc:"Classic fluffy diner-style pancakes dotted with melty chocolate chips. A weekend breakfast favorite.",
   ings:[["0001",1.5,"cup","all-purpose flour"],["0002",2,"tbsp","granulated sugar"],["0003",2.5,"tsp","baking powder"],["0004",.5,"tsp","salt"],["0005",1.25,"cup","milk"],["0006",3,"tbsp","butter, melted and slightly cooled"],["0007",1,"tsp","vanilla extract"],["0008",.33,"cup","chocolate chips (nut-free, sunflower-free)"],["0009",1,"tbsp","butter (for the pan)"]],
@@ -245,6 +282,18 @@ const RECIPES = [
   notes:["These are egg-free: baking powder and milk make them fluffy.","Sprinkling the chips on the pancake instead of mixing them into the batter keeps them from burning on the pan."]},
 
 { id:"apple-cinnamon-pancakes", kind:"breakfast", title:"Cinnamon Apple Pancakes", base:3,
+  optsLabel:"Baking powder",
+  opts:[
+    { id:"with-bp", n:"With baking powder" },
+    { id:"no-bp", n:"No baking powder", time:"40 min",
+      ings:[["0007",.75,"tsp","baking soda"],["0014",1.5,"tbsp","white vinegar"]],
+      steps:{
+        2:["Sour the milk and mix wet","Stir {0014} into {0010} and let it sit for 5 minutes until lightly curdled. Whisk in {0011} and {0012}.",300],
+        3:["Combine","Pour the wet mixture into the dry and stir just until combined. Gently fold in the cooked apples with their syrup and cook right away while the bubbles are active.",0]
+      },
+      notes:["These are egg-free and baking-powder-free: soured milk and baking soda make them fluffy (you won't taste the vinegar once cooked).","Peel the apple and cook it until completely soft. Raw or undercooked apple is what's most likely to bother someone with a birch pollen allergy.","Dicing the apple small helps it soften quickly and keeps the pancakes from falling apart."]
+    }
+  ],
   yield:"About 8 pancakes (¼ cup batter each)", time:"35 min",
   desc:"Fluffy cinnamon pancakes with soft, buttery cooked Pink Lady apple folded into the batter. Like apple pie for breakfast.",
   ings:[["0001",1,"","medium Pink Lady apple (peeled, cored, and cut into ¼-inch dice)"],["0002",1,"tbsp","butter (for the apples)"],["0003",1,"tbsp","packed light brown sugar (for the apples)"],["0004",.25,"tsp","ground cinnamon (for the apples)"],["0005",1.5,"cup","all-purpose flour"],["0006",2,"tbsp","packed light brown sugar (for the batter)"],["0007",2.5,"tsp","baking powder"],["0008",1,"tsp","ground cinnamon (for the batter)"],["0009",.5,"tsp","salt"],["0010",1.25,"cup","milk"],["0011",3,"tbsp","butter, melted and slightly cooled"],["0012",1,"tsp","vanilla extract"],["0013",1,"tbsp","butter (for the pan)"]],

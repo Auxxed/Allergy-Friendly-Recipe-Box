@@ -189,3 +189,32 @@ test("update popup shows once per new version, lists missed releases, and full h
   })()`));
   assert.deepEqual(hist, { missedHasLatest: true, missedHas14: true, missedHas11: false, allHas11: true });
 });
+
+test("pancake no-baking-powder toggle updates ingredients, notes, and shopping list", () => {
+  const app = bootApp();
+  const ids = ["lemon-vanilla-pancakes", "brown-sugar-pancakes", "chocolate-chip-pancakes", "apple-cinnamon-pancakes"];
+  for (const id of ids) {
+    const res = JSON.parse(app.run(`(()=>{
+      open(${JSON.stringify(id)});
+      setOpt(cur, "no-bp");
+      const optsHtml = document.getElementById("d-opts").innerHTML;
+      const notesHtml = document.getElementById("d-notes").innerHTML;
+      const hasBp = cur.ings.some(g => /baking powder/i.test(g[3]));
+      const hasSoda = cur.ings.some(g => /baking soda/i.test(g[3]));
+      plan = [{ id: cur.id, serv: cur.base }];
+      const shopItems = buildShop();
+      const shopHasBp = shopItems.some(i => /baking powder/i.test(i.key));
+      const shopHasSoda = shopItems.some(i => /baking soda/i.test(i.key));
+      setOpt(cur, "with-bp");
+      const restoredBp = cur.ings.some(g => /baking powder/i.test(g[3]));
+      return JSON.stringify({ optsHtml, notesHtml, hasBp, hasSoda, shopHasBp, shopHasSoda, restoredBp });
+    })()`));
+    assert.ok(res.optsHtml.includes("No baking powder"), `${id} missing toggle chip`);
+    assert.equal(res.hasBp, false, `${id} still has baking powder in no-bp mode`);
+    assert.equal(res.hasSoda, true, `${id} missing baking soda in no-bp mode`);
+    assert.equal(res.shopHasBp, false, `${id} shopping list still includes baking powder`);
+    assert.equal(res.shopHasSoda, true, `${id} shopping list missing baking soda`);
+    assert.doesNotMatch(res.notesHtml, /baking powder and milk/i, `${id} notes stayed stale`);
+    assert.equal(res.restoredBp, true, `${id} did not restore baking powder on toggle back`);
+  }
+});
