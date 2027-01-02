@@ -20,6 +20,8 @@ function toolsOf(r){
   return toolCache[r.id]={need,opt};
 }
 const TOOL_BY=Object.fromEntries(TOOLS.map(t=>[t.id,t]));
+const _PAIR_CACHE=new Map();
+let _PAIR_CACHE_HID="";
 const TSTORE="recipebox.tools";
 let toolHave=new Set(), toolsMissingOnly=false, toolsBack="tips";
 function loadTools(){
@@ -651,8 +653,6 @@ function pairStyle(r){
 const starchOf=r=>{ const n=r.ings.map(i=>i[3].toLowerCase()).join(" | ").replace(/rice vinegar|rice wine|sweet potato\w*|cornstarch|potato starch|breadcrumbs?|bread crumbs?/g,"");
   return {rice:/\brice\b/.test(n), potato:/potato|fries/.test(n), pasta:/pasta|spaghetti|noodle|macaroni|penne|orzo|ziti|fettuccine|linguine/.test(n), bread:/\bbuns?\b|tortilla|pita|\bbread\b|rolls?\b|naan|biscuit|puff pastry/.test(n)}; };
 let PAIR_IDX=null;
-const _PAIR_CACHE=new Map();
-let _PAIR_CACHE_HID="";
 function pairIndex(){
   if(PAIR_IDX) return PAIR_IDX;
   PAIR_IDX=[];

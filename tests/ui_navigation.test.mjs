@@ -145,7 +145,21 @@ test("all four signature aesthetics switch cleanly and match pre-paint boot", ()
   }
 });
 
+test("returning phone with saved options, custom recipes, pantry, and week boots cleanly", () => {
+  const stored = {
+    "recipebox.editorial_v1": "1",
+    "recipebox.opts": JSON.stringify({ "buffalo-wings": "oven", "garlic-parmesan-wings": "air" }),
+    "recipebox.custom": JSON.stringify([{ id: "my-soup-1", kind: "dinner", title: "My Soup", base: 4, ings: [["0001", 1, "lb", "chicken breast"]], steps: [["Cook", "Cook {0001}.", 600]] }]),
+    "recipebox.v1": JSON.stringify({ haveInit: true, have: ["salt", "butter", "chicken breast"], fav: ["lasagna", "my-soup-1"], plan: [{ id: "lasagna", serv: 8, at: 1 }] }),
+    "recipebox.me": JSON.stringify({ look: "editorial", theme: "dark", allergy: { on: ["eggs", "dairy", "gluten"], custom: ["avocado"], hide: true } }),
+  };
+  const app = bootApp({ stored });
+  assert.equal(where(app), "recipes  true");
+  assert.equal(app.run("RECIPES.some(r => r.id === 'my-soup-1')"), true);
+});
+
 test("update popup shows once per new version, lists missed releases, and full history opens on demand", () => {
+
   // 1. Fresh/updated visit: checkAppUpdate opens popup for APP_VERSION, dismissing remembers it
   const app = bootApp();
   const first = JSON.parse(app.run(`(()=>{
