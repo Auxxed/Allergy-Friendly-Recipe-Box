@@ -4,6 +4,16 @@
    and every version stays readable from the version badge and Updates card on Home. */
 const UPDATES = [
   {
+    v: "1.7.1",
+    date: "Jan 2, 2027",
+    title: "Faster Kitchen AI without timeouts",
+    items: [
+      "When using your own API key, Kitchen AI now connects directly to Gemini, OpenAI, or Claude from your phone — skipping server cold starts and 10-second proxy timeouts.",
+      "Raised AI request timeout to 60 seconds and expanded output token budget for reasoning models (Helium, Hydrogen, Neon, Carbon).",
+      "Saving a Gemini key now automatically switches to the best working model on your key if the selected one isn't enabled."
+    ]
+  },
+  {
     v: "1.7.0",
     date: "Jan 1, 2027",
     title: "Much faster startup, search, browsing & pantry",

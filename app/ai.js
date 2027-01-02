@@ -8,7 +8,7 @@
 const CSTORE = "recipebox.custom";
 const GKEY_STORE = "rb.gemini_key";
 const AICFG_STORE = "rb.ai_cfg";
-const AI_TIMEOUT_MS = 25000;
+const AI_TIMEOUT_MS = 60000;
 const AI_PROVIDERS = {
   gemini: {
     name: "Gemini",
@@ -323,18 +323,21 @@ async function callGeminiDirect(apiKey, body, modelOverride, allowFallback = tru
     ...(sys ? { systemInstruction: { parts: [{ text: sys }] } } : {}),
     contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })),
     generationConfig: json
-      ? { temperature: 0.25, maxOutputTokens: 2500, responseMimeType: "application/json" }
-      : { temperature: 0.4, maxOutputTokens: 900 }
+      ? { temperature: 0.25, maxOutputTokens: 4096, responseMimeType: "application/json" }
+      : { temperature: 0.4, maxOutputTokens: 2048 }
   };
   const r = await fetchAITimeout(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
-    if (allowFallback && model === "gemini-2.5-flash" && (r.status === 404 || /not found|not supported/i.test(data.error?.message || ""))) {
-      return callGeminiDirect(apiKey, body, "gemini-2.0-flash", false);
+    if (allowFallback && (r.status === 404 || /not found|not supported/i.test(data.error?.message || ""))) {
+      const alt = (aiLiveModels.find(([id]) => id !== model) || [])[0] || (model === "gemini-2.5-flash" ? "gemini-2.0-flash" : "gemini-2.5-flash");
+      if (alt && alt !== model) return callGeminiDirect(apiKey, body, alt, false);
     }
     throw new Error(data.error?.message || `Gemini error (HTTP ${r.status})`);
   }
-  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const text = parts.filter((p) => p && !p.thought).map((p) => p.text || "").join("") || parts.map((p) => p?.text || "").join("");
+  if (!text) throw new Error("Gemini returned an empty response. Please try again.");
   return json ? parseImportJSON(text) : { text };
 }
 
@@ -401,7 +404,10 @@ async function callAI(body) {
   const cfg = getAICfg();
   const userKey = getUserKey(cfg.provider);
   const payload = { ...body, provider: cfg.provider, model: cfg.model, allergies: buildAllergyPayload() };
-  if (cfg.provider === "custom") {
+  const needsServerUrlFetch = body.action === "import" && !!(body.url && String(body.url).trim());
+  // With your own API key, talk directly to Gemini/OpenAI/Claude from the browser to avoid Vercel serverless timeouts and cold starts.
+  // Only route through /api/gemini when using the shared server key or fetching a recipe webpage URL.
+  if (cfg.provider === "custom" || (userKey && !needsServerUrlFetch)) {
     if (navigator.onLine === false) throw new Error("You're offline. Kitchen AI needs a connection.");
     return await callDirect(cfg, payload);
   }
@@ -411,7 +417,7 @@ async function callAI(body) {
     if (cfg.provider === "gemini") headers["x-gemini-key"] = userKey;
   }
   try {
-    const r = await fetchAITimeout("/api/gemini", { method: "POST", headers, body: JSON.stringify(payload) }, AI_TIMEOUT_MS + 5000);
+    const r = await fetchAITimeout("/api/gemini", { method: "POST", headers, body: JSON.stringify(payload) }, AI_TIMEOUT_MS);
     if ([404, 405, 501].includes(r.status) && userKey) return await callDirect(cfg, payload);
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -424,7 +430,7 @@ async function callAI(body) {
   } catch (e) {
     if (!(e instanceof TypeError)) throw e; // anything but "couldn't connect"
     if (navigator.onLine === false) throw new Error("You're offline. Kitchen AI needs a connection.");
-    if (userKey) return await callDirect(cfg, payload);
+    if (userKey && !needsServerUrlFetch) return await callDirect(cfg, payload);
     throw new Error("Couldn't reach Kitchen AI. Check your connection and try again.");
   }
 }
@@ -957,8 +963,17 @@ document.addEventListener("click", (e) => {
       b.disabled = true; b.textContent = "Checking…";
       fetchGeminiModels(val).then((live) => {
         aiLiveModels = live;
+        let activeModel = picked, switched = false;
+        if (live.length && !live.some(([id]) => id === activeModel)) {
+          const pref = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash", "gemini-2.0-flash"];
+          const best = pref.find((id) => live.some(([m]) => m === id)) || live[0][0];
+          activeModel = best; switched = true;
+          saveAICfg({ provider: prov, model: best, keys: { [prov]: val } });
+        }
         syncKeyBox(); renderAIChat();
-        toast(`✓ Key verified · ${modelLabel(prov, picked)} ready (${live.length} models found)`);
+        toast(switched
+          ? `✓ Key verified · switched to ${modelLabel(prov, activeModel)} (available on your key)`
+          : `✓ Key verified · ${modelLabel(prov, activeModel)} ready (${live.length} models found)`);
       }).catch((err) => {
         syncKeyBox(true); renderAIChat();
         toast(`Saved, but key check said: ${err.message || "check your key"}`, "OK", () => {});

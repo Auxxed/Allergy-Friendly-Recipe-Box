@@ -7,7 +7,7 @@
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const FALLBACK_MODEL = "gemini-2.0-flash";
 const MAX_HTML_BYTES = 500000;
-const AI_TIMEOUT_MS = 25000;
+const AI_TIMEOUT_MS = 55000;
 const MODEL_RE = /^[a-zA-Z0-9._:/-]{2,80}$/;
 const RATE = new Map(); // ip -> { n, reset }
 
@@ -289,7 +289,8 @@ async function callGemini(apiKey, payload, model = DEFAULT_MODEL, allowFallback 
     err.status = r.status;
     throw err;
   }
-  const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+  const parts = data.candidates?.[0]?.content?.parts || [];
+  const text = parts.filter((p) => p && !p.thought).map((p) => p.text || "").join("") || parts.map((p) => p?.text || "").join("");
   if (!text) throw new Error("Gemini returned an empty response. Please try again.");
   return text;
 }
@@ -358,8 +359,8 @@ async function callProvider(provider, apiKey, model, opts) {
     ...(opts.sys ? { systemInstruction: { parts: [{ text: opts.sys }] } } : {}),
     contents,
     generationConfig: opts.json
-      ? { temperature: 0.25, maxOutputTokens: 2500, responseMimeType: "application/json" }
-      : { temperature: 0.4, maxOutputTokens: 900 }
+      ? { temperature: 0.25, maxOutputTokens: 4096, responseMimeType: "application/json" }
+      : { temperature: 0.4, maxOutputTokens: 2048 }
   };
   return callGemini(apiKey, payload, model, model === DEFAULT_MODEL);
 }
